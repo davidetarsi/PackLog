@@ -113,4 +113,34 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('demo_wardrobe_seeded_u1'), isNull);
   });
+
+  test('ogni casa passa dalla barriera di scrittura della sessione', () async {
+    var commits = 0;
+    await seeder.seedIfNeeded(
+      'u1',
+      commit: (write) async {
+        commits++;
+        await write();
+      },
+    );
+    expect(commits, 2);
+    expect(houses.created, hasLength(2));
+  });
+
+  test('barriera chiusa a metà: si ferma e non segna la chiave', () async {
+    var commits = 0;
+    await expectLater(
+      seeder.seedIfNeeded(
+        'u1',
+        commit: (write) async {
+          if (++commits == 2) throw StateError('sessione cambiata');
+          await write();
+        },
+      ),
+      throwsStateError,
+    );
+    expect(houses.created, hasLength(1));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('demo_wardrobe_seeded_u1'), isNull);
+  });
 }

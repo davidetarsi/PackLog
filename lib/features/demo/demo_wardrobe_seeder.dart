@@ -15,6 +15,11 @@ import 'demo_wardrobe.dart';
 
 part 'demo_wardrobe_seeder.g.dart';
 
+/// Esegue una scrittura locale dentro la barriera della sessione di sync
+/// (`SyncOrchestrator.commitLocalWrite`): se l'account cambia nel frattempo,
+/// lancia e la scrittura non avviene.
+typedef SeedCommit = Future<void> Function(Future<void> Function() write);
+
 /// Crea gli armadi di prova ([kDemoWardrobes]) nell'account di chi entra
 /// nella build del test chiuso: una casa per armadio, con tutti i capi.
 ///
@@ -44,16 +49,19 @@ class DemoWardrobeSeeder {
 
   static String seededKey(String userId) => 'demo_wardrobe_seeded_$userId';
 
-  /// True se ha creato gli armadi. Un errore di scrittura sale al chiamante e
-  /// lascia la chiave libera.
-  Future<bool> seedIfNeeded(String userId) =>
-      _running[userId] ??= _seed(userId).whenComplete(() {
+  /// True se ha creato gli armadi. Ogni casa passa da [commit] (senza: la
+  /// scrittura diretta). Un errore di scrittura sale al chiamante e lascia la
+  /// chiave libera.
+  Future<bool> seedIfNeeded(String userId, {SeedCommit? commit}) =>
+      _running[userId] ??= _seed(userId, commit ?? _direct).whenComplete(() {
         // Il corpo non restituisce niente: `remove` darebbe la Future stessa
         // e `whenComplete` resterebbe ad aspettarla per sempre.
         _running.remove(userId);
       });
 
-  Future<bool> _seed(String userId) async {
+  static Future<void> _direct(Future<void> Function() write) => write();
+
+  Future<bool> _seed(String userId, SeedCommit commit) async {
     final prefs = await (_prefs ?? SharedPreferences.getInstance());
     final key = seededKey(userId);
     if (prefs.getBool(key) ?? false) return false;
@@ -84,7 +92,7 @@ class DemoWardrobeSeeder {
             updatedAt: now,
           ),
       ];
-      await _houses.createHouseWithItems(house, items);
+      await commit(() => _houses.createHouseWithItems(house, items));
     }
     await prefs.setBool(key, true);
     return true;

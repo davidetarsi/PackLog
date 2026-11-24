@@ -50,10 +50,12 @@ class _RecordingSeeder extends DemoWardrobeSeeder {
 
   final users = <String>[];
   bool fail = false;
+  SeedCommit? commit;
 
   @override
-  Future<bool> seedIfNeeded(String userId) async {
+  Future<bool> seedIfNeeded(String userId, {SeedCommit? commit}) async {
     users.add(userId);
+    this.commit = commit;
     if (fail) throw StateError('seeder rotto');
     return false;
   }
@@ -373,5 +375,25 @@ void main() {
       expect(seeder.users, ['user-1']);
       expect(container.read(authNotifierProvider), isA<Authenticated>());
     });
+
+    test(
+      'le scritture passano dalla barriera: dopo un cambio di account sono rifiutate',
+      () async {
+        final container = start(enabled: true);
+        await signIn();
+        await pullDone(container);
+        final commit = seeder.commit!;
+        await commit(() async {}); // stessa sessione: passa
+
+        await sync.replaceSession(
+          'user-2',
+          prepareLocalData: () async => false,
+        );
+        await expectLater(
+          commit(() async {}),
+          throwsA(isA<SyncSessionInvalid>()),
+        );
+      },
+    );
   });
 }

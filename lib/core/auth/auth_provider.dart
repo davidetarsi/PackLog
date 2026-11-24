@@ -144,7 +144,17 @@ class AuthNotifier extends _$AuthNotifier {
       final orchestrator = ref.read(syncOrchestratorProvider);
       final seeded = await ref
           .read(demoWardrobeSeederProvider)
-          .seedIfNeeded(context.userId);
+          .seedIfNeeded(
+            context.userId,
+            // Come ogni scrittura locale: se l'account cambia a metà, la casa
+            // non finisce nei dati dell'account nuovo.
+            commit: (write) => orchestrator.commitLocalWrite(context, () {
+              if (!orchestrator.isLocalWriteContextCurrent(context)) {
+                throw const SyncSessionInvalid();
+              }
+              return write();
+            }),
+          );
       final authState = state;
       final current =
           identical(ref.read(syncOrchestratorProvider), orchestrator) &&
