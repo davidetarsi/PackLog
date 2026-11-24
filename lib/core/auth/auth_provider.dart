@@ -11,6 +11,8 @@ import '../../core/analytics/analytics_service.dart';
 import '../../core/analytics/core_analytics_service.dart';
 import '../../core/consent/consent_provider.dart';
 import '../../core/monitoring/monitoring_service.dart';
+import '../../features/demo/demo_wardrobe_seeder.dart';
+import '../../features/houses/providers/house_provider.dart';
 import '../../features/items/providers/item_metadata_service_provider.dart';
 import '../../features/items/providers/item_provider.dart';
 import '../../features/promo/providers/promo_code_provider.dart';
@@ -41,7 +43,12 @@ class AuthNotifier extends _$AuthNotifier {
         final orchestrator = ref.read(syncOrchestratorProvider);
         if (orchestrator.currentUserId != userId) return;
         final context = orchestrator.captureLocalWriteContext();
-        if (context != null) unawaited(_backfillItemMetadata(context));
+        if (context != null) {
+          unawaited(_backfillItemMetadata(context));
+          if (ref.read(demoWardrobeEnabledProvider)) {
+            unawaited(_seedDemoWardrobe(context));
+          }
+        }
       }
     });
 
@@ -126,6 +133,29 @@ class AuthNotifier extends _$AuthNotifier {
       ref.read(pendingPromoOutcomeProvider.notifier).report(result);
     } catch (e) {
       debugPrint('[Auth] codice promo non attivato (riprovo al login): $e');
+    }
+  }
+
+  /// Solo nella build del test chiuso: dopo un pull riuscito, un account
+  /// senza case riceve gli armadi di prova. Gli errori restano dentro:
+  /// l'accesso non deve mai dipendere da questo.
+  Future<void> _seedDemoWardrobe(SyncSessionContext context) async {
+    try {
+      final orchestrator = ref.read(syncOrchestratorProvider);
+      final seeded = await ref
+          .read(demoWardrobeSeederProvider)
+          .seedIfNeeded(context.userId);
+      final authState = state;
+      final current =
+          identical(ref.read(syncOrchestratorProvider), orchestrator) &&
+          orchestrator.isLocalWriteContextCurrent(context) &&
+          authState is Authenticated &&
+          authState.userId == context.userId;
+      if (!seeded || !current) return;
+      ref.invalidate(houseNotifierProvider);
+      orchestrator.requestSync();
+    } catch (e) {
+      debugPrint('[Auth] armadi di prova non creati: $e');
     }
   }
 

@@ -6,6 +6,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../shared/config/app_config.dart';
 import '../ai_input/helpers/ai_item_category.dart';
 import '../houses/model/house_model.dart';
 import '../houses/repositories/house_repository.dart';
@@ -102,3 +103,7 @@ DemoWardrobeSeeder demoWardrobeSeeder(Ref ref) => DemoWardrobeSeeder(
   houses: ref.read(houseRepositoryProvider),
   loadAsset: rootBundle.loadString,
 );
+
+/// Acceso solo nella build del test chiuso (`--dart-define=DEMO_WARDROBE=true`).
+@Riverpod(keepAlive: true)
+bool demoWardrobeEnabled(Ref ref) => AppConfig.demoWardrobe;

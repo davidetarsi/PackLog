@@ -9,6 +9,8 @@ import 'package:pack_log/core/auth/auth_repository.dart';
 import 'package:pack_log/core/auth/auth_state.dart';
 import 'package:pack_log/core/sync/sync_provider.dart';
 import 'package:pack_log/core/sync/sync_session.dart';
+import 'package:pack_log/features/demo/demo_wardrobe_seeder.dart';
+import 'package:pack_log/features/houses/repositories/house_repository.dart';
 import 'package:pack_log/features/items/providers/item_metadata_service_provider.dart';
 import 'package:pack_log/features/items/repositories/item_repository.dart';
 import 'package:pack_log/features/items/services/item_metadata_backfill.dart';
@@ -36,6 +38,24 @@ class _RecordingBackfill extends ItemMetadataBackfill {
   Future<Set<String>> run(SyncSessionContext context) async {
     contexts.add(context);
     return const {};
+  }
+}
+
+class _MockHouseRepository extends Mock implements HouseRepository {}
+
+/// Seeder finto: registra per chi è stato chiamato, può fallire.
+class _RecordingSeeder extends DemoWardrobeSeeder {
+  _RecordingSeeder()
+    : super(houses: _MockHouseRepository(), loadAsset: (_) async => '[]');
+
+  final users = <String>[];
+  bool fail = false;
+
+  @override
+  Future<bool> seedIfNeeded(String userId) async {
+    users.add(userId);
+    if (fail) throw StateError('seeder rotto');
+    return false;
   }
 }
 
@@ -271,6 +291,87 @@ void main() {
       addTearDown(container.dispose);
 
       expect(container.read(currentUserIdProvider), isNull);
+    });
+  });
+
+  group('armadi di prova', () {
+    late StreamController<AuthState> controller;
+    late PreparedSyncOrchestrator sync;
+    late _RecordingSeeder seeder;
+
+    ProviderContainer start({required bool enabled}) {
+      controller = StreamController<AuthState>.broadcast();
+      when(
+        () => mockRepo.currentAuthState,
+      ).thenReturn(const AuthState.unauthenticated());
+      when(
+        () => mockRepo.authStateChanges,
+      ).thenAnswer((_) => controller.stream);
+      sync = PreparedSyncOrchestrator(userId: null, ready: false);
+      seeder = _RecordingSeeder();
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(mockRepo),
+          syncOrchestratorProvider.overrideWithValue(sync),
+          itemMetadataBackfillProvider.overrideWithValue(
+            _RecordingBackfill(sync),
+          ),
+          demoWardrobeSeederProvider.overrideWithValue(seeder),
+          demoWardrobeEnabledProvider.overrideWithValue(enabled),
+          ...mockAnalyticsOverrides(),
+          ...mockMonitoringOverrides(),
+        ],
+      );
+      addTearDown(() {
+        container.dispose();
+        controller.close();
+      });
+      container.read(authNotifierProvider);
+      return container;
+    }
+
+    /// Accesso di user-1 con la sessione di sync pronta.
+    Future<void> signIn() async {
+      controller.add(
+        const AuthState.authenticated(userId: 'user-1', email: 'x'),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await sync.replaceSession('user-1', prepareLocalData: () async => false);
+    }
+
+    Future<void> pullDone(ProviderContainer container) async {
+      container.read(syncTriggerProvider.notifier).increment();
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('flag spento: il seeder non parte mai', () async {
+      final container = start(enabled: false);
+      await signIn();
+      await pullDone(container);
+      expect(seeder.users, isEmpty);
+    });
+
+    test('flag acceso: parte dopo il pull, per l\'utente giusto', () async {
+      final container = start(enabled: true);
+      await signIn();
+      await pullDone(container);
+      expect(seeder.users, ['user-1']);
+    });
+
+    test('non parte prima della fine del pull', () async {
+      start(enabled: true);
+      await signIn();
+      await Future<void>.delayed(Duration.zero);
+      expect(seeder.users, isEmpty);
+    });
+
+    test('un errore del seeder resta dentro', () async {
+      final container = start(enabled: true);
+      seeder.fail = true;
+      await signIn();
+      await pullDone(container);
+      expect(seeder.users, ['user-1']);
+      expect(container.read(authNotifierProvider), isA<Authenticated>());
     });
   });
 }
