@@ -50,6 +50,29 @@ void main() {
       });
     }
 
+    // Quantità vere: con un solo paio di boxer la valigia di Lisbona ne mette
+    // uno e avvisa che ne servono sei (24 novembre 2026).
+    for (final (wardrobe, expected) in [
+      (
+        kDemoWardrobes[0],
+        {'Black boxers': 7, 'White ankle socks': 7, 'White T-shirt': 3, 'Navy slim jeans': 2},
+      ),
+      (
+        kDemoWardrobes[1],
+        {'Cotton briefs': 7, 'Black bra': 2, 'Black 40-denier tights': 3, 'White T-shirt': 3},
+      ),
+    ]) {
+      test('${wardrobe.name}: intimo e capi di base in più copie', () async {
+        final items = parseDemoWardrobe(
+          await rootBundle.loadString(wardrobe.asset),
+        );
+        final byName = {for (final i in items) i.name: i.quantity};
+        for (final MapEntry(:key, :value) in expected.entries) {
+          expect(byName[key], value, reason: key);
+        }
+      });
+    }
+
     test('i nomi delle case', () {
       expect(kDemoWardrobes.map((w) => w.name), [
         "Marco's home (for men)",

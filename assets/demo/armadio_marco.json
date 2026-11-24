@@ -1,22 +1,22 @@
 [
  {
   "name": "White T-shirt",
-  "quantity": 1,
+  "quantity": 3,
   "ai_metadata": "{\"name\": \"White T-shirt\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Bianca\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
   "name": "Black T-shirt",
-  "quantity": 1,
+  "quantity": 2,
   "ai_metadata": "{\"name\": \"Black T-shirt\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Nera\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
   "name": "Grey T-shirt",
-  "quantity": 1,
+  "quantity": 2,
   "ai_metadata": "{\"name\": \"Grey T-shirt\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Grigia\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
   "name": "Navy T-shirt",
-  "quantity": 1,
+  "quantity": 2,
   "ai_metadata": "{\"name\": \"Navy T-shirt\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Blu navy\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
@@ -51,7 +51,7 @@
  },
  {
   "name": "Black tech T-shirt",
-  "quantity": 1,
+  "quantity": 2,
   "ai_metadata": "{\"name\": \"Black tech T-shirt\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Skinny\", \"warmth\": 2, \"formality\": \"Loungewear\", \"activityTags\": [\"Sport\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
@@ -76,7 +76,7 @@
  },
  {
   "name": "White tank top",
-  "quantity": 1,
+  "quantity": 2,
   "ai_metadata": "{\"name\": \"White tank top\", \"category\": \"Upper Body\", \"subCategory\": \"Tank Top\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"Sleeveless\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Beach\", \"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
@@ -91,7 +91,7 @@
  },
  {
   "name": "Navy polo",
-  "quantity": 1,
+  "quantity": 2,
   "ai_metadata": "{\"name\": \"Navy polo\", \"category\": \"Upper Body\", \"subCategory\": \"Polo\", \"baseColor\": \"Blu navy\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
@@ -116,7 +116,7 @@
  },
  {
   "name": "White cotton shirt",
-  "quantity": 1,
+  "quantity": 2,
   "ai_metadata": "{\"name\": \"White cotton shirt\", \"category\": \"Upper Body\", \"subCategory\": \"Shirt\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Business\", \"activityTags\": [\"Office\", \"Formal\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
@@ -136,7 +136,7 @@
  },
  {
   "name": "White dress shirt",
-  "quantity": 1,
+  "quantity": 2,
   "ai_metadata": "{\"name\": \"White dress shirt\", \"category\": \"Upper Body\", \"subCategory\": \"Shirt\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Formal\", \"activityTags\": [\"Formal\", \"Office\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
@@ -236,7 +236,7 @@
  },
  {
   "name": "Navy slim jeans",
-  "quantity": 1,
+  "quantity": 2,
   "ai_metadata": "{\"name\": \"Navy slim jeans\", \"category\": \"Lower Body\", \"subCategory\": \"Jeans\", \"baseColor\": \"Blu navy\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Skinny\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 2}"
  },
  {
@@ -261,7 +261,7 @@
  },
  {
   "name": "Beige chinos",
-  "quantity": 1,
+  "quantity": 2,
   "ai_metadata": "{\"name\": \"Beige chinos\", \"category\": \"Lower Body\", \"subCategory\": \"Trousers\", \"baseColor\": \"Beige\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 2}"
  },
  {
@@ -671,27 +671,27 @@
  },
  {
   "name": "Black boxers",
-  "quantity": 1,
+  "quantity": 7,
   "ai_metadata": "{\"name\": \"Black boxers\", \"category\": \"Essentials\", \"subCategory\": \"Underwear\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Loungewear\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
   "name": "White ankle socks",
-  "quantity": 1,
+  "quantity": 7,
   "ai_metadata": "{\"name\": \"White ankle socks\", \"category\": \"Essentials\", \"subCategory\": \"Socks\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
   "name": "Wool socks",
-  "quantity": 1,
+  "quantity": 3,
   "ai_metadata": "{\"name\": \"Wool socks\", \"category\": \"Essentials\", \"subCategory\": \"Socks\", \"baseColor\": \"Grigio\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"Regular\", \"warmth\": 4, \"formality\": \"Casual\", \"activityTags\": [\"Hiking\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
   "name": "White undershirt",
-  "quantity": 1,
+  "quantity": 3,
   "ai_metadata": "{\"name\": \"White undershirt\", \"category\": \"Essentials\", \"subCategory\": \"Underwear\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Loungewear\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {
   "name": "Cotton pyjamas",
-  "quantity": 1,
+  "quantity": 2,
   "ai_metadata": "{\"name\": \"Cotton pyjamas\", \"category\": \"Essentials\", \"subCategory\": \"Pajamas\", \"baseColor\": \"Blu navy\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Loungewear\", \"activityTags\": [\"Lounge\"], \"waterResistance\": 0, \"bulk\": 1}"
  }
 ]

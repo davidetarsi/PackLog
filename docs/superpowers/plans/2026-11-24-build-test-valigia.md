@@ -31,6 +31,9 @@
 - Flag di compilazione: `bool.fromEnvironment('DEMO_WARDROBE', defaultValue: false)` e `String.fromEnvironment('BUILD_CHANNEL', defaultValue: '')`, in `lib/shared/config/app_config.dart` accanto agli altri.
 - Nomi delle case: esattamente `Marco's home (for men)` e `Giulia's home (for women)` (decisione di Davide: in inglese, con chiaro per chi è ciascuna). Nessun codice da inserire: gli armadi si creano da soli al primo accesso. La prima è `isPrimary: true`, la seconda no.
 - Nomi dei capi negli asset: in inglese (es. `T-shirt bianca` → `White T-shirt`).
+- Aggiornamento del 24 nov, dopo la revisione finale (decisioni di Davide):
+  - il generatore riconosce le parole inglesi (ramo dell'app `feat/generatore-nomi-inglesi`, banco `feat/nomi-inglesi`): va deployato `pack-trip` su DEV prima del test, altrimenti collant, reggiseni, canottiera e capi `linen`/`summer` vengono trattati male;
+  - gli asset ora nascono dagli armadi inglesi del banco (`wardrobe_*_en.json`) con quantità vere per intimo e capi di base (boxer, slip e calzini 7, reggiseni 2, collant 3, T-shirt bianca 3, alcune T-shirt, canotte, camicie e jeans 2).
 - Chiave SharedPreferences: `demo_wardrobe_seeded_<userId>`.
 - Nessun testo nuovo per l'utente oltre ai nomi delle due case.
 - I file `docs/` si aggiungono con `git add -f`. Non committare `analysis_options.yaml` né `pubspec.lock` modificati dall'ambiente.
