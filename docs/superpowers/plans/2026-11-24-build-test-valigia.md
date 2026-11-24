@@ -13,7 +13,7 @@
 ## Decisioni (la spec)
 
 1. **Login:** quello di sempre, con Google. Niente account condiviso né login finto.
-2. **Armadi di prova:** due case, `Marco` (da `wardrobe_mediterraneo.json` del banco, 139 capi) e `Giulia` (da `wardrobe_femminile.json`, 127 capi). Sono gli armadi su cui è tarato il generatore. Il tester sceglie la casa nel foglio "Da quale casa prendi i vestiti".
+2. **Armadi di prova:** due case, `Marco's home (for men)` (da `wardrobe_mediterraneo.json` del banco, 139 capi) e `Giulia's home (for women)` (da `wardrobe_femminile.json`, 127 capi). Sono gli armadi su cui è tarato il generatore. Il tester sceglie la casa nel foglio "Da quale casa prendi i vestiti".
    **Nomi dei capi in inglese** (decisione di Davide del 24 nov: molti tester non sono italiani). Si traducono sia `name` sia il campo `name` dentro `ai_metadata`; gli altri campi della scheda restano identici al banco.
 3. **Quando si creano:** dopo il primo pull riuscito, solo se l'account non ha nessuna casa. Mai due volte per lo stesso account sullo stesso telefono.
 4. **Dove vanno i dati:** su Supabase DEV. La build usa i segreti `DEV_SUPABASE_URL` e `DEV_SUPABASE_ANON_KEY`.
@@ -29,7 +29,7 @@
 ## Global Constraints
 
 - Flag di compilazione: `bool.fromEnvironment('DEMO_WARDROBE', defaultValue: false)` e `String.fromEnvironment('BUILD_CHANNEL', defaultValue: '')`, in `lib/shared/config/app_config.dart` accanto agli altri.
-- Nomi delle case: esattamente `Marco` e `Giulia`. La prima è `isPrimary: true`, la seconda no.
+- Nomi delle case: esattamente `Marco's home (for men)` e `Giulia's home (for women)` (decisione di Davide: in inglese, con chiaro per chi è ciascuna). Nessun codice da inserire: gli armadi si creano da soli al primo accesso. La prima è `isPrimary: true`, la seconda no.
 - Nomi dei capi negli asset: in inglese (es. `T-shirt bianca` → `White T-shirt`).
 - Chiave SharedPreferences: `demo_wardrobe_seeded_<userId>`.
 - Nessun testo nuovo per l'utente oltre ai nomi delle due case.
@@ -84,7 +84,7 @@
 - Produces:
   - `typedef DemoItem = ({String name, int quantity, String aiMetadata});`
   - `List<DemoItem> parseDemoWardrobe(String json)`: lista di oggetti `{name, quantity, ai_metadata}`; `quantity` assente o < 1 vale 1; voci senza `name` o senza `ai_metadata` scartate.
-  - `const kDemoWardrobes = [(name: 'Marco', asset: 'assets/demo/armadio_marco.json'), (name: 'Giulia', asset: 'assets/demo/armadio_giulia.json')];`
+  - `const kDemoWardrobes = [(name: "Marco's home (for men)", asset: 'assets/demo/armadio_marco.json'), (name: "Giulia's home (for women)", asset: 'assets/demo/armadio_giulia.json')];`
 
 - [ ] **Step 1: Creare i due asset** dal banco (`/srv/claude/workspaces/AI-checklist-test-script/wardrobe_mediterraneo.json` → `armadio_marco.json`, `wardrobe_femminile.json` → `armadio_giulia.json`). Per ogni voce si tengono solo `name`, `quantity` e `ai_metadata` (stringa JSON). Si tolgono `id` e `house_id`. `name` e il `name` dentro `ai_metadata` diventano inglesi, con una tabella di traduzione scritta a mano nello script; gli altri campi restano identici. Si fa con uno script Python una tantum, che non va committato.
 - [ ] **Step 2: Test che falliscono:**
@@ -117,7 +117,7 @@ Regole:
 - Una seconda chiamata mentre la prima è in corso restituisce la stessa `Future`.
 
 - [ ] **Step 1: Test che falliscono** (repository finto in memoria, `SharedPreferences.setMockInitialValues({})`, `loadAsset` che restituisce due JSON di prova da 2 e 3 voci):
-  - `account vuoto: due case con i nomi giusti` → `createHouseWithItems` chiamato 2 volte, nomi `Marco` e `Giulia`, 2 e 3 oggetti, solo la prima `isPrimary`, risultato true;
+  - `account vuoto: due case con i nomi giusti` → `createHouseWithItems` chiamato 2 volte, nomi `Marco's home (for men)` e `Giulia's home (for women)`, 2 e 3 oggetti, solo la prima `isPrimary`, risultato true;
   - `case già presenti` (Review Focus 1) → nessuna creazione, risultato false, chiave impostata;
   - `seconda chiamata` → false, nessuna creazione in più;
   - `due chiamate insieme` (Review Focus 4) → `await Future.wait([s.seedIfNeeded('u1'), s.seedIfNeeded('u1')])` → 2 creazioni in tutto, non 4;
@@ -192,14 +192,40 @@ Contenuto:
 
 Deciso il 24 nov: **un viaggio fisso uguale per tutti** (confronto: più persone giudicano la stessa valigia) **più un viaggio libero** (sorprese fuori dal pool del banco). Le date del viaggio fisso vanno aggiornate al momento del lancio: devono cadere entro 14 giorni, per avere la previsione vera.
 
-> **PackLog: let AI pack your suitcase (10 minutes)**
+> **PackLog: let AI pack your suitcase (15 minutes)**
 >
-> PackLog packs your suitcase based on the weather at your destination and the clothes you own. Two wardrobes are already loaded: Marco and Giulia. You don't need to add anything.
+> PackLog packs your suitcase based on the weather at your destination and the clothes you own. You don't need to add any clothes: two wardrobes are loaded for you automatically. The app follows your phone's language (English or Italian); the names below are the English ones.
 >
-> 1. Install the app from the test link and sign in with Google.
-> 2. **Trip 1, the same for everyone:** Lisbon, from [date] to [date]. Activities: City & museums + Beach. Stay: Hotel. Wardrobe: Marco.
-> 3. **Trip 2, your choice:** a real trip you'd like to take, any destination and dates, with the wardrobe you prefer.
-> 4. For each trip, look at the suitcase and take two screenshots: the list, and "What's missing for this trip".
-> 5. In the form [link], answer for each trip: what would you remove? What's missing? Was anything unclear?
+> **1. Install and sign in**
+> - Install the app from the test link and open it.
+> - You'll see three intro screens: tap "Skip" (or "Next" until "Get started").
+> - Tap "Sign in with Google" and pick your account.
+> - Wait a few seconds: two homes with clothes are added to your account, "Marco's home (for men)" and "Giulia's home (for women)".
+>
+> **2. Trip 1 (the same for everyone): Lisbon**
+> - The app opens on "Where are you going?". Tap the field, type "Lisbon" and pick "Lisbon, Portugal" from the suggestions.
+> - Tap "When?" and choose from [date] to [date].
+> - Leave the trip name as it is and tap "Pack with AI".
+> - On the "AI packing list" page answer the questions:
+>   - "What will you do?": tap "Cities and museums" and "Sea";
+>   - "Where you sleep": "Hotel";
+>   - leave "There is a washing machine" off;
+>   - "Which home do you take clothes from": "Marco's home (for men)";
+>   - "Which luggage are you taking": leave it as it is.
+> - Tap "Pack the suitcase". On "Packing your suitcase" wait about 10 seconds and don't close the app.
+>
+> **3. Look at the suitcase**
+> - Scroll through the whole list and take screenshots of it.
+> - Tap "What's missing for this trip" and take a screenshot.
+> - Optional: tap any item to see "Why it's in the suitcase".
+>
+> **4. Trip 2 (your choice)**
+> - Go back to the main screen, tap "Create" in the middle of the bottom bar, then "Trip".
+> - Choose a real trip you'd like to take: any destination, any dates.
+> - Tap "Pack with AI", answer the questions as you really would and choose the home that fits you.
+> - Take the same screenshots as in step 3.
+>
+> **5. Tell us what you think**
+> In the form [link], answer for each trip: what would you remove? What's missing? Was anything unclear?
 >
 > Optional: edit the suitcases the way you really would (remove, add, change quantities).
