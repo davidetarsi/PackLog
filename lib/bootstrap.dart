@@ -159,9 +159,6 @@ final appBootstrapProvider = FutureProvider<void>((ref) async {
       // confrontabili filtrando invece di diventare incomparabili.
       onAnalyticsReady: () async {
         final analytics = ref.read(analyticsServiceProvider);
-        if (AppConfig.buildChannel.isNotEmpty) {
-          analytics.buildChannel = AppConfig.buildChannel;
-        }
         // La versione va impostata prima del primo `identify`, altrimenti la
         // sessione resta senza `app_version` fino al login successivo.
         // `PackageInfo` è async ma siamo già fuori dal percorso critico.

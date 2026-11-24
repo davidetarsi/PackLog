@@ -1,7 +1,9 @@
 import 'package:amplitude_flutter/amplitude.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pack_log/core/analytics/analytics_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tgram_analytics/tgram_analytics.dart';
 
 /// Copre le due guardie del sink tgram in [AppAnalyticsService].
@@ -91,6 +93,52 @@ void main() {
       await AppAnalyticsService(amp).logEvent('logout');
       verify(() => amp.logEvent('logout', eventProperties: null)).called(1);
     });
+
+    test('screen_view verso Amplitude porta il canale', () async {
+      final amp = _Amp();
+      when(
+        () =>
+            amp.logEvent(any(), eventProperties: any(named: 'eventProperties')),
+      ).thenAnswer((_) async {});
+      final service = AppAnalyticsService(amp)..buildChannel = 'test';
+      await service.logPageview('trip_detail');
+      verify(
+        () => amp.logEvent(
+          'screen_view',
+          eventProperties: {
+            'screen_name': 'trip_detail',
+            'build_channel': 'test',
+          },
+        ),
+      ).called(1);
+    });
+
+    test('le proprietà di ogni evento (anche verso tgram) hanno il canale', () {
+      final service = AppAnalyticsService(null)..buildChannel = 'test';
+      expect(service.eventProperties({'a': 1}), {
+        'a': 1,
+        'build_channel': 'test',
+      });
+      expect(service.eventProperties(null), {'build_channel': 'test'});
+      expect(AppAnalyticsService(null).eventProperties(null), isNull);
+    });
+
+    test(
+      'il provider lo imposta dal primo evento, senza aspettare il bootstrap',
+      () {
+        SharedPreferences.setMockInitialValues({});
+        final container = ProviderContainer(
+          overrides: [buildChannelProvider.overrideWithValue('test')],
+        );
+        addTearDown(container.dispose);
+        expect(
+          container
+              .read(analyticsServiceProvider)
+              .sessionContext['build_channel'],
+          'test',
+        );
+      },
+    );
 
     test('canale vuoto resta fuori', () {
       final service = AppAnalyticsService(null)..buildChannel = '';

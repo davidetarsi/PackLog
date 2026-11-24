@@ -179,18 +179,30 @@ class AppAnalyticsService {
         // sull'evento, così i dati della build di test restano separabili.
         await amp.logEvent(
           eventName,
-          eventProperties: _hasChannel
-              ? {...?properties, 'build_channel': _buildChannel}
-              : properties,
+          eventProperties: eventProperties(properties),
         );
       } catch (e) {
         debugPrint('[Analytics] logEvent "$eventName" failed: $e');
       }
     }
     _tgram(
-      (sessionId) => TGA.track(eventName, sessionId, properties: properties),
+      (sessionId) => TGA.track(
+        eventName,
+        sessionId,
+        properties: eventProperties(properties),
+      ),
     );
   }
+
+  /// Le proprietà di un evento con il canale della build, se c'è. Amplitude
+  /// non ha il contesto di sessione di tgram, e su tgram gli eventi prima di
+  /// `identify` (o dopo il logout) ne restano senza: il canale va sull'evento
+  /// perché i dati della build di test restino sempre separabili.
+  @visibleForTesting
+  Map<String, dynamic>? eventProperties(Map<String, dynamic>? properties) =>
+      _hasChannel
+      ? {...?properties, 'build_channel': _buildChannel}
+      : properties;
 
   /// Navigazione fra schermate. Diverge deliberatamente da [logEvent] nel
   /// sink tgram.
@@ -214,7 +226,7 @@ class AppAnalyticsService {
       try {
         await amp.logEvent(
           'screen_view',
-          eventProperties: {'screen_name': screenName},
+          eventProperties: eventProperties({'screen_name': screenName}),
         );
       } catch (e) {
         debugPrint('[Analytics] logPageview "$screenName" failed: $e');
@@ -223,6 +235,10 @@ class AppAnalyticsService {
     _tgram((sessionId) => TGA.pageview(sessionId, screenName));
   }
 }
+
+/// Canale della build ([AppConfig.buildChannel]); provider a sé per i test.
+@Riverpod(keepAlive: true)
+String buildChannel(Ref ref) => AppConfig.buildChannel;
 
 @Riverpod(keepAlive: true)
 AppAnalyticsService analyticsService(Ref ref) {
@@ -233,5 +249,5 @@ AppAnalyticsService analyticsService(Ref ref) {
     amplitude,
     tgramSessionId: ref.watch(analyticsSessionIdProvider),
     consent: ref.watch(consentServiceProvider),
-  );
+  )..buildChannel = ref.watch(buildChannelProvider);
 }
