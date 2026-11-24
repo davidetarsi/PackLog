@@ -16,11 +16,16 @@ import { strategySlotsMultitappa } from "../tappe.ts";
 
 const casi: any[] = JSON.parse(readFileSync(process.env.ORACOLO_CELLE
   ?? new URL("./oracolo_celle_campione.json", import.meta.url), "utf8"));
-const inglesi: Record<string, RigaArmadio[]> = JSON.parse(
-  readFileSync(new URL("./armadi_inglesi.json", import.meta.url), "utf8"));
-const italiani: Record<string, RigaArmadio[]> = {};
+// Gli armadi del banco, anche nella versione inglese (armadi_inglesi.py): "wardrobe_femminile_en".
+const righe: Record<string, RigaArmadio[]> = {};
 for (const c of JSON.parse(readFileSync(new URL("./oracolo_quantita.json", import.meta.url), "utf8"))) {
-  if (c.f === "carica_armadio" && inglesi[c.nome + ".json"]) italiani[c.nome + ".json"] = c.args[0];
+  if (c.f === "carica_armadio") righe[c.nome] = c.args[0];
+}
+const italiani: Record<string, RigaArmadio[]> = {};
+const inglesi: Record<string, RigaArmadio[]> = {};
+for (const a of ["wardrobe_mediterraneo", "wardrobe_femminile"]) {
+  italiani[a + ".json"] = righe[a];
+  inglesi[a + ".json"] = righe[a + "_en"];
 }
 
 /** Riporta in italiano i nomi dei capi dentro la valigia inglese, per confrontarla. */
