@@ -1,0 +1,637 @@
+[
+ {
+  "name": "White T-shirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"White T-shirt\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Black T-shirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black T-shirt\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Grey T-shirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Grey T-shirt\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Grigio\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Powder pink T-shirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Powder pink T-shirt\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Rosa\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Breton striped T-shirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Breton striped T-shirt\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Blu navy\", \"pattern\": \"Striped\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Oversized print T-shirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Oversized print T-shirt\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Bianco\", \"pattern\": \"Graphic\", \"coverage\": \"Short-sleeve\", \"fit\": \"Oversize\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Lounge\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Running tech T-shirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Running tech T-shirt\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Turchese\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Sport\", \"Hiking\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "White long-sleeve top",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"White long-sleeve top\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Black long-sleeve bodysuit",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black long-sleeve bodysuit\", \"category\": \"Upper Body\", \"subCategory\": \"T-Shirt\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Skinny\", \"warmth\": 3, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "White ribbed tank top",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"White ribbed tank top\", \"category\": \"Upper Body\", \"subCategory\": \"Tank Top\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"Sleeveless\", \"fit\": \"Skinny\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Black tank top",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black tank top\", \"category\": \"Upper Body\", \"subCategory\": \"Tank Top\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Sleeveless\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Champagne silk top",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Champagne silk top\", \"category\": \"Upper Body\", \"subCategory\": \"Tank Top\", \"baseColor\": \"Champagne\", \"pattern\": \"Solid\", \"coverage\": \"Sleeveless\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Formal\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Floral spaghetti-strap top",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Floral spaghetti-strap top\", \"category\": \"Upper Body\", \"subCategory\": \"Tank Top\", \"baseColor\": \"Multicolore\", \"pattern\": \"Floral\", \"coverage\": \"Sleeveless\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Linen crop top",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Linen crop top\", \"category\": \"Upper Body\", \"subCategory\": \"Crop Top\", \"baseColor\": \"Sabbia\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "White cotton shirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"White cotton shirt\", \"category\": \"Upper Body\", \"subCategory\": \"Shirt\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Business\", \"activityTags\": [\"Office\", \"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Light blue linen shirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Light blue linen shirt\", \"category\": \"Upper Body\", \"subCategory\": \"Shirt\", \"baseColor\": \"Azzurro\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Oversize\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Patterned silk blouse",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Patterned silk blouse\", \"category\": \"Upper Body\", \"subCategory\": \"Shirt\", \"baseColor\": \"Verde\", \"pattern\": \"Floral\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Office\", \"Formal\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Blue bow blouse",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Blue bow blouse\", \"category\": \"Upper Body\", \"subCategory\": \"Shirt\", \"baseColor\": \"Blu navy\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Business\", \"activityTags\": [\"Office\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Denim shirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Denim shirt\", \"category\": \"Upper Body\", \"subCategory\": \"Shirt\", \"baseColor\": \"Blu\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Blue polo",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Blue polo\", \"category\": \"Upper Body\", \"subCategory\": \"Polo\", \"baseColor\": \"Blu\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Sport\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Thermal top",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Thermal top\", \"category\": \"Upper Body\", \"subCategory\": \"Thermal Top\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Skinny\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Sport\", \"Hiking\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Merino thermal top",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Merino thermal top\", \"category\": \"Upper Body\", \"subCategory\": \"Thermal Top\", \"baseColor\": \"Grigio\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Skinny\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Hiking\", \"Sport\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Black ribbed mock neck",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black ribbed mock neck\", \"category\": \"Upper Body\", \"subCategory\": \"Sweater\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Skinny\", \"warmth\": 3, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Grey cashmere sweater",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Grey cashmere sweater\", \"category\": \"Upper Body\", \"subCategory\": \"Sweater\", \"baseColor\": \"Grigio\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Chunky cream wool sweater",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Chunky cream wool sweater\", \"category\": \"Upper Body\", \"subCategory\": \"Sweater\", \"baseColor\": \"Panna\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Oversize\", \"warmth\": 4, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 3}"
+ },
+ {
+  "name": "Long beige cardigan",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Long beige cardigan\", \"category\": \"Upper Body\", \"subCategory\": \"Sweater\", \"baseColor\": \"Beige\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Oversize\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Lounge\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Light cotton cardigan",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Light cotton cardigan\", \"category\": \"Upper Body\", \"subCategory\": \"Sweater\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Grey hoodie",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Grey hoodie\", \"category\": \"Upper Body\", \"subCategory\": \"Hoodie\", \"baseColor\": \"Grigio\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Lounge\", \"Sport\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Lilac crewneck sweatshirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Lilac crewneck sweatshirt\", \"category\": \"Upper Body\", \"subCategory\": \"Sweatshirt\", \"baseColor\": \"Lilla\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Oversize\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Lounge\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Mountain fleece",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Mountain fleece\", \"category\": \"Upper Body\", \"subCategory\": \"Fleece\", \"baseColor\": \"Verde bosco\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Hiking\", \"Sport\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Cotton robe",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Cotton robe\", \"category\": \"Upper Body\", \"subCategory\": \"Other\", \"baseColor\": \"Rosa\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Oversize\", \"warmth\": 2, \"formality\": \"Loungewear\", \"activityTags\": [\"Lounge\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Blue skinny jeans",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Blue skinny jeans\", \"category\": \"Lower Body\", \"subCategory\": \"Jeans\", \"baseColor\": \"Blu\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Skinny\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Light flared jeans",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Light flared jeans\", \"category\": \"Lower Body\", \"subCategory\": \"Jeans\", \"baseColor\": \"Azzurro\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Black mom jeans",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black mom jeans\", \"category\": \"Lower Body\", \"subCategory\": \"Jeans\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "White linen trousers",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"White linen trousers\", \"category\": \"Lower Body\", \"subCategory\": \"Trousers\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Flowy palazzo trousers",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Flowy palazzo trousers\", \"category\": \"Lower Body\", \"subCategory\": \"Trousers\", \"baseColor\": \"Terracotta\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Oversize\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Formal\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Black cigarette trousers",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black cigarette trousers\", \"category\": \"Lower Body\", \"subCategory\": \"Trousers\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Skinny\", \"warmth\": 2, \"formality\": \"Business\", \"activityTags\": [\"Office\", \"Formal\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Grey tailored trousers",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Grey tailored trousers\", \"category\": \"Lower Body\", \"subCategory\": \"Trousers\", \"baseColor\": \"Grigio\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Business\", \"activityTags\": [\"Office\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Beige chinos",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Beige chinos\", \"category\": \"Lower Body\", \"subCategory\": \"Trousers\", \"baseColor\": \"Beige\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Green cargo trousers",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Green cargo trousers\", \"category\": \"Lower Body\", \"subCategory\": \"Trousers\", \"baseColor\": \"Verde militare\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Oversize\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Hiking trousers",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Hiking trousers\", \"category\": \"Lower Body\", \"subCategory\": \"Trousers\", \"baseColor\": \"Grigio\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Hiking\", \"Sport\"], \"waterResistance\": 1, \"bulk\": 1}"
+ },
+ {
+  "name": "Black leggings",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black leggings\", \"category\": \"Lower Body\", \"subCategory\": \"Leggings\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Skinny\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Sport\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Yoga leggings",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Yoga leggings\", \"category\": \"Lower Body\", \"subCategory\": \"Leggings\", \"baseColor\": \"Viola\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Skinny\", \"warmth\": 2, \"formality\": \"Loungewear\", \"activityTags\": [\"Sport\", \"Lounge\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Thermal leggings",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Thermal leggings\", \"category\": \"Lower Body\", \"subCategory\": \"Thermal Bottoms\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Skinny\", \"warmth\": 4, \"formality\": \"Casual\", \"activityTags\": [\"Sport\", \"Hiking\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Grey sweatpants",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Grey sweatpants\", \"category\": \"Lower Body\", \"subCategory\": \"Sweatpants\", \"baseColor\": \"Grigio\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Loungewear\", \"activityTags\": [\"Lounge\", \"Sport\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Denim shorts",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Denim shorts\", \"category\": \"Lower Body\", \"subCategory\": \"Shorts\", \"baseColor\": \"Blu\", \"pattern\": \"Solid\", \"coverage\": \"Shorts\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Running shorts",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Running shorts\", \"category\": \"Lower Body\", \"subCategory\": \"Shorts\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Shorts\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Sport\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Sand linen shorts",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Sand linen shorts\", \"category\": \"Lower Body\", \"subCategory\": \"Shorts\", \"baseColor\": \"Sabbia\", \"pattern\": \"Solid\", \"coverage\": \"Shorts\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Denim miniskirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Denim miniskirt\", \"category\": \"Lower Body\", \"subCategory\": \"Skirt\", \"baseColor\": \"Blu\", \"pattern\": \"Solid\", \"coverage\": \"Shorts\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Pleated midi skirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Pleated midi skirt\", \"category\": \"Lower Body\", \"subCategory\": \"Skirt\", \"baseColor\": \"Verde salvia\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\", \"Formal\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Long floral cotton skirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Long floral cotton skirt\", \"category\": \"Lower Body\", \"subCategory\": \"Skirt\", \"baseColor\": \"Multicolore\", \"pattern\": \"Floral\", \"coverage\": \"Full-length\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Wool pencil skirt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Wool pencil skirt\", \"category\": \"Lower Body\", \"subCategory\": \"Skirt\", \"baseColor\": \"Grigio\", \"pattern\": \"Solid\", \"coverage\": \"Cropped\", \"fit\": \"Skinny\", \"warmth\": 3, \"formality\": \"Business\", \"activityTags\": [\"Office\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Black bikini",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black bikini\", \"category\": \"Lower Body\", \"subCategory\": \"Swimwear\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Beach\", \"Swimming\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Floral bikini",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Floral bikini\", \"category\": \"Lower Body\", \"subCategory\": \"Swimwear\", \"baseColor\": \"Multicolore\", \"pattern\": \"Floral\", \"coverage\": \"N/A\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Beach\", \"Swimming\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Blue one-piece swimsuit",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Blue one-piece swimsuit\", \"category\": \"Lower Body\", \"subCategory\": \"Swimwear\", \"baseColor\": \"Blu\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Beach\", \"Swimming\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "One-piece pool swimsuit",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"One-piece pool swimsuit\", \"category\": \"Lower Body\", \"subCategory\": \"Swimwear\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"Skinny\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Swimming\", \"Sport\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Ski trousers",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Ski trousers\", \"category\": \"Lower Body\", \"subCategory\": \"Ski Pants\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Full-length\", \"fit\": \"Regular\", \"warmth\": 4, \"formality\": \"Casual\", \"activityTags\": [\"Sport\"], \"waterResistance\": 2, \"bulk\": 3}"
+ },
+ {
+  "name": "2mm shorty wetsuit",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"2mm shorty wetsuit\", \"category\": \"Lower Body\", \"subCategory\": \"Wetsuit\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Shorts\", \"fit\": \"Skinny\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Swimming\", \"Sport\"], \"waterResistance\": 2, \"bulk\": 2}"
+ },
+ {
+  "name": "Floral sundress",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Floral sundress\", \"category\": \"Full Body\", \"subCategory\": \"Dress\", \"baseColor\": \"Giallo\", \"pattern\": \"Floral\", \"coverage\": \"Sleeveless\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "White linen dress",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"White linen dress\", \"category\": \"Full Body\", \"subCategory\": \"Dress\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Cotton shirt dress",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Cotton shirt dress\", \"category\": \"Full Body\", \"subCategory\": \"Dress\", \"baseColor\": \"Azzurro\", \"pattern\": \"Striped\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Wool knit dress",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Wool knit dress\", \"category\": \"Full Body\", \"subCategory\": \"Dress\", \"baseColor\": \"Bordeaux\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Blue work dress",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Blue work dress\", \"category\": \"Full Body\", \"subCategory\": \"Dress\", \"baseColor\": \"Blu navy\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Business\", \"activityTags\": [\"Office\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Black cocktail dress",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black cocktail dress\", \"category\": \"Full Body\", \"subCategory\": \"Dress\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Sleeveless\", \"fit\": \"Skinny\", \"warmth\": 1, \"formality\": \"Formal\", \"activityTags\": [\"Formal\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Long formal gown",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Long formal gown\", \"category\": \"Full Body\", \"subCategory\": \"Dress\", \"baseColor\": \"Blu notte\", \"pattern\": \"Solid\", \"coverage\": \"Sleeveless\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Formal\", \"activityTags\": [\"Formal\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Cotton beach cover-up",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Cotton beach cover-up\", \"category\": \"Full Body\", \"subCategory\": \"Dress\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"Short-sleeve\", \"fit\": \"Oversize\", \"warmth\": 1, \"formality\": \"Loungewear\", \"activityTags\": [\"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Linen jumpsuit",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Linen jumpsuit\", \"category\": \"Full Body\", \"subCategory\": \"Other\", \"baseColor\": \"Kaki\", \"pattern\": \"Solid\", \"coverage\": \"Sleeveless\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Beige trench coat",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Beige trench coat\", \"category\": \"Outerwear\", \"subCategory\": \"Coat\", \"baseColor\": \"Beige\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 1, \"bulk\": 2}"
+ },
+ {
+  "name": "Camel wool coat",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Camel wool coat\", \"category\": \"Outerwear\", \"subCategory\": \"Coat\", \"baseColor\": \"Cammello\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 4, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 3}"
+ },
+ {
+  "name": "Long black down coat",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Long black down coat\", \"category\": \"Outerwear\", \"subCategory\": \"Down Jacket\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 5, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 1, \"bulk\": 3}"
+ },
+ {
+  "name": "Packable light down jacket",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Packable light down jacket\", \"category\": \"Outerwear\", \"subCategory\": \"Down Jacket\", \"baseColor\": \"Blu navy\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 4, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Hiking\"], \"waterResistance\": 1, \"bulk\": 1}"
+ },
+ {
+  "name": "Rain jacket",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Rain jacket\", \"category\": \"Outerwear\", \"subCategory\": \"Rain Jacket\", \"baseColor\": \"Giallo\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Hiking\"], \"waterResistance\": 2, \"bulk\": 1}"
+ },
+ {
+  "name": "Packable rain jacket",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Packable rain jacket\", \"category\": \"Outerwear\", \"subCategory\": \"Windbreaker\", \"baseColor\": \"Rosso\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Sport\"], \"waterResistance\": 1, \"bulk\": 1}"
+ },
+ {
+  "name": "Black blazer",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black blazer\", \"category\": \"Outerwear\", \"subCategory\": \"Blazer\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Business\", \"activityTags\": [\"Office\", \"Formal\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Cream linen blazer",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Cream linen blazer\", \"category\": \"Outerwear\", \"subCategory\": \"Blazer\", \"baseColor\": \"Panna\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Office\", \"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Denim jacket",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Denim jacket\", \"category\": \"Outerwear\", \"subCategory\": \"Casual Jacket\", \"baseColor\": \"Blu\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Black leather jacket",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black leather jacket\", \"category\": \"Outerwear\", \"subCategory\": \"Casual Jacket\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Skinny\", \"warmth\": 3, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 1, \"bulk\": 2}"
+ },
+ {
+  "name": "Green bomber jacket",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Green bomber jacket\", \"category\": \"Outerwear\", \"subCategory\": \"Casual Jacket\", \"baseColor\": \"Verde militare\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Light floral kimono",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Light floral kimono\", \"category\": \"Outerwear\", \"subCategory\": \"Casual Jacket\", \"baseColor\": \"Multicolore\", \"pattern\": \"Floral\", \"coverage\": \"Short-sleeve\", \"fit\": \"Oversize\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Padded gilet",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Padded gilet\", \"category\": \"Outerwear\", \"subCategory\": \"Vest\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"Sleeveless\", \"fit\": \"Regular\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Hiking\"], \"waterResistance\": 1, \"bulk\": 2}"
+ },
+ {
+  "name": "Ski jacket",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Ski jacket\", \"category\": \"Outerwear\", \"subCategory\": \"Ski Jacket\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Regular\", \"warmth\": 5, \"formality\": \"Casual\", \"activityTags\": [\"Sport\"], \"waterResistance\": 2, \"bulk\": 3}"
+ },
+ {
+  "name": "Wool cape",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Wool cape\", \"category\": \"Outerwear\", \"subCategory\": \"Other\", \"baseColor\": \"Grigio\", \"pattern\": \"Plaid\", \"coverage\": \"Long-sleeve\", \"fit\": \"Oversize\", \"warmth\": 4, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 3}"
+ },
+ {
+  "name": "White sneakers",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"White sneakers\", \"category\": \"Shoes\", \"subCategory\": \"Sneakers\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Running shoes",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Running shoes\", \"category\": \"Shoes\", \"subCategory\": \"Sneakers\", \"baseColor\": \"Rosa\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Sport\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Hiking boots",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Hiking boots\", \"category\": \"Shoes\", \"subCategory\": \"Hiking Boots\", \"baseColor\": \"Grigio\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 3, \"formality\": \"Casual\", \"activityTags\": [\"Hiking\"], \"waterResistance\": 2, \"bulk\": 2}"
+ },
+ {
+  "name": "Black ballet flats",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black ballet flats\", \"category\": \"Shoes\", \"subCategory\": \"Loafers\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 2, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Leather loafers",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Leather loafers\", \"category\": \"Shoes\", \"subCategory\": \"Loafers\", \"baseColor\": \"Marrone\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 2, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Black heeled pumps",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black heeled pumps\", \"category\": \"Shoes\", \"subCategory\": \"Dress Shoes\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 2, \"formality\": \"Formal\", \"activityTags\": [\"Formal\", \"Office\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Jewelled heeled sandals",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Jewelled heeled sandals\", \"category\": \"Shoes\", \"subCategory\": \"Sandals\", \"baseColor\": \"Oro\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Formal\", \"activityTags\": [\"Formal\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Flat leather sandals",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Flat leather sandals\", \"category\": \"Shoes\", \"subCategory\": \"Sandals\", \"baseColor\": \"Cuoio\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Espadrille wedges",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Espadrille wedges\", \"category\": \"Shoes\", \"subCategory\": \"Sandals\", \"baseColor\": \"Beige\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Flip-flops",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Flip-flops\", \"category\": \"Shoes\", \"subCategory\": \"Flip-Flops\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Loungewear\", \"activityTags\": [\"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Heeled ankle boots",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Heeled ankle boots\", \"category\": \"Shoes\", \"subCategory\": \"Boots\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 3, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Tall leather boots",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Tall leather boots\", \"category\": \"Shoes\", \"subCategory\": \"Boots\", \"baseColor\": \"Marrone\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 4, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 3}"
+ },
+ {
+  "name": "Rubber rain boots",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Rubber rain boots\", \"category\": \"Shoes\", \"subCategory\": \"Boots\", \"baseColor\": \"Verde\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 2, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 2, \"bulk\": 3}"
+ },
+ {
+  "name": "Snow boots",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Snow boots\", \"category\": \"Shoes\", \"subCategory\": \"Snow Boots\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 5, \"formality\": \"Casual\", \"activityTags\": [\"Sport\"], \"waterResistance\": 2, \"bulk\": 3}"
+ },
+ {
+  "name": "Water shoes",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Water shoes\", \"category\": \"Shoes\", \"subCategory\": \"Water Shoes\", \"baseColor\": \"Blu\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Beach\", \"Swimming\"], \"waterResistance\": 1, \"bulk\": 1}"
+ },
+ {
+  "name": "Leather shoulder bag",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Leather shoulder bag\", \"category\": \"Accessory\", \"subCategory\": \"Bag\", \"baseColor\": \"Cuoio\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Evening clutch",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Evening clutch\", \"category\": \"Accessory\", \"subCategory\": \"Bag\", \"baseColor\": \"Oro\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Formal\", \"activityTags\": [\"Formal\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Daypack",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Daypack\", \"category\": \"Accessory\", \"subCategory\": \"Bag\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Hiking\"], \"waterResistance\": 1, \"bulk\": 2}"
+ },
+ {
+  "name": "Straw beach bag",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Straw beach bag\", \"category\": \"Accessory\", \"subCategory\": \"Bag\", \"baseColor\": \"Naturale\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Beach\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Silk scarf",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Silk scarf\", \"category\": \"Accessory\", \"subCategory\": \"Scarf\", \"baseColor\": \"Multicolore\", \"pattern\": \"Floral\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Formal\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Pashmina",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Pashmina\", \"category\": \"Accessory\", \"subCategory\": \"Scarf\", \"baseColor\": \"Grigio perla\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 2, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Formal\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Wool scarf",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Wool scarf\", \"category\": \"Accessory\", \"subCategory\": \"Scarf\", \"baseColor\": \"Rosso\", \"pattern\": \"Plaid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 4, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Straw hat",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Straw hat\", \"category\": \"Accessory\", \"subCategory\": \"Cap/Hat\", \"baseColor\": \"Naturale\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Beach\", \"Everyday\"], \"waterResistance\": 0, \"bulk\": 2}"
+ },
+ {
+  "name": "Wool beanie",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Wool beanie\", \"category\": \"Accessory\", \"subCategory\": \"Cap/Hat\", \"baseColor\": \"Panna\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 4, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Baseball cap",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Baseball cap\", \"category\": \"Accessory\", \"subCategory\": \"Cap/Hat\", \"baseColor\": \"Bianco\", \"pattern\": \"Logo\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Sport\", \"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Wool gloves",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Wool gloves\", \"category\": \"Accessory\", \"subCategory\": \"Gloves\", \"baseColor\": \"Panna\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 4, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Ski gloves",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Ski gloves\", \"category\": \"Accessory\", \"subCategory\": \"Gloves\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 5, \"formality\": \"Casual\", \"activityTags\": [\"Sport\"], \"waterResistance\": 2, \"bulk\": 1}"
+ },
+ {
+  "name": "Sunglasses",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Sunglasses\", \"category\": \"Accessory\", \"subCategory\": \"Sunglasses\", \"baseColor\": \"Tartaruga\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Gold earrings",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Gold earrings\", \"category\": \"Accessory\", \"subCategory\": \"Jewelry\", \"baseColor\": \"Oro\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Formal\", \"activityTags\": [\"Formal\", \"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Pearl necklace",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Pearl necklace\", \"category\": \"Accessory\", \"subCategory\": \"Jewelry\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Formal\", \"activityTags\": [\"Formal\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Watch",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Watch\", \"category\": \"Accessory\", \"subCategory\": \"Watch\", \"baseColor\": \"Argento\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Leather belt",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Leather belt\", \"category\": \"Accessory\", \"subCategory\": \"Belt\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Folding umbrella",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Folding umbrella\", \"category\": \"Accessory\", \"subCategory\": \"Umbrella\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 2, \"bulk\": 1}"
+ },
+ {
+  "name": "Headband",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Headband\", \"category\": \"Accessory\", \"subCategory\": \"Other\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Sport\", \"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Cotton briefs",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Cotton briefs\", \"category\": \"Essentials\", \"subCategory\": \"Underwear\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Loungewear\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Black briefs",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black briefs\", \"category\": \"Essentials\", \"subCategory\": \"Underwear\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Loungewear\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Nude bra",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Nude bra\", \"category\": \"Essentials\", \"subCategory\": \"Underwear\", \"baseColor\": \"Nudo\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Loungewear\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Black bra",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black bra\", \"category\": \"Essentials\", \"subCategory\": \"Underwear\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Loungewear\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Sports bra",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Sports bra\", \"category\": \"Essentials\", \"subCategory\": \"Underwear\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Sport\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "White ankle socks",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"White ankle socks\", \"category\": \"Essentials\", \"subCategory\": \"Socks\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Wool socks",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Wool socks\", \"category\": \"Essentials\", \"subCategory\": \"Socks\", \"baseColor\": \"Grigio\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 4, \"formality\": \"Casual\", \"activityTags\": [\"Everyday\", \"Hiking\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Black 40-denier tights",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Black 40-denier tights\", \"category\": \"Essentials\", \"subCategory\": \"Socks\", \"baseColor\": \"Nero\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 2, \"formality\": \"Smart Casual\", \"activityTags\": [\"Everyday\", \"Office\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Cotton pyjamas",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Cotton pyjamas\", \"category\": \"Essentials\", \"subCategory\": \"Pajamas\", \"baseColor\": \"Azzurro\", \"pattern\": \"Striped\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 2, \"formality\": \"Loungewear\", \"activityTags\": [\"Lounge\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Nightgown",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Nightgown\", \"category\": \"Essentials\", \"subCategory\": \"Pajamas\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Loungewear\", \"activityTags\": [\"Lounge\"], \"waterResistance\": 0, \"bulk\": 1}"
+ },
+ {
+  "name": "Pool slides",
+  "quantity": 1,
+  "ai_metadata": "{\"name\": \"Pool slides\", \"category\": \"Shoes\", \"subCategory\": \"Flip-Flops\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"N/A\", \"warmth\": 1, \"formality\": \"Loungewear\", \"activityTags\": [\"Swimming\", \"Beach\"], \"waterResistance\": 0, \"bulk\": 1}"
+ }
+]

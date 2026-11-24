@@ -136,6 +136,8 @@ flutter:
     # alta risoluzione per flutter_launcher_icons: inclusa tutta, pesava 13 MB.
     - assets/images/
     - assets/onboarding/
+    # Armadi di prova: usati solo dalla build del test chiuso (DEMO_WARDROBE).
+    - assets/demo/
     # Catalogo dei tag: copia di riserva per il primo avvio senza rete (core/catalog).
     - supabase/functions/_shared/catalogo/catalogo.json
 
