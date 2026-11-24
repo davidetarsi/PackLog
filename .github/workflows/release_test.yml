@@ -1,0 +1,93 @@
+name: 🧪 Build di test chiuso (armadi di prova)
+
+# Solo a mano, da Actions → "Run workflow". Compila il flavor prod (stesso
+# pacchetto del Play Store) puntato a Supabase DEV, con gli armadi di prova
+# (DEMO_WARDROBE) e il canale "test" negli eventi e in Sentry, e lo carica
+# nella traccia di test chiuso "valigia-test". Non tocca pubspec.yaml, non
+# crea tag né release GitHub: il versionCode (10000 + numero dell'esecuzione)
+# sta in una fascia separata da quella delle release di produzione.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Ramo o commit da compilare
+        required: true
+        default: develop
+
+concurrency:
+  group: android-test-build
+  cancel-in-progress: false
+
+jobs:
+  build-and-upload:
+    name: Build & Upload Closed Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: ⬇️ Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: 🔢 Build number of the test build
+        run: echo "BUILD_NUMBER=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      - name: ⚙️ Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: 🐦 Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version: '3.38.5'
+          cache: true
+
+      - name: 📦 Install Dependencies
+        run: flutter pub get
+
+      - name: ⚙️ Generate Code (Freezed, Drift, Riverpod)
+        run: dart run build_runner build -d
+
+      - name: 🔐 Decode Android Keystore
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
+
+      - name: 🔑 Create key.properties
+        run: |
+          echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}" > android/key.properties
+          echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> android/key.properties
+          echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> android/key.properties
+          echo "storeFile=upload-keystore.jks" >> android/key.properties
+
+      - name: 🏗️ Build test AppBundle (AAB) against Supabase DEV
+        run: |
+          flutter build appbundle --flavor prod --target lib/main_prod.dart --release \
+            --build-number=${{ env.BUILD_NUMBER }} \
+            --dart-define=SUPABASE_URL=${{ secrets.DEV_SUPABASE_URL }} \
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.DEV_SUPABASE_ANON_KEY }} \
+            --dart-define=SENTRY_DSN=${{ secrets.SENTRY_DSN }} \
+            --dart-define=AMPLITUDE_API_KEY=${{ secrets.AMPLITUDE_API_KEY }} \
+            --dart-define=GOOGLE_WEB_CLIENT_ID=${{ secrets.GOOGLE_WEB_CLIENT_ID }} \
+            --dart-define=TGRAM_API_KEY=${{ secrets.TGRAM_API_KEY }} \
+            --dart-define=DEMO_WARDROBE=true \
+            --dart-define=BUILD_CHANNEL=test
+
+      - name: ✅ Check Google Play upload credentials
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [[ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]]; then
+            echo 'Configure GOOGLE_PLAY_SERVICE_ACCOUNT_JSON to upload to the closed test' >&2
+            exit 1
+          fi
+
+      - name: 📲 Upload to the closed test track
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.davidetarsi.packlog
+          releaseFiles: build/app/outputs/bundle/prodRelease/app-prod-release.aab
+          tracks: valigia-test
+          status: completed
