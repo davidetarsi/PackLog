@@ -63,6 +63,15 @@ class AppConfig {
     'TGRAM_FORCE_ENABLE',
   );
 
+  /// Build del test chiuso per l'app dei tester: dopo il primo pull un
+  /// account senza case riceve due armadi di prova. Spento nelle build
+  /// normali.
+  static const bool demoWardrobe = bool.fromEnvironment('DEMO_WARDROBE');
+
+  /// Canale della build (`test` per il test chiuso); vuoto nelle build
+  /// normali. Finisce negli eventi e nell'environment di Sentry.
+  static const String buildChannel = String.fromEnvironment('BUILD_CHANNEL');
+
   /// URL del questionario Google per segnalare errori o inviare suggerimenti.
   static const String feedbackUrl =
       'https://docs.google.com/forms/d/e/1FAIpQLScKqaRKMwmwfi6Fq51-1z6SlZezeuB2q7kDyEr-BBDZwGocKQ/viewform';

@@ -56,6 +56,14 @@ class AppAnalyticsService {
 
   set appVersion(String value) => _appVersion = value;
 
+  /// Canale della build (`test` per la build del test chiuso), popolato a
+  /// bootstrap. Vuoto o null: la build normale, e la chiave non parte.
+  String? _buildChannel;
+
+  set buildChannel(String value) => _buildChannel = value;
+
+  bool get _hasChannel => _buildChannel?.isNotEmpty ?? false;
+
   /// Contesto persistente della sessione: viaggia con `identify` e da lì si
   /// attacca a **tutti** gli eventi successivi, così qualsiasi funnel è
   /// segmentabile per versione o lingua senza toccare i punti di emissione.
@@ -63,8 +71,10 @@ class AppAnalyticsService {
   /// `locale` è quello del **dispositivo**, non l'eventuale lingua forzata
   /// dal Profilo: dice in che mercato sta l'utente, che è la domanda a cui
   /// serve rispondere. Nessuno di questi campi è PII.
-  Map<String, dynamic> get _sessionContext => {
+  @visibleForTesting
+  Map<String, dynamic> get sessionContext => {
     if (_appVersion != null) 'app_version': _appVersion,
+    if (_hasChannel) 'build_channel': _buildChannel,
     'platform': Platform.isAndroid
         ? 'android'
         : Platform.isIOS
@@ -132,7 +142,7 @@ class AppAnalyticsService {
     }
     _tgram(
       (sessionId) =>
-          TGA.identify(sessionId, {'user_id': userId, ..._sessionContext}),
+          TGA.identify(sessionId, {'user_id': userId, ...sessionContext}),
     );
   }
 
@@ -165,7 +175,14 @@ class AppAnalyticsService {
     final amp = _amplitude;
     if (amp != null) {
       try {
-        await amp.logEvent(eventName, eventProperties: properties);
+        // Amplitude non ha il contesto di sessione di tgram: il canale va
+        // sull'evento, così i dati della build di test restano separabili.
+        await amp.logEvent(
+          eventName,
+          eventProperties: _hasChannel
+              ? {...?properties, 'build_channel': _buildChannel}
+              : properties,
+        );
       } catch (e) {
         debugPrint('[Analytics] logEvent "$eventName" failed: $e');
       }

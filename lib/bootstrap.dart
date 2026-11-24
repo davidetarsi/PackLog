@@ -159,6 +159,9 @@ final appBootstrapProvider = FutureProvider<void>((ref) async {
       // confrontabili filtrando invece di diventare incomparabili.
       onAnalyticsReady: () async {
         final analytics = ref.read(analyticsServiceProvider);
+        if (AppConfig.buildChannel.isNotEmpty) {
+          analytics.buildChannel = AppConfig.buildChannel;
+        }
         // La versione va impostata prima del primo `identify`, altrimenti la
         // sessione resta senza `app_version` fino al login successivo.
         // `PackageInfo` è async ma siamo già fuori dal percorso critico.
@@ -268,7 +271,9 @@ void _initNonCriticalServices(
       'Sentry',
       () => SentryFlutter.init((options) {
         options.dsn = AppConfig.sentryDsn;
-        options.environment = _currentEnvironment.name;
+        options.environment = AppConfig.buildChannel.isNotEmpty
+            ? AppConfig.buildChannel
+            : _currentEnvironment.name;
         options.tracesSampleRate = tracesSampleRate;
       }),
     ).then((_) => _bootstrapErrorBuffer.flush(AppMonitoringService()));
