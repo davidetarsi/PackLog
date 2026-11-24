@@ -686,7 +686,7 @@
  },
  {
   "name": "White undershirt",
-  "quantity": 3,
+  "quantity": 7,
   "ai_metadata": "{\"name\": \"White undershirt\", \"category\": \"Essentials\", \"subCategory\": \"Underwear\", \"baseColor\": \"Bianco\", \"pattern\": \"Solid\", \"coverage\": \"N/A\", \"fit\": \"Regular\", \"warmth\": 1, \"formality\": \"Loungewear\", \"activityTags\": [\"Everyday\"], \"waterResistance\": 0, \"bulk\": 1}"
  },
  {

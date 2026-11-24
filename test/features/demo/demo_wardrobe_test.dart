@@ -55,11 +55,22 @@ void main() {
     for (final (wardrobe, expected) in [
       (
         kDemoWardrobes[0],
-        {'Black boxers': 7, 'White ankle socks': 7, 'White T-shirt': 3, 'Navy slim jeans': 2},
+        {
+          'Black boxers': 7,
+          'White undershirt': 7,
+          'White ankle socks': 7,
+          'White T-shirt': 3,
+          'Navy slim jeans': 2,
+        },
       ),
       (
         kDemoWardrobes[1],
-        {'Cotton briefs': 7, 'Black bra': 2, 'Black 40-denier tights': 3, 'White T-shirt': 3},
+        {
+          'Cotton briefs': 7,
+          'Black bra': 2,
+          'Black 40-denier tights': 3,
+          'White T-shirt': 3,
+        },
       ),
     ]) {
       test('${wardrobe.name}: intimo e capi di base in più copie', () async {
