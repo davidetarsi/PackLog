@@ -178,6 +178,7 @@ Contenuto:
 
 ## Passi a mano (Davide), prima del primo lancio del workflow
 
+0. **Chi NON mettere fra i tester:** il tuo account e chiunque usi già l'app vera. La build di test ha un numero di versione più alto di quella pubblica (da 10000 in su), quindi chi la riceve **non riceve più gli aggiornamenti normali** finché non disinstalla. In più punta a Supabase DEV: entrando con Google, l'app cancella dal telefono i dati locali dell'account di produzione, e le modifiche non ancora sincronizzate andrebbero perse. Per tornare all'app pubblica il tester deve disinstallare e reinstallare dal Play Store.
 1. **Play Console:** creare la traccia di test chiuso `valigia-test`. Il nome deve essere identico, perché l'upload lo cerca. Poi aggiungere la lista dei tester o il gruppo Google indicato dall'app dei tester.
 2. **Google Sign-In su DEV:** in Supabase DEV → Authentication → Providers → Google, gli "Authorized Client IDs" devono essere gli stessi di PROD. Lì c'è il client web `GOOGLE_WEB_CLIENT_ID`, e serve perché la build ha il pacchetto di produzione firmato da Play. Senza, il login fallisce.
 3. **Tetti AI su DEV:** in `public.app_config` di DEV, per esempio 10 valigie al giorno e un tetto mensile basso. Le chiavi sono le stesse lette da `tetto(...)` in `_shared/servizi.ts`. Serve a tenere la spesa prevedibile.
