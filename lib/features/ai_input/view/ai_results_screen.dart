@@ -410,7 +410,9 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
     AiImportState state,
     AiImportNotifier notifier,
   ) {
-    if (state.isLoading) return _buildLoading(context, state);
+    // Solo l'analisi ha la sua attesa: mentre salva restano i capi, con la
+    // rotella sul bottone.
+    if (state.isAnalyzing) return _buildLoading(context, state);
     if (state.photoGroups.isEmpty) {
       return _buildEmptyError(context, state, notifier);
     }
@@ -424,7 +426,7 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
     AiImportState state,
     AiImportNotifier notifier,
   ) {
-    if (state.isLoading) return null;
+    if (state.isAnalyzing) return null;
     if (state.photoGroups.isEmpty) return null;
     return _buildResultsBar(context, state, notifier);
   }
