@@ -28,7 +28,7 @@ class _RecordingAiImport extends AiImportNotifier {
   List<File>? processedFiles;
   int resetCount = 0;
 
-  void finishProcessing() => state = state.copyWith(isLoading: false);
+  void finishProcessing() => state = state.copyWith(phase: const ScanIdle());
 
   @override
   void reset() {
@@ -39,7 +39,9 @@ class _RecordingAiImport extends AiImportNotifier {
   @override
   Future<void> processFiles(List<File> files) async {
     processedFiles = files;
-    state = state.copyWith(isLoading: true, totalImages: files.length);
+    state = state.copyWith(
+      phase: ScanAnalyzing(processingIndex: 0, totalImages: files.length),
+    );
   }
 }
 

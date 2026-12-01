@@ -96,11 +96,54 @@ void main() {
 
     test('copyWith replaces only the specified fields', () {
       const s = AiImportState();
-      final s2 = s.copyWith(isLoading: true, totalImages: 3);
+      final s2 = s.copyWith(
+        phase: const ScanAnalyzing(processingIndex: 0, totalImages: 3),
+      );
       expect(s2.isLoading, isTrue);
       expect(s2.totalImages, 3);
       expect(s2.photoGroups, isEmpty);
       expect(s2.selectedHouseId, isNull);
+    });
+
+    test('le fasi: ferma, analisi con avanzamento, salvataggio', () {
+      const idle = AiImportState();
+      expect(idle.phase, const ScanIdle());
+      expect(
+        (idle.isAnalyzing, idle.isSaving, idle.isLoading),
+        (false, false, false),
+      );
+
+      const analyzing = AiImportState(
+        phase: ScanAnalyzing(processingIndex: 2, totalImages: 3),
+      );
+      expect((analyzing.isAnalyzing, analyzing.isSaving), (true, false));
+      expect(analyzing.isLoading, isTrue);
+      expect((analyzing.processingIndex, analyzing.totalImages), (2, 3));
+
+      const saving = AiImportState(phase: ScanSaving());
+      expect((saving.isAnalyzing, saving.isSaving), (false, true));
+      expect(saving.isLoading, isTrue);
+      // L'avanzamento esiste solo durante l'analisi.
+      expect((saving.processingIndex, saving.totalImages), (0, 0));
+    });
+
+    test('due fasi uguali sono uguali, anche dentro lo stato', () {
+      expect(
+        const ScanAnalyzing(processingIndex: 1, totalImages: 2),
+        const ScanAnalyzing(processingIndex: 1, totalImages: 2),
+      );
+      expect(
+        const AiImportState(
+          phase: ScanAnalyzing(processingIndex: 1, totalImages: 2),
+        ),
+        const AiImportState(
+          phase: ScanAnalyzing(processingIndex: 1, totalImages: 2),
+        ),
+      );
+      expect(
+        const ScanAnalyzing(processingIndex: 1, totalImages: 2),
+        isNot(const ScanAnalyzing(processingIndex: 2, totalImages: 2)),
+      );
     });
 
     test('copyWith with selectedHouseId updates only that field', () {

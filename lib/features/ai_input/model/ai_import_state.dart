@@ -22,13 +22,60 @@ class PhotoGroup with _$PhotoGroup {
 /// siano tempi reali su cui fare media.
 const kDefaultPhotoAnalysisMs = 12000;
 
+/// La fase dello scan: ferma, analisi delle foto o salvataggio dei capi. Una
+/// sola alla volta: analizzare mentre si salva (o il contrario) non è
+/// scrivibile. L'avanzamento esiste solo durante l'analisi.
+sealed class ScanPhase {
+  const ScanPhase();
+}
+
+final class ScanIdle extends ScanPhase {
+  const ScanIdle();
+
+  @override
+  bool operator ==(Object other) => other is ScanIdle;
+
+  @override
+  int get hashCode => (ScanIdle).hashCode;
+}
+
+final class ScanAnalyzing extends ScanPhase {
+  const ScanAnalyzing({
+    required this.processingIndex,
+    required this.totalImages,
+  });
+
+  /// La foto in analisi, da 1; 0 prima della prima.
+  final int processingIndex;
+  final int totalImages;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScanAnalyzing &&
+      other.processingIndex == processingIndex &&
+      other.totalImages == totalImages;
+
+  @override
+  int get hashCode => Object.hash(processingIndex, totalImages);
+}
+
+final class ScanSaving extends ScanPhase {
+  const ScanSaving();
+
+  @override
+  bool operator ==(Object other) => other is ScanSaving;
+
+  @override
+  int get hashCode => (ScanSaving).hashCode;
+}
+
 @freezed
 class AiImportState with _$AiImportState {
+  const AiImportState._();
+
   const factory AiImportState({
     @Default([]) List<PhotoGroup> photoGroups,
-    @Default(false) bool isLoading,
-    @Default(0) int processingIndex,
-    @Default(0) int totalImages,
+    @Default(ScanIdle()) ScanPhase phase,
 
     /// Errore dell'analisi, in forma classificata.
     ///
@@ -44,4 +91,20 @@ class AiImportState with _$AiImportState {
     /// della barra di avanzamento e si affina a ogni run.
     @Default(kDefaultPhotoAnalysisMs) int avgPhotoMs,
   }) = _AiImportState;
+
+  bool get isAnalyzing => phase is ScanAnalyzing;
+  bool get isSaving => phase is ScanSaving;
+
+  /// Analisi o salvataggio in corso: nel frattempo non parte altro.
+  bool get isLoading => phase is! ScanIdle;
+
+  int get processingIndex => switch (phase) {
+    ScanAnalyzing(:final processingIndex) => processingIndex,
+    _ => 0,
+  };
+
+  int get totalImages => switch (phase) {
+    ScanAnalyzing(:final totalImages) => totalImages,
+    _ => 0,
+  };
 }

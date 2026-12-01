@@ -667,7 +667,9 @@ void main() {
   ) async {
     final app = await _openResults(
       tester,
-      state: const AiImportState(isLoading: true),
+      state: const AiImportState(
+        phase: ScanAnalyzing(processingIndex: 0, totalImages: 1),
+      ),
     );
     (app.container.read(aiImportNotifierProvider.notifier) as _FakeAiImport)
         .emit(const AiImportState());
