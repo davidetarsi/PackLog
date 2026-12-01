@@ -212,6 +212,31 @@ class _SheetBodyState extends State<_SheetBody> {
   final GlobalKey _contentKey = GlobalKey();
   final GlobalKey _footerKey = GlobalKey();
 
+  /// Lo scroll condiviso da contenuto e piè, quando il piè non sta fisso.
+  final ScrollController _sharedScroll = ScrollController();
+
+  /// Il piè era nello scroll al build precedente.
+  bool _footerWasInScroll = false;
+
+  @override
+  void dispose() {
+    _sharedScroll.dispose();
+    super.dispose();
+  }
+
+  /// Il piè è appena entrato nello scroll (tastiera aperta, errore comparso):
+  /// si scorre in fondo, dove sono il campo e l'errore con cui si sta
+  /// lavorando, invece di lasciarli sotto la tastiera.
+  void _showFooterOnEnter(bool footerInScroll) {
+    final entered = footerInScroll && !_footerWasInScroll;
+    _footerWasInScroll = footerInScroll;
+    if (!entered) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_sharedScroll.hasClients) return;
+      _sharedScroll.jumpTo(_sharedScroll.position.maxScrollExtent);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final footer = widget.footer;
@@ -236,6 +261,7 @@ class _SheetBodyState extends State<_SheetBody> {
     final footerInScroll =
         footer != null && !widget.expand && !hasRoomForContent;
     final reserved = footer == null || footerInScroll ? 0.0 : _footerHeight;
+    _showFooterOnEnter(footerInScroll);
     final child = KeyedSubtree(key: _contentKey, child: widget.child);
 
     Widget measuredFooter() => KeyedSubtree(
@@ -259,6 +285,7 @@ class _SheetBodyState extends State<_SheetBody> {
           ? child
           : footerInScroll
           ? SingleChildScrollView(
+              controller: _sharedScroll,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

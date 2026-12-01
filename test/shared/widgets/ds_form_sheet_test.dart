@@ -392,6 +392,31 @@ void main() {
     );
   });
 
+  testWidgets('quando il piè entra nello scroll il foglio scorre fino a lui', (
+    tester,
+  ) async {
+    // Contenuto lungo: senza scorrere, il piè starebbe sotto la tastiera.
+    _setScreen(tester, size: const Size(412, 915), bottomInset: 380);
+    const footerKey = Key('piede');
+    await _pumpHost(
+      tester,
+      (context) => showDsFormSheet<void>(
+        context,
+        builder: (_) => const DsFormSheet(
+          title: 'Kit aereo',
+          footer: SizedBox(key: footerKey, height: 280),
+          child: SizedBox(height: 900),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getBottomLeft(find.byKey(footerKey)).dy,
+      lessThanOrEqualTo(tester.getBottomLeft(find.byType(DsFormSheet)).dy),
+    );
+  });
+
   testWidgets('actionIcon arriva al bottone', (tester) async {
     _setScreen(tester);
 
