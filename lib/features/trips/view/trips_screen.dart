@@ -19,6 +19,7 @@ import '../../../shared/widgets/tab_header.dart';
 import 'widgets/postcard/postcard_pile.dart';
 import 'widgets/postcard/trip_album.dart';
 import 'widgets/postcard/trip_postcard.dart';
+import '../../../shared/widgets/tap_guard.dart';
 
 /// Filtri della tab Viaggi. Neutri: nessun colore d'accento.
 enum TripFilterTab {
@@ -320,14 +321,17 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
         ),
         itemBuilder: (context, index) {
           final trip = upcoming[index];
-          return GestureDetector(
+          return TapGuard(
             onTap: () => context.push('/trips/${trip.id}'),
-            onLongPress: () => _handleTripLongPress(trip),
-            child: TripPostcard(
-              trip: trip,
-              destination: _destinationOf(trip, houseNames),
-              houseNames: houseNames,
-              onCta: (cta) => _onPileCta(trip, cta),
+            builder: (context, onTap) => GestureDetector(
+              onTap: onTap,
+              onLongPress: () => _handleTripLongPress(trip),
+              child: TripPostcard(
+                trip: trip,
+                destination: _destinationOf(trip, houseNames),
+                houseNames: houseNames,
+                onCta: (cta) => _onPileCta(trip, cta),
+              ),
             ),
           );
         },

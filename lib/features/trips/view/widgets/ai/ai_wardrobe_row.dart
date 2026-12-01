@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/theme/theme.dart';
+import '../../../../../shared/widgets/ds_tap_area.dart';
 
 /// Riga di un oggetto della casa che si può aggiungere alla valigia: nome,
 /// sottotitolo facoltativo e "Aggiungi" a destra. Il tocco su tutta la riga
@@ -23,7 +24,7 @@ class AiWardrobeRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
-    return InkWell(
+    return DsTapArea(
       onTap: onAdd,
       child: Padding(
         padding: EdgeInsets.symmetric(

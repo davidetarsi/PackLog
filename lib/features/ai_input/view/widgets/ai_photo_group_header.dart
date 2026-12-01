@@ -8,6 +8,7 @@ import '../../../../shared/theme/app_spacing.dart';
 import '../../../../shared/widgets/ds_dialog.dart';
 import '../../../../shared/widgets/ds_group_header.dart';
 import '../../../../shared/widgets/ds_icon_button.dart';
+import '../../../../shared/widgets/ds_tap_area.dart';
 
 /// Foto d'origine e intestazione del relativo gruppo di risultati.
 class AiPhotoGroupHeader extends StatelessWidget {
@@ -78,7 +79,7 @@ class AiPhotoGroupHeader extends StatelessWidget {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: InkWell(
+            child: DsTapArea(
               key: const Key('ai_photo_preview'),
               borderRadius: radius,
               onTap: () => _openFull(context),

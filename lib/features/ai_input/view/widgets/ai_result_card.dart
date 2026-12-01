@@ -12,6 +12,7 @@ import '../../../items/model/clothing_details.dart';
 import '../../../items/model/clothing_labels.dart';
 import '../../helpers/ai_item_category.dart';
 import '../../model/clothing_analysis_result.dart';
+import '../../../../shared/widgets/ds_tap_area.dart';
 
 /// Valore non utile da mostrare: vuoto o 'N/A'.
 bool _isMissing(String value) =>
@@ -83,7 +84,7 @@ class AiResultCard extends StatelessWidget {
             onChanged: !enabled ? null : (value) => onIncludedChanged(value),
           ),
           Expanded(
-            child: InkWell(
+            child: DsTapArea(
               key: const Key('ai_result_details'),
               borderRadius: BorderRadius.circular(
                 AppConstants.inputBorderRadius,

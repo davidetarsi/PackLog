@@ -33,6 +33,7 @@ import '../../../screenshots/support/seed.dart' show kHomeId, kEmptyHouseId;
 
 import '../../../helpers/catalogo_di_prova.dart';
 import 'package:pack_log/core/catalog/catalog_store.dart';
+import 'package:pack_log/shared/widgets/ds_tap_area.dart';
 
 class _FakeAiImport extends AiImportNotifier {
   _FakeAiImport(this._initial);
@@ -634,7 +635,7 @@ void main() {
     // Il decode della foto avviene fuori dal clock finto: il riquadro non ha
     // ancora dimensioni, quindi si invoca il tocco direttamente.
     tester
-        .widget<InkWell>(find.byKey(const Key('ai_photo_preview')).first)
+        .widget<DsTapArea>(find.byKey(const Key('ai_photo_preview')).first)
         .onTap!();
     await tester.pumpAndSettle();
 

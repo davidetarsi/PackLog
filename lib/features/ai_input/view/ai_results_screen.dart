@@ -41,6 +41,7 @@ import 'widgets/ai_result_card.dart';
 import 'widgets/already_here_sheet.dart';
 import 'widgets/image_source_sheet.dart';
 import '../../../shared/theme/app_text_styles.dart';
+import '../../../shared/widgets/ds_tap_area.dart';
 
 /// Page 2 of the AI import flow: shows loading progress while GPT-4o Vision
 /// analyses the images, then the editable results list with save CTA.
@@ -718,7 +719,7 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
               ),
               if (selectedHouse != null) ...[
                 SizedBox(height: context.spacingXs),
-                InkWell(
+                DsTapArea(
                   key: const Key('ai_destination'),
                   borderRadius: BorderRadius.circular(
                     AppConstants.pillBorderRadius,

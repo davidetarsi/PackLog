@@ -5,6 +5,7 @@ import '../../../../shared/constants/app_constants.dart';
 import '../../../../shared/theme/app_spacing.dart';
 import '../../../../shared/widgets/ds_dashed_box.dart';
 import '../add_edit_house_screen.dart';
+import '../../../../shared/widgets/ds_tap_area.dart';
 
 /// Riga tratteggiata "nuova casa".
 ///
@@ -34,7 +35,7 @@ class NewHouseRow extends StatelessWidget {
       ),
       child: DsDashedBox(
         color: emphasized ? colorScheme.primary : colorScheme.outlineVariant,
-        child: InkWell(
+        child: DsTapArea(
           borderRadius: radius,
           onTap: () => showAddEditHouseSheet(context),
           child: ConstrainedBox(
