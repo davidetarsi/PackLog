@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -224,9 +226,13 @@ class _SheetBodyState extends State<_SheetBody> {
   }
 
   Widget _buildBody(BuildContext context, Widget? footer, double maxHeight) {
+    // Il piè resta fisso solo se lascia al contenuto almeno metà del foglio:
+    // con la tastiera aperta un piè alto lascerebbe una fessura di testo che
+    // passa sotto il vetro, illeggibile.
     final hasRoomForContent =
         maxHeight.isFinite &&
-        maxHeight - _footerHeight >= kMinInteractiveDimension;
+        maxHeight - _footerHeight >=
+            math.max(kMinInteractiveDimension, maxHeight / 2);
     final footerInScroll =
         footer != null && !widget.expand && !hasRoomForContent;
     final reserved = footer == null || footerInScroll ? 0.0 : _footerHeight;
@@ -245,8 +251,8 @@ class _SheetBodyState extends State<_SheetBody> {
     );
 
     // Con un piè fisso, il contenuto scorre e riserva la sua altezza. Quando
-    // non resta neppure un controllo interattivo di spazio libero, contenuto e
-    // piè condividono invece lo stesso scroll.
+    // il piè prende più di metà del foglio, contenuto e piè condividono invece
+    // lo stesso scroll.
     final content = CtaReservedSpaceScope(
       height: reserved,
       child: widget.expand
