@@ -24,6 +24,8 @@ class AiStopForm extends ConsumerStatefulWidget {
     this.stopName,
     this.copyFromName,
     this.onCopy,
+    this.activitiesKey,
+    this.stayKey,
   });
 
   final AiStopAnswers answers;
@@ -35,6 +37,10 @@ class AiStopForm extends ConsumerStatefulWidget {
   /// Tappa da cui copiare, se il bottone "Uguale a" serve.
   final String? copyFromName;
   final VoidCallback? onCopy;
+
+  /// Chiavi dei due gruppi di pillole, per scorrere fino a quello vuoto.
+  final Key? activitiesKey;
+  final Key? stayKey;
 
   @override
   ConsumerState<AiStopForm> createState() => _AiStopFormState();
@@ -80,6 +86,7 @@ class _AiStopFormState extends ConsumerState<AiStopForm> {
           ),
         // Le attività da proporre: quelle attive, più quelle che la tappa ha già.
         DsChoiceGroup<String>(
+          key: widget.activitiesKey,
           title: activitiesTitle,
           options: daProporre(
             vociDi('activity', activeOnly: false),
@@ -95,6 +102,7 @@ class _AiStopFormState extends ConsumerState<AiStopForm> {
               onChanged(answers.copyWith(activities: chosen.toList())),
         ),
         DsChoiceGroup<String>(
+          key: widget.stayKey,
           title: stayTitle,
           options: daProporre(
             vociDi('stay', activeOnly: false),
