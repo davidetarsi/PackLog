@@ -8,6 +8,7 @@ import '../../core/auth/auth_state.dart';
 import '../../core/sync/sync_provider.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_spacing.dart';
+import 'tap_guard.dart';
 
 /// Iniziali per l'avatar: prima e ultima parola del nome, altrimenti la
 /// prima lettera della email, altrimenti "?".
@@ -103,27 +104,30 @@ class ProfileAvatar extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'navigation.open_profile'.tr(),
-      child: InkResponse(
-        key: const Key('profile_avatar'),
+      child: TapGuard(
         onTap: onTap,
-        radius: size,
-        child: Padding(
-          padding: EdgeInsets.all(context.spacingXs),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              ProfileInitialsCircle(
-                initials: initials,
-                radius: size / 2,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              if (showSyncDot)
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  child: _SyncDot(size: context.responsive(10)),
+        builder: (context, onTap) => InkResponse(
+          key: const Key('profile_avatar'),
+          onTap: onTap,
+          radius: size,
+          child: Padding(
+            padding: EdgeInsets.all(context.spacingXs),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                ProfileInitialsCircle(
+                  initials: initials,
+                  radius: size / 2,
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
-            ],
+                if (showSyncDot)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: _SyncDot(size: context.responsive(10)),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

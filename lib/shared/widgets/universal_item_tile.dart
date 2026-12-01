@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_spacing.dart';
 import 'ds_divider.dart';
+import 'tap_guard.dart';
 
 /// Universal layout engine per tutte le tile di oggetti nell'app.
 ///
@@ -139,34 +140,37 @@ class UniversalItemTile extends StatelessWidget {
 
   /// Layout standard usando ListTile (ItemCard, InTransitItemCard)
   Widget _buildListTileLayout(BuildContext context) {
-    return ListTile(
+    return TapGuard(
       onTap: onTap,
-      onLongPress: onLongPress,
-      leading: leading,
-      title: title,
-      // Qualche pixel fra titolo e sottotitolo: senza, il dato primario e lo
-      // stato si leggono come un blocco unico invece che come due livelli.
-      subtitle: subtitle == null
-          ? null
-          : Padding(
-              padding: EdgeInsets.only(top: context.spacingXxs),
-              child: subtitle,
+      builder: (context, onTap) => ListTile(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        leading: leading,
+        title: title,
+        // Qualche pixel fra titolo e sottotitolo: senza, il dato primario e lo
+        // stato si leggono come un blocco unico invece che come due livelli.
+        subtitle: subtitle == null
+            ? null
+            : Padding(
+                padding: EdgeInsets.only(top: context.spacingXxs),
+                child: subtitle,
+              ),
+        trailing: trailing,
+        // Un minimo esplicito tiene uniformi le righe con e senza subtitle:
+        // senza, la lista prende un ritmo irregolare quando il sottotitolo
+        // compare solo su alcuni item.
+        minTileHeight: _flatRowMinHeight,
+        // Il padding verticale non può essere 0: con le card era il loro margine
+        // a dare respiro, ma su una riga piatta uno zero qui significa che una
+        // riga a due linee non ha alcuno spazio interno — e finisce per essere
+        // più stretta di una a una linea, che il minimo spinge comunque a 56.
+        contentPadding:
+            contentPadding ??
+            EdgeInsets.symmetric(
+              horizontal: context.spacingMd,
+              vertical: context.spacingSm,
             ),
-      trailing: trailing,
-      // Un minimo esplicito tiene uniformi le righe con e senza subtitle:
-      // senza, la lista prende un ritmo irregolare quando il sottotitolo
-      // compare solo su alcuni item.
-      minTileHeight: _flatRowMinHeight,
-      // Il padding verticale non può essere 0: con le card era il loro margine
-      // a dare respiro, ma su una riga piatta uno zero qui significa che una
-      // riga a due linee non ha alcuno spazio interno — e finisce per essere
-      // più stretta di una a una linea, che il minimo spinge comunque a 56.
-      contentPadding:
-          contentPadding ??
-          EdgeInsets.symmetric(
-            horizontal: context.spacingMd,
-            vertical: context.spacingSm,
-          ),
+      ),
     );
   }
 
