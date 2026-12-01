@@ -1215,6 +1215,84 @@ void main() {
       expect(state.isLoading, isFalse);
     });
 
+    test('durante il salvataggio una nuova analisi è ignorata', () async {
+      final service = MockAiClothingAnalyzerService();
+      final itemRepo = MockItemRepository();
+      final syncOrchestrator = MockSyncOrchestrator();
+      final container = _makeContainer(
+        service: service,
+        itemRepo: itemRepo,
+        syncOrchestrator: syncOrchestrator,
+      );
+      addTearDown(container.dispose);
+      final saving = Completer<void>();
+      when(
+        () => itemRepo.saveAiItemsToHouse(
+          houseId: any(named: 'houseId'),
+          newItems: any(named: 'newItems'),
+        ),
+      ).thenAnswer((_) => saving.future);
+      when(() => syncOrchestrator.requestSync()).thenReturn(null);
+
+      await _seedOneGroup(container, service);
+      final notifier = container.read(aiImportNotifierProvider.notifier)
+        ..setSelectedHouseId('house-1');
+      final save = notifier.saveItems();
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(aiImportNotifierProvider).isLoading, isTrue);
+
+      await notifier.processFiles([_fakeFile()]);
+      expect(
+        container.read(aiImportNotifierProvider).photoGroups,
+        hasLength(1),
+      );
+      verify(
+        () => service.processClothingItem(
+          any(),
+          isStillValid: any(named: 'isStillValid'),
+        ),
+      ).called(1);
+
+      saving.complete();
+      expect(await save, isTrue);
+      expect(container.read(aiImportNotifierProvider).isLoading, isFalse);
+    });
+
+    test('durante l\'analisi il salvataggio è ignorato', () async {
+      final service = MockAiClothingAnalyzerService();
+      final itemRepo = MockItemRepository();
+      final container = _makeContainer(service: service, itemRepo: itemRepo);
+      addTearDown(container.dispose);
+      await _seedOneGroup(container, service);
+      final notifier = container.read(aiImportNotifierProvider.notifier)
+        ..setSelectedHouseId('house-1');
+
+      final analysis = Completer<List<ClothingAnalysisResult>>();
+      when(
+        () => service.processClothingItem(
+          any(),
+          isStillValid: any(named: 'isStillValid'),
+        ),
+      ).thenAnswer((_) => analysis.future);
+      final processing = notifier.processFiles([_fakeFile()]);
+      expect(container.read(aiImportNotifierProvider).isLoading, isTrue);
+
+      expect(await notifier.saveItems(), isFalse);
+      verifyNever(
+        () => itemRepo.saveAiItemsToHouse(
+          houseId: any(named: 'houseId'),
+          newItems: any(named: 'newItems'),
+        ),
+      );
+
+      analysis.complete([_fakeResult(name: 'Felpa')]);
+      await processing;
+      expect(
+        container.read(aiImportNotifierProvider).photoGroups,
+        hasLength(2),
+      );
+    });
+
     test('saves only the included new items in one repository call', () async {
       final service = MockAiClothingAnalyzerService();
       final itemRepo = MockItemRepository();
