@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../shared/theme/app_motion.dart';
 import '../../../shared/theme/app_spacing.dart';
+import '../../../shared/widgets/tap_guard.dart';
 
 /// Bottone tondo "invia" del rapid fire: arancio se attivo, neutro se no,
 /// con l'indicatore di avanzamento mentre salva.
@@ -26,26 +27,29 @@ class RapidFireSubmitButton extends StatelessWidget {
         ? colorScheme.onPrimary
         : colorScheme.onSurfaceVariant;
 
-    return GestureDetector(
+    return TapGuard(
       onTap: enabled ? onPressed : null,
-      child: AnimatedContainer(
-        duration: AppMotion.fast,
-        width: context.iconSizeLg,
-        height: context.iconSizeLg,
-        decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
-        child: isSubmitting
-            ? Padding(
-                padding: EdgeInsets.all(context.spacingXs),
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
+      builder: (context, onTap) => GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppMotion.fast,
+          width: context.iconSizeLg,
+          height: context.iconSizeLg,
+          decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
+          child: isSubmitting
+              ? Padding(
+                  padding: EdgeInsets.all(context.spacingXs),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: iconColor,
+                  ),
+                )
+              : Icon(
+                  Icons.arrow_upward,
+                  size: context.iconSizeSm,
                   color: iconColor,
                 ),
-              )
-            : Icon(
-                Icons.arrow_upward,
-                size: context.iconSizeSm,
-                color: iconColor,
-              ),
+        ),
       ),
     );
   }

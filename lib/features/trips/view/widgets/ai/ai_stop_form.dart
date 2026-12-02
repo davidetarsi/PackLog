@@ -9,6 +9,7 @@ import '../../../../../shared/theme/theme.dart';
 import '../../../../../shared/widgets/ds_checkbox.dart';
 import '../../../../../shared/widgets/ds_choice_group.dart';
 import '../../../model/ai_packing.dart';
+import '../../../../../shared/widgets/ds_tap_area.dart';
 
 /// Le risposte di una tappa del foglio "Valigia con AI": attività, alloggio e
 /// lavatrice. Con [stopName] null è il viaggio con una tappa sola, e i titoli
@@ -186,7 +187,7 @@ class _DashedCopyButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return InkWell(
+    return DsTapArea(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppConstants.pillBorderRadius),
       child: CustomPaint(

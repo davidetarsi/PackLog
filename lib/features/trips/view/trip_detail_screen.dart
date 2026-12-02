@@ -41,6 +41,7 @@ import 'widgets/slots/slot_edits.dart';
 import 'widgets/slots/slot_fill_flow.dart';
 import 'widgets/slots/slots_section.dart';
 import 'widgets/slots/trip_items_card.dart';
+import '../../../shared/widgets/ds_tap_area.dart';
 
 enum _TripMenu { edit, regenerate, duplicate, save, delete }
 
@@ -511,7 +512,7 @@ class _TripDetail extends ConsumerWidget {
           children: [
             // Il riepilogo è la cartolina del viaggio: toccarlo apre la modifica
             // di date e tappe.
-            InkWell(
+            DsTapArea(
               key: const Key('trip_detail_summary'),
               borderRadius: BorderRadius.circular(
                 AppConstants.cardBorderRadius,

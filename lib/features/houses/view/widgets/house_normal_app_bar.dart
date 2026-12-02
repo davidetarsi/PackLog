@@ -7,6 +7,7 @@ import '../../../../shared/widgets/ds_icon_button.dart';
 import '../../../../shared/widgets/ds_search_field.dart';
 import '../../../items/widgets/rapid_fire_input.dart';
 import '../../../tour/tour_keys.dart';
+import '../../../../shared/widgets/ds_tap_area.dart';
 
 class HouseNormalAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String houseName;
@@ -91,7 +92,7 @@ class HouseNormalAppBar extends StatelessWidget implements PreferredSizeWidget {
       // Solo il nome, senza icona: l'icona serve a distinguere le case nella
       // lista, qui si sa già dove si è. Toccarlo apre la modifica, come
       // "Modifica info" nel menu ⋮.
-      title: InkWell(
+      title: DsTapArea(
         key: tourKeys.houseTitle,
         borderRadius: BorderRadius.circular(AppConstants.inputBorderRadius),
         onTap: isAdding ? null : onEditHouse,

@@ -16,6 +16,7 @@ import '../../model/clothing_details.dart';
 import '../../model/clothing_labels.dart';
 import '../../model/clothing_taxonomy.dart';
 import '../../providers/user_colors_provider.dart';
+import '../../../../shared/widgets/ds_tap_area.dart';
 
 /// Sezione "Dettagli" di un capo: tipo, colore, calore, pioggia, stile e usi,
 /// a tag. Non salva nulla: ogni tocco emette i dettagli nuovi con [onChanged].
@@ -203,7 +204,7 @@ class _TypeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    return InkWell(
+    return DsTapArea(
       key: const Key('clothing_type_row'),
       borderRadius: BorderRadius.circular(AppConstants.inputBorderRadius),
       onTap: () => _pick(context),

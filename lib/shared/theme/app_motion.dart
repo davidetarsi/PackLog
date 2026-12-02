@@ -32,4 +32,8 @@ abstract final class AppMotion {
   /// Foglio per riempire un posto: l'attesa fra l'ultima riga entrata (a
   /// copie finite) e la chiusura, per vedere l'oggetto appena scritto.
   static const Duration slotSheetCloseDelay = Duration(milliseconds: 200);
+
+  /// Dopo un tocco su un bottone, i tocchi successivi si ignorano per questo
+  /// tempo: un doppio tocco involontario non avvia l'azione due volte.
+  static const Duration tapCooldown = Duration(milliseconds: 500);
 }
