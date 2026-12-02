@@ -410,7 +410,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
   /// Un suggerito rinominato resta lo stesso oggetto: cambia nome nella casa
   /// e in valigia, e smette di essere un suggerito. La scheda AI del nome
   /// generico non vale più per quello nuovo: si chiede di nuovo, se l'utente
-  /// non l'ha toccata.
+  /// non l'ha toccata. Se la valigia non si salva, la casa torna com'era.
   Future<void> _renameSuggested(ItemModel inventoryItem, String name) async {
     final houseId = inventoryItem.houseId;
     final items = _container.read(itemNotifierProvider(houseId).notifier);
@@ -440,9 +440,23 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
             ?.where((t) => t.id == id)
             .firstOrNull;
         if (latest == null) return;
-        await notifier.updateTrip(
-          withRenamedItem(latest, inventoryItem.id, name, now: DateTime.now()),
-        );
+        try {
+          await notifier.updateTrip(
+            withRenamedItem(
+              latest,
+              inventoryItem.id,
+              name,
+              now: DateTime.now(),
+            ),
+          );
+        } catch (_) {
+          // Casa e valigia devono dire lo stesso nome: si torna a quello di
+          // prima.
+          try {
+            await items.updateItem(current);
+          } catch (_) {}
+          rethrow;
+        }
       });
     } catch (_) {
       if (mounted) AppSnackBar.showError(context, 'errors.save_error'.tr());

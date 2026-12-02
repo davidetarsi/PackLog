@@ -255,6 +255,28 @@ void main() {
     expect(find.text('K-Way rosso'), findsOneWidget);
   });
 
+  testWidgets('se la valigia non si salva, il nome torna anche nella casa', (
+    tester,
+  ) async {
+    await pumpDetail(tester, [_trip()]);
+    when(() => tripRepo.updateTrip(any())).thenThrow(Exception('disco'));
+    await openGiacca(tester);
+
+    await tester.enterText(
+      find.byKey(const Key('suggested_item_name')),
+      'K-Way rosso',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('suggested_item_rename')));
+    await tester.pumpAndSettle();
+
+    expect(items.updated.map((i) => i.name), [
+      'K-Way rosso',
+      'Giacca impermeabile',
+    ]);
+    expect(find.text('Errore di salvataggio'), findsOneWidget);
+  });
+
   testWidgets('un oggetto non suggerito non ha il nome da cambiare', (
     tester,
   ) async {
