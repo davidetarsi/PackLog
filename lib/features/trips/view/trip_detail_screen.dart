@@ -16,6 +16,7 @@ import '../../../shared/widgets/error_retry_dialog.dart';
 import '../../../shared/widgets/skeleton/skeleton.dart';
 import '../../../shared/widgets/sticky_cta_scaffold.dart';
 import '../../houses/providers/house_provider.dart';
+import '../../items/model/item_metadata_merge.dart';
 import '../../items/model/item_model.dart';
 import '../../items/providers/item_provider.dart';
 import '../../luggages/model/luggage_model.dart';
@@ -303,10 +304,11 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
     );
   }
 
-  /// Mette [choice] dell'armadio al posto del generico [generic]. Se il
-  /// generico non è in nessun altro viaggio lo toglie anche dalla casa, con
-  /// Annulla che rimette casa e valigia come prima. Se toglierlo non riesce
-  /// resta nella casa, senza avviso.
+  /// Mette [choice] dell'armadio al posto del generico [generic], con
+  /// Annulla. Se il generico non è in nessun altro viaggio esce anche dalla
+  /// casa, ma solo quando l'avviso se ne va senza Annulla: tolto subito, la
+  /// sync lo cancellerebbe davvero e Annulla non lo ritroverebbe. Se toglierlo
+  /// non riesce resta nella casa, senza avviso.
   Future<void> _swapSuggested(TripItem generic, ItemModel choice) async {
     final container = _container;
     final notifier = container.read(tripNotifierProvider.notifier);
@@ -314,7 +316,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
     final messenger = ScaffoldMessenger.of(context);
     final id = tripId;
     TripModel? before;
-    var removedFromHouse = false;
+    var elsewhere = true;
     try {
       await runSuitcaseMutation(() async {
         final trips = container.read(tripNotifierProvider).valueOrNull;
@@ -335,28 +337,49 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
             now: DateTime.now(),
           ),
         );
-        final elsewhere = trips.any(
+        elsewhere = trips.any(
           (t) => t.id != id && t.items.any((i) => i.id == generic.id),
         );
-        if (elsewhere) return;
-        try {
-          await items.deleteItem(generic.id, choice.houseId);
-          removedFromHouse = true;
-        } catch (_) {
-          // Resta nella casa: la valigia è già giusta.
-        }
       });
     } catch (_) {
       if (mounted) AppSnackBar.showError(context, 'errors.save_error'.tr());
       return;
     }
     final snapshot = before;
-    if (!removedFromHouse || snapshot == null || !mounted) return;
+    if (snapshot == null || elsewhere || !mounted) return;
 
+    Future<void> removeFromHouse() async {
+      final trips = container.read(tripNotifierProvider).valueOrNull;
+      if (trips == null ||
+          trips.any((t) => t.items.any((i) => i.id == generic.id))) {
+        return;
+      }
+      try {
+        await items.deleteItem(generic.id, choice.houseId);
+      } catch (_) {
+        // Resta nella casa: la valigia è già giusta.
+      }
+    }
+
+    // Sul viaggio di adesso, non sulla fotografia: le modifiche fatte mentre
+    // l'avviso era aperto restano.
     Future<void> undo() async {
       try {
-        await items.restoreItem(generic.id, choice.houseId);
-        await notifier.updateTrip(snapshot.copyWith(updatedAt: DateTime.now()));
+        final latest = container
+            .read(tripNotifierProvider)
+            .valueOrNull
+            ?.where((t) => t.id == id)
+            .firstOrNull;
+        if (latest == null) return;
+        await notifier.updateTrip(
+          withSwapUndone(
+            latest,
+            before: snapshot,
+            genericId: generic.id,
+            replacementId: choice.id,
+            now: DateTime.now(),
+          ),
+        );
       } catch (_) {
         if (messenger.mounted) {
           AppSnackBar.showErrorOn(messenger, 'errors.save_error'.tr());
@@ -364,26 +387,52 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
       }
     }
 
-    AppSnackBar.showUndo(
+    final snack = AppSnackBar.showAction(
       context,
       'trips.slots.swapped_removed'.tr(args: [generic.name]),
-      onUndo: () =>
+      actionLabel: 'common.undo'.tr(),
+      onAction: () =>
           unawaited(notifier.serializeEdit(id, undo).catchError((Object _) {})),
+      persist: false,
+      duration: const Duration(seconds: 6),
+    );
+    if (snack == null) {
+      unawaited(removeFromHouse());
+      return;
+    }
+    unawaited(
+      snack.closed.then((reason) async {
+        if (reason != SnackBarClosedReason.action) await removeFromHouse();
+      }),
     );
   }
 
   /// Un suggerito rinominato resta lo stesso oggetto: cambia nome nella casa
-  /// e in valigia, e smette di essere un suggerito.
+  /// e in valigia, e smette di essere un suggerito. La scheda AI del nome
+  /// generico non vale più per quello nuovo: si chiede di nuovo, se l'utente
+  /// non l'ha toccata.
   Future<void> _renameSuggested(ItemModel inventoryItem, String name) async {
-    final items = _container.read(
-      itemNotifierProvider(inventoryItem.houseId).notifier,
-    );
+    final houseId = inventoryItem.houseId;
+    final items = _container.read(itemNotifierProvider(houseId).notifier);
     final notifier = _container.read(tripNotifierProvider.notifier);
     final id = tripId;
     try {
       await runSuitcaseMutation(() async {
+        final current =
+            _container
+                .read(itemNotifierProvider(houseId))
+                .valueOrNull
+                ?.where((i) => i.id == inventoryItem.id)
+                .firstOrNull ??
+            inventoryItem;
         await items.updateItem(
-          inventoryItem.copyWith(name: name, updatedAt: DateTime.now()),
+          current.copyWith(
+            name: name,
+            aiMetadata: userFieldsOf(current.aiMetadata).isEmpty
+                ? null
+                : current.aiMetadata,
+            updatedAt: DateTime.now(),
+          ),
         );
         final latest = _container
             .read(tripNotifierProvider)

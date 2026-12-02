@@ -15,6 +15,7 @@ import 'package:pack_log/features/items/providers/item_provider.dart';
 import 'package:pack_log/features/luggages/repositories/luggage_repository.dart';
 import 'package:pack_log/features/trips/model/ai_packing.dart';
 import 'package:pack_log/features/trips/model/trip_model.dart';
+import 'package:pack_log/features/trips/providers/trip_provider.dart';
 import 'package:pack_log/features/trips/repositories/trip_repository.dart';
 import 'package:pack_log/features/trips/services/trip_lifecycle_service.dart';
 import 'package:pack_log/features/trips/view/trip_detail_screen.dart';
@@ -289,30 +290,108 @@ void main() {
     expect(find.text('Usa questo'), findsOneWidget);
   });
 
-  testWidgets('scegliere K-Way blu toglie il generico dalla casa con Annulla', (
+  /// Il tempo dell'avviso con Annulla, e un po' di più.
+  Future<void> waitUndoWindow(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'scegliere K-Way blu toglie il generico dalla casa quando l\'avviso va via',
+    (tester) async {
+      await pumpDetail(tester, [_trip()]);
+      await openGiacca(tester);
+      await chooseKway(tester);
+
+      final swapped = lastSaved();
+      expect(swapped.items.single.id, 'w1');
+      expect(swapped.aiResult!.slots!.single.addedItems, {'w1': 1});
+      expect(
+        find.text('Hai tolto Giacca impermeabile dalla casa'),
+        findsOneWidget,
+      );
+      // La casa si tocca solo quando Annulla non c'è più: una sync nel
+      // frattempo cancellerebbe davvero l'oggetto.
+      expect(items.deleted, isEmpty);
+
+      await waitUndoWindow(tester);
+
+      expect(items.deleted, ['g1']);
+    },
+  );
+
+  testWidgets('Annulla rimette il generico e la casa non si tocca', (
     tester,
   ) async {
     await pumpDetail(tester, [_trip()]);
     await openGiacca(tester);
     await chooseKway(tester);
 
-    expect(items.deleted, ['g1']);
-    final swapped = lastSaved();
-    expect(swapped.items.single.id, 'w1');
-    expect(swapped.aiResult!.slots!.single.addedItems, {'w1': 1});
-    expect(
-      find.text('Hai tolto Giacca impermeabile dalla casa'),
-      findsOneWidget,
-    );
-
     await tester.tap(find.text('Annulla'));
     await tester.pumpAndSettle();
+    await waitUndoWindow(tester);
 
-    expect(items.restored, ['g1']);
+    expect(items.deleted, isEmpty);
+    expect(items.restored, isEmpty);
     final back = lastSaved();
     expect(back.items.single.id, 'g1');
     expect(back.aiResult!.slots!.single.suggestedItemIds, ['g1']);
     expect(back.aiResult!.slots!.single.addedItems, {'g1': 1});
+  });
+
+  testWidgets('Annulla non perde le modifiche fatte nel frattempo', (
+    tester,
+  ) async {
+    await pumpDetail(tester, [_trip()]);
+    await openGiacca(tester);
+    await chooseKway(tester);
+
+    final notifier = ProviderScope.containerOf(
+      tester.element(find.byType(TripDetailScreen)),
+    ).read(tripNotifierProvider.notifier);
+    final latest = lastSaved();
+    await notifier.updateTrip(
+      latest.copyWith(
+        items: [
+          ...latest.items,
+          TripItem(
+            id: 'x1',
+            name: 'Spazzolino',
+            category: ItemCategory.varie,
+            quantity: 1,
+            originHouseId: 'h1',
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Annulla'));
+    await tester.pumpAndSettle();
+
+    expect(lastSaved().items.map((i) => i.id), ['g1', 'x1']);
+  });
+
+  testWidgets('rinominare rifà la scheda AI del generico', (tester) async {
+    items = _FakeItemNotifier([
+      _houseItem(
+        'g1',
+        'Giacca impermeabile',
+      ).copyWith(aiMetadata: '{"category":"giacca_impermeabile"}'),
+    ]);
+    await pumpDetail(tester, [_trip()]);
+    await openGiacca(tester);
+
+    await tester.enterText(
+      find.byKey(const Key('suggested_item_name')),
+      'Piumino nero',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('suggested_item_rename')));
+    await tester.pumpAndSettle();
+
+    expect(items.updated.single.name, 'Piumino nero');
+    expect(items.updated.single.aiMetadata, isNull);
   });
 
   testWidgets('generico in un altro viaggio: resta nella casa', (tester) async {
@@ -322,6 +401,7 @@ void main() {
     await chooseKway(tester);
 
     expect(lastSaved().items.single.id, 'w1');
+    await waitUndoWindow(tester);
     expect(items.deleted, isEmpty);
     expect(find.textContaining('Hai tolto'), findsNothing);
   });

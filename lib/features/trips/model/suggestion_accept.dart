@@ -171,3 +171,63 @@ TripModel withSwappedItem(
     updatedAt: now,
   );
 }
+
+/// Annulla di [withSwappedItem] sul viaggio di adesso ([trip]), non sulla
+/// fotografia [before]: la riga del generico torna al posto del sostituto (o
+/// dov'era), la voce lo ricorda di nuovo fra i suggeriti; il resto del
+/// viaggio resta com'è.
+TripModel withSwapUndone(
+  TripModel trip, {
+  required TripModel before,
+  required String genericId,
+  required String replacementId,
+  required DateTime now,
+}) {
+  final genericIndex = before.items.indexWhere((i) => i.id == genericId);
+  if (genericIndex < 0) return trip;
+  final generic = before.items[genericIndex];
+
+  var items = trip.items;
+  if (items.any((i) => i.id == replacementId)) {
+    items = [
+      for (final item in items)
+        if (item.id == replacementId) generic else item,
+    ];
+  } else if (!items.any((i) => i.id == genericId)) {
+    items = [...items]
+      ..insert(genericIndex.clamp(0, items.length).toInt(), generic);
+  }
+
+  final beforeSlots = {
+    for (final slot in before.aiResult?.slots ?? const <AiSlot>[])
+      slot.id: slot,
+  };
+  final result = trip.aiResult;
+  final slots = result?.slots;
+  return trip.copyWith(
+    items: items,
+    aiResult: slots == null
+        ? result
+        : result!.copyWith(
+            slots: [
+              for (final slot in slots)
+                if (beforeSlots[slot.id] case final old?
+                    when old.addedItems.containsKey(genericId))
+                  slot.copyWith(
+                    addedItems: {
+                      for (final entry in slot.addedItems.entries)
+                        if (entry.key != replacementId) entry.key: entry.value,
+                      genericId: old.addedItems[genericId]!,
+                    },
+                    suggestedItemIds: [
+                      ...slot.suggestedItemIds.where((id) => id != genericId),
+                      if (old.suggestedItemIds.contains(genericId)) genericId,
+                    ],
+                  )
+                else
+                  slot,
+            ],
+          ),
+    updatedAt: now,
+  );
+}

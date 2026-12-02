@@ -194,6 +194,32 @@ void main() {
       expect(after.updatedAt, _now);
     });
 
+    test('withSwapUndone rimette il generico e tiene il resto', () {
+      final before = swapTrip();
+      final swapped = withSwappedItem(
+        before,
+        genericId: 'g1',
+        replacement: kway(4),
+        now: _now,
+      );
+      final meanwhile = swapped.copyWith(items: [...swapped.items, other('c')]);
+
+      final after = withSwapUndone(
+        meanwhile,
+        before: before,
+        genericId: 'g1',
+        replacementId: 'w1',
+        now: _now,
+      );
+
+      expect(after.items.map((i) => i.id), ['a', 'g1', 'b', 'c']);
+      expect(after.items[1].isChecked, isTrue);
+      final slot = after.aiResult!.slots!.single;
+      expect(slot.addedItems, {'g1': 1});
+      expect(slot.suggestedItemIds, ['g1']);
+      expect(after.updatedAt, _now);
+    });
+
     test('withSwappedItem non dà più pezzi di quanti ne hai', () {
       final after = withSwappedItem(
         swapTrip(generic: 3),
