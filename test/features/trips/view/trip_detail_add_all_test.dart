@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +22,9 @@ import 'package:pack_log/features/trips/repositories/trip_repository.dart';
 import 'package:pack_log/features/trips/services/trip_lifecycle_service.dart';
 import 'package:pack_log/features/trips/view/trip_detail_screen.dart';
 import 'package:pack_log/shared/theme/app_theme.dart';
+import 'package:pack_log/features/trips/view/widgets/slots/slot_fill_sheet.dart';
+import 'package:pack_log/shared/theme/app_motion.dart';
+import 'package:pack_log/shared/widgets/ds_button.dart';
 import 'package:pack_log/shared/widgets/ds_dialog.dart';
 
 import '../../../helpers/memory_asset_loader.dart';
@@ -39,19 +44,32 @@ class MockSyncOrchestrator extends Mock implements SyncOrchestrator {}
 
 /// La casa senza database: registra cosa si crea e cosa si toglie.
 class _FakeItemNotifier extends ItemNotifier {
+  final tried = <String>[];
   final added = <ItemModel>[];
   final deleted = <String>[];
 
-  /// Il numero (da 1) dell'`addItem` che lancia.
+  /// Il numero (da 1) dell'`addItem` che lancia, una volta sola.
   int? failOnAdd;
+
+  /// Se c'è, ogni `addItem` aspetta che si completi.
+  Completer<void>? gate;
+
+  /// Chiamato dopo ogni oggetto creato, con quanti ne sono stati creati.
+  Future<void> Function(int added)? afterAdd;
 
   @override
   Future<List<ItemModel>> build(String houseId) async => const [];
 
   @override
   Future<void> addItem(ItemModel model, {bool categoryChosen = false}) async {
-    if (failOnAdd == added.length + 1) throw Exception('add failed');
+    tried.add(model.id);
+    await gate?.future;
+    if (failOnAdd == added.length + 1) {
+      failOnAdd = null;
+      throw Exception('add failed');
+    }
     added.add(model);
+    await afterAdd?.call(added.length);
     state = AsyncData([...state.valueOrNull ?? const <ItemModel>[], model]);
   }
 
@@ -153,6 +171,7 @@ void main() {
     WidgetTester tester,
     TripModel trip, {
     bool deepLink = false,
+    String? fromToBuy,
   }) async {
     when(() => tripRepo.getAllTrips()).thenAnswer((_) async => [trip]);
     tester.view.physicalSize = const Size(390, 4000);
@@ -161,11 +180,19 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final router = GoRouter(
-      initialLocation: deepLink ? '/trips/trip-1/needs' : '/trips/trip-1',
+      initialLocation: fromToBuy != null
+          ? '/to-buy'
+          : deepLink
+          ? '/trips/trip-1/needs'
+          : '/trips/trip-1',
       routes: [
         GoRoute(
           path: '/trips',
           builder: (_, _) => const Scaffold(body: Text('Viaggi')),
+        ),
+        GoRoute(
+          path: '/to-buy',
+          builder: (_, _) => const Scaffold(body: Text('Lista da comprare')),
         ),
         GoRoute(
           path: '/trips/:id/needs',
@@ -177,8 +204,10 @@ void main() {
         ),
         GoRoute(
           path: '/trips/:id',
-          builder: (context, state) =>
-              TripDetailScreen(tripId: state.pathParameters['id']!),
+          builder: (context, state) => TripDetailScreen(
+            tripId: state.pathParameters['id']!,
+            initialSlotId: state.uri.queryParameters['slot'],
+          ),
         ),
       ],
     );
@@ -215,8 +244,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    if (!deepLink) {
-      router.push('/trips/trip-1/needs');
+    if (fromToBuy != null) {
+      // "Presa" nella lista da comprare: il viaggio con il foglio della voce.
+      unawaited(router.push('/trips/trip-1?slot=$fromToBuy'));
+      await tester.pumpAndSettle();
+    } else if (!deepLink) {
+      unawaited(router.push('/trips/trip-1/needs'));
       await tester.pumpAndSettle();
     }
     return router;
@@ -229,11 +262,19 @@ void main() {
   Finder dialogButton(String label) =>
       find.descendant(of: find.byType(DsDialog), matching: find.text(label));
 
+  /// Come `pumpAndSettle`, ma finisce anche mentre la CTA gira (salvataggio
+  /// in corso o errore aperto sopra).
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   Future<void> addAll(WidgetTester tester) async {
     await tester.tap(find.byKey(const Key('needs_add_all')));
     await tester.pumpAndSettle();
     await tester.tap(dialogButton('Aggiungi'));
-    await tester.pumpAndSettle();
+    await settle(tester);
   }
 
   testWidgets('la CTA conta le voci proposte, non quelle da comprare', (
@@ -303,9 +344,15 @@ void main() {
     await addAll(tester);
 
     expect(items.added, hasLength(2));
-    expect(items.deleted, items.added.map((i) => i.id).toList());
+    expect(items.deleted, items.tried);
     verifyNever(() => tripRepo.updateTrip(any()));
-    expect(find.text('Errore di salvataggio'), findsOneWidget);
+    expect(
+      find.textContaining('Impossibile aggiungere gli oggetti suggeriti'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Annulla'));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('needs_add_all')), findsOneWidget);
   });
 
@@ -342,4 +389,126 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Viaggi'), findsOneWidget);
   });
+
+  testWidgets('Riprova ripete il salvataggio dopo un errore', (tester) async {
+    items.failOnAdd = 3;
+    final router = await pumpNeeds(tester, _trip());
+
+    await addAll(tester);
+    await tester.tap(find.text('Riprova'));
+    await tester.pumpAndSettle();
+
+    expect(items.added, hasLength(7));
+    final saved =
+        verify(() => tripRepo.updateTrip(captureAny())).captured.single
+            as TripModel;
+    expect(saved.items, hasLength(5));
+    expect(topLocation(router), '/trips/trip-1');
+  });
+
+  testWidgets('Aggiungi tutti resta fermo finché il salvataggio non finisce', (
+    tester,
+  ) async {
+    await pumpNeeds(tester, _trip());
+    items.gate = Completer<void>();
+
+    await addAll(tester);
+    final cta = find.byKey(const Key('needs_add_all'));
+    expect(tester.widget<DsButton>(cta).isLoading, isTrue);
+    await tester.pump(AppMotion.tapCooldown);
+    await tester.tap(cta);
+    await tester.pump();
+    expect(find.byType(DsDialog), findsNothing);
+
+    items.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(items.added, hasLength(5));
+  });
+
+  testWidgets('un foglio aperto durante il salvataggio non si chiude al posto '
+      'della pagina', (tester) async {
+    await pumpNeeds(tester, _trip());
+    items.gate = Completer<void>();
+
+    await addAll(tester);
+    await tester.tap(find.byKey(const Key('slot_row_u-felpa')));
+    await settle(tester);
+    expect(find.byType(SlotFillSheet), findsOneWidget);
+
+    items.gate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SlotFillSheet), findsOneWidget);
+    expect(items.added, hasLength(5));
+  });
+
+  testWidgets('se il viaggio sparisce a metà, gli oggetti creati si tolgono', (
+    tester,
+  ) async {
+    await pumpNeeds(tester, _trip());
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TripDetailScreen).last),
+    );
+    items.afterAdd = (n) async {
+      if (n != 2) return;
+      when(() => tripRepo.getAllTrips()).thenAnswer((_) async => []);
+      await container.read(tripNotifierProvider.notifier).refresh();
+    };
+
+    await addAll(tester);
+
+    expect(items.deleted, items.tried);
+    verifyNever(() => tripRepo.updateTrip(any()));
+    expect(
+      find.textContaining('Impossibile aggiungere gli oggetti suggeriti'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('una voce riempita da un altro foglio mentre il dialog è aperto '
+      'si salta', (tester) async {
+    await pumpNeeds(tester, _trip());
+
+    await tester.tap(find.byKey(const Key('needs_add_all')));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TripDetailScreen).last),
+    );
+    await container
+        .read(tripNotifierProvider.notifier)
+        .fillAiSlot(
+          'trip-1',
+          'u-felpa',
+          TripItem(
+            id: 'mia-felpa',
+            name: 'Felpa grigia',
+            category: ItemCategory.vestiti,
+            quantity: 1,
+            originHouseId: 'h1',
+          ),
+        );
+    await tester.tap(dialogButton('Aggiungi'));
+    await tester.pumpAndSettle();
+
+    expect(items.added.map((i) => i.name), isNot(contains('Felpa')));
+    expect(items.added, hasLength(4));
+  });
+
+  testWidgets(
+    'dalla lista da comprare torna al viaggio, e Indietro alla lista',
+    (tester) async {
+      final router = await pumpNeeds(tester, _trip(), fromToBuy: 'imp-sciarpa');
+      await tester.tap(find.byKey(const Key('sheet_close')));
+      await tester.pumpAndSettle();
+
+      await addAll(tester);
+
+      expect(topLocation(router), '/trips/trip-1');
+      expect(find.byKey(const Key('needs_add_all')), findsNothing);
+      expect(find.byKey(const Key('trip_detail_cta')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Lista da comprare'), findsOneWidget);
+    },
+  );
 }
