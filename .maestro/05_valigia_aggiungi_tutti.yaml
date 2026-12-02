@@ -21,7 +21,10 @@ env:
 # Torna al dettaglio del viaggio con l'avviso.
 - assertVisible: "[\\s\\S]*(aggiunt[oi] alla tua casa e alla valigia|added to your home and suitcase)[\\s\\S]*"
 - assertNotVisible: "(Aggiungi tutti|Add all) \\(\\d+\\)"
-- assertNotVisible: "[\\s\\S]*(Errore|Error)[\\s\\S]*"
-# Gli oggetti nuovi sono anche nella casa.
-- tapOn: "Case|Houses"
-- assertVisible: "[\\s\\S]*(oggett|item)[\\s\\S]*"
+- assertNotVisible: "[\\s\\S]*(Errore|Error|Impossibile|Couldn't)[\\s\\S]*"
+# La valigia si spunta subito: c'è l'avanzamento e si può spuntare una casella.
+- assertVisible: "[\\s\\S]*\\d+ (di|of) \\d+ (in valigia|packed)[\\s\\S]*"
+- tapOn:
+    checked: false
+- assertVisible:
+    checked: true

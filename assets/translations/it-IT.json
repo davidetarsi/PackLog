@@ -322,6 +322,7 @@
       },
       "add_all_body": "Li salviamo nella tua casa e in questa valigia. Potrai sostituirli con le tue cose quando vuoi.",
       "add_all_confirm": "Aggiungi",
+      "add_all_failed": "Impossibile aggiungere gli oggetti suggeriti",
       "added_all": {
         "one": "{} oggetto aggiunto alla tua casa e alla valigia",
         "other": "{} oggetti aggiunti alla tua casa e alla valigia"

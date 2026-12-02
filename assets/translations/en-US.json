@@ -322,6 +322,7 @@
       },
       "add_all_body": "We'll save them in your home and in this suitcase. You can swap them for your own things anytime.",
       "add_all_confirm": "Add",
+      "add_all_failed": "Couldn't add the suggested items",
       "added_all": {
         "one": "{} item added to your home and suitcase",
         "other": "{} items added to your home and suitcase"

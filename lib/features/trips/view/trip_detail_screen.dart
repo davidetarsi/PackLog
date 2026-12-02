@@ -384,6 +384,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
             flying: flying,
             flyKitItems: flyKitItems,
             addAll: addAllSuggestions,
+            addingAll: addingAllSuggestions,
           ),
         );
       },
@@ -615,6 +616,7 @@ class _TripDetail extends ConsumerWidget {
       label: 'trips.slots.add_all'.tr(args: ['$count']),
       icon: Icons.add,
       expand: true,
+      isLoading: slotActions.addingAll,
       onPressed: slotActions.addAll,
     );
   }
