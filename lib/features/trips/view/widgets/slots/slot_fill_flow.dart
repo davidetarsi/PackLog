@@ -18,6 +18,9 @@ import 'slot_fill_sheet.dart';
 /// Riempire un posto dal dettaglio del viaggio: apre il foglio
 /// ([showSlotFillSheet]) e mette in valigia ogni oggetto che vi si scrive.
 mixin TripSlotFill on TripSlotEdits {
+  /// "Accetta il suggerimento" dal foglio: lo fa [TripSlotAccept].
+  Future<bool> acceptSuggestion(AiSlot slot);
+
   /// Apre il foglio per riempire [slot] con uno dei propri oggetti: lo
   /// toccano la riga di un proposto, l'aggiunta sulla card di un importante e
   /// "Presa" su un "da comprare". Se la casa di partenza non c'è più il foglio
@@ -68,6 +71,7 @@ mixin TripSlotFill on TripSlotEdits {
           bought: wasToBuy,
         ),
         onToBuy: () => unawaited(markSlotToBuy(slot, from: 'sheet')),
+        onAccept: () => acceptSuggestion(slot),
       ),
     );
   }

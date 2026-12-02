@@ -275,7 +275,7 @@ void main() {
       expect(find.text('Magliette ×5'), findsOneWidget);
       expect(
         find.text(
-          'La quantità che aggiungi viene scalata da quella richiesta. Puoi segnare da comprare ciò che manca.',
+          'Hai già qualcosa di simile? Scrivilo qui: lo salviamo nella tua casa e in questo viaggio.',
         ),
         findsOneWidget,
       );
@@ -471,8 +471,6 @@ void main() {
       expect(find.text('Magliette ×1'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).first, 'Calzini blu');
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('slot_open_inventory_search')));
       await tester.pumpAndSettle();
       expect(find.text('×3'), findsNWidgets(2));
       await tester.tap(find.text('Aggiungi'));
@@ -744,8 +742,6 @@ void main() {
       await pumpDetail(tester, withGiaccaToBuy(), slot: 'imp-giacca');
       await tester.enterText(find.byType(TextField), 'Piumino nero');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('slot_open_inventory_search')));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Aggiungi'));
       await tester.pumpAndSettle();
 
@@ -790,6 +786,31 @@ void main() {
       await send(tester, 'Piumino nero');
 
       expectEvent('slot_bought', {'level': 'important'}, 1);
+    });
+
+    testWidgets('Accetta il suggerimento su una voce da comprare la chiude, '
+        'registra slot_bought e lo dice', (tester) async {
+      await pumpDetail(tester, withGiaccaToBuy(), slot: 'imp-giacca');
+
+      await tester.tap(find.byKey(const Key('slot_sheet_accept')));
+      await tester.pumpAndSettle();
+
+      expect(sheet, findsNothing);
+      expect(itemNotifier.added.single.name, 'Giacca invernale');
+      final slot = lastSaved().aiResult!.slots!.firstWhere(
+        (s) => s.id == 'imp-giacca',
+      );
+      expect(slot.remaining, 0);
+      expect(slot.suggestedItemIds, [itemNotifier.added.single.id]);
+      expectEvent('suggestion_accepted', {
+        'level': 'important',
+        'copies': 1,
+      }, 1);
+      expectEvent('slot_bought', {'level': 'important'}, 1);
+      expect(
+        find.text('In valigia e nella tua casa: Giacca invernale'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('un posto non "da comprare" aperto dalla card non è '
@@ -943,8 +964,6 @@ void main() {
       router.go('/trips/trip-1/needs?slot=u-magliette');
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'T-shirt bianca');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cerca nel tuo inventario'));
       await tester.pumpAndSettle();
       expect(find.text('×3'), findsNWidgets(2));
       await tester.tap(find.text('Aggiungi'));
