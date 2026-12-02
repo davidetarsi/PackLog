@@ -374,6 +374,11 @@ class TripNotifier extends _$TripNotifier with SyncedCrudNotifier<TripModel> {
   /// Come [fillAiSlot]: una sola scrittura, stato pubblicato dopo il
   /// salvataggio, un errore sale al chiamante. Viaggio, risultato senza posti
   /// o nessuna voce conosciuta: nessuna scrittura.
+  ///
+  /// A differenza di [fillAiSlot] non registra modifiche alla valigia né
+  /// `ai_suitcase_changed`: accettare la proposta non è cambiarla, e gli
+  /// oggetti nati dai suggerimenti finirebbero fra quelli aggiunti
+  /// dall'utente. L'accettazione la misurano i suoi due eventi.
   Future<void> acceptAiSlots(
     String tripId,
     Map<String, TripItem> itemsBySlotId, {
@@ -404,7 +409,6 @@ class TripNotifier extends _$TripNotifier with SyncedCrudNotifier<TripModel> {
       ]);
     }
     ref.read(syncOrchestratorProvider).requestSync();
-    _recordEditsInBackground(trip, updatedTrip);
 
     // Dopo il salvataggio: si misurano i fatti, non le intenzioni.
     final int copies = accepted.values.fold(0, (sum, i) => sum + i.quantity);
@@ -419,7 +423,6 @@ class TripNotifier extends _$TripNotifier with SyncedCrudNotifier<TripModel> {
         copies: copies,
       );
     }
-    _emitSuitcaseEvents(trip, updatedTrip);
   }
 
   /// Gli eventi della valigia AI dopo una scrittura riuscita, confrontando il

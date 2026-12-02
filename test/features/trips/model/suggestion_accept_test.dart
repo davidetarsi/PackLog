@@ -94,6 +94,16 @@ void main() {
     expect(after.updatedAt, _now);
   });
 
+  test('withAcceptedSuggestions tiene la spunta di una proposta già presa', () {
+    final trip = _trip([_slot('s1', copies: 2).copyWith(checked: true)]);
+
+    final after = withAcceptedSuggestions(trip, {
+      's1': _item('i1', 2),
+    }, now: _now);
+
+    expect(after.items.single.isChecked, isTrue);
+  });
+
   test('withAcceptedSuggestions somma a un oggetto già in valigia', () {
     final trip = _trip(
       [_slot('s1', copies: 3)],
