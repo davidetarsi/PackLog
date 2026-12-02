@@ -1,10 +1,17 @@
 # PackLog — passaggio di consegne
 
-Aggiornato: 22 novembre 2026. Si aggiorna a ogni lavoro chiuso.
+Aggiornato: 2 dicembre 2026. Si aggiorna a ogni lavoro chiuso.
 
 **Per riprendere in una sessione nuova:** "leggi `/srv/claude/workspaces/PackLog-giri-dev/docs/superpowers/handoff.md` e la memoria, poi riprendi dal primo punto aperto".
 
 ## 0. Dal 7 novembre (ha la precedenza sul resto)
+
+**Valigia da zero (2 dic, FATTO, PR da aprire):** disegno `specs/2026-12-02-valigia-aggiungi-tutti-design.md`, piano `plans/2026-12-02-valigia-aggiungi-tutti.md`, prototipo https://claude.ai/artifact/XaoWHWreXNDh8KkcdAxFEw. Worktree `/srv/claude/workspaces/PackLog-aggiungi`, tre rami impilati e pushati:
+- `feat/valigia-aggiungi-tutti` (8394e4e1, base `develop` dopo `fix/indietro-revisione`): CTA "Aggiungi tutti (N)", dialog, oggetti veri nella casa, `AiSlot.suggestedItemIds`, eventi `suggestions_added_all`/`suggestion_accepted`.
+- `feat/valigia-foglio-voce` (4abb1dfc): foglio della voce con un campo, senza tastiera, "Dal tuo armadio", bottoni neutri "Accetta il suggerimento" / "Segna da comprare".
+- `feat/valigia-personalizza` (4c5c3c65): rinomina e "Scegli dal tuo armadio" con Annulla (il generico esce dalla casa a fine avviso).
+- Nessuna migrazione né deploy. Revisione finale fatta e corretta; rimandati: CTA ritoccabile dopo il dialog, rinomina in due scritture, scambio con meno copie (voce chiusa corta), errore senza Riprova, ritorno sbagliato da "Da comprare", controlli Maestro deboli. Da decidere (Davide): "Togli dalla valigia" su un generico lo lascia nella casa.
+- Maestro: `.maestro/05_valigia_aggiungi_tutti.yaml` da lanciare sulla build dev.
 
 **Sync, stati e test (16-18 nov, FATTO):** dettagli nella memoria `bug-sync-e-stati-16-nov.md`.
 - Ramo app `fix/sync-ripresa-stati` (da develop 065ba889, pushato fino a fd40bf19), worktree `/srv/claude/workspaces/PackLog-stati`. PR da aprire (Davide): https://github.com/davidetarsi/PackLog/pull/new/fix/sync-ripresa-stati. Nessuna migrazione né deploy.
