@@ -31,8 +31,8 @@ ItemModel suggestedItemFor(
 
 /// Il viaggio con gli oggetti di [itemsBySlotId] in valigia, ognuno nella sua
 /// voce: se l'oggetto c'è già le quantità si sommano (come `fillAiSlot`), la
-/// voce scala le copie e ricorda l'oggetto fra i suggeriti. Voci sconosciute:
-/// ignorate.
+/// voce scala le copie e ricorda l'oggetto fra i suggeriti. Un oggetto nuovo
+/// tiene la spunta della proposta. Voci sconosciute: ignorate.
 TripModel withAcceptedSuggestions(
   TripModel trip,
   Map<String, TripItem> itemsBySlotId, {
@@ -42,14 +42,14 @@ TripModel withAcceptedSuggestions(
   final slots = result?.slots;
   if (result == null || slots == null) return trip;
 
-  final known = {for (final slot in slots) slot.id};
+  final byId = {for (final slot in slots) slot.id: slot};
   final accepted = {
     for (final entry in itemsBySlotId.entries)
-      if (known.contains(entry.key)) entry.key: entry.value,
+      if (byId.containsKey(entry.key)) entry.key: entry.value,
   };
 
   var items = trip.items;
-  for (final item in accepted.values) {
+  for (final MapEntry(key: slotId, value: item) in accepted.entries) {
     final alreadyThere = items.any((i) => i.id == item.id);
     items = alreadyThere
         ? [
@@ -61,7 +61,8 @@ TripModel withAcceptedSuggestions(
                     )
                   : i,
           ]
-        : [...items, item];
+        // Una proposta già spuntata è già in valigia: l'oggetto nasce preso.
+        : [...items, item.copyWith(isChecked: byId[slotId]!.checked)];
   }
 
   return trip.copyWith(

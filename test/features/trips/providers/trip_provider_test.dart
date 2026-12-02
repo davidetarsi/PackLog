@@ -1863,6 +1863,55 @@ void main() {
       expect(await db.suitcaseEditsDao.pending(), isEmpty);
     });
 
+    test('accettare i suggerimenti non mette niente in coda', () async {
+      final before = trip(withItem: false).copyWith(
+        aiResult: result().copyWith(
+          slots: const [
+            AiSlot(
+              id: 's-calzini',
+              type: 'calzini',
+              category: ItemCategory.vestiti,
+              level: AiSlotLevel.useful,
+              name: 'Calzini',
+              copies: 2,
+              remaining: 2,
+              addLabel: 'Aggiungi i tuoi',
+            ),
+            AiSlot(
+              id: 's-magliette',
+              type: 'magliette',
+              category: ItemCategory.vestiti,
+              level: AiSlotLevel.useful,
+              name: 'Magliette',
+              copies: 1,
+              remaining: 1,
+              addLabel: 'Aggiungi le tue',
+            ),
+          ],
+        ),
+      );
+      await load(before, before);
+      when(() => mockRepository.updateTrip(any())).thenAnswer((_) async {});
+
+      await c.read(tripNotifierProvider.notifier).acceptAiSlots('t1', {
+        's-calzini': TripItem(
+          id: 'g1',
+          name: 'Calzini',
+          category: ItemCategory.vestiti,
+          quantity: 2,
+        ),
+        's-magliette': TripItem(
+          id: 'g2',
+          name: 'Magliette',
+          category: ItemCategory.vestiti,
+          quantity: 1,
+        ),
+      }, all: true);
+
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(await db.suitcaseEditsDao.pending(), isEmpty);
+    });
+
     test('un salvataggio fallito non mette niente', () async {
       final after = trip(withItem: false);
       await load(trip(), after);
