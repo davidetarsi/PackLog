@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../shared/helpers/search_match.dart';
 import '../../../../../shared/theme/theme.dart';
 import '../../../../../shared/widgets/ds_button.dart';
-import '../../../../../shared/widgets/ds_error_state.dart';
 import '../../../../../shared/widgets/ds_form_sheet.dart';
 import '../../../../../shared/widgets/ds_text_button.dart';
 import '../../../../items/helpers/copies_parser.dart';
@@ -324,12 +323,22 @@ class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
               query.length >= 2 &&
               !inventory.hasValue &&
               inventory.hasError)
-            SizedBox(
-              height: 180,
-              child: DsErrorState(
-                error: inventory.error!,
-                onRetry: () =>
-                    ref.invalidate(itemNotifierProvider(widget.houseId)),
+            Padding(
+              padding: EdgeInsets.only(top: context.spacingSm),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'errors.load_failed'.tr(),
+                      style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                    ),
+                  ),
+                  DsTextButton(
+                    label: 'common.retry'.tr(),
+                    onPressed: () =>
+                        ref.invalidate(itemNotifierProvider(widget.houseId)),
+                  ),
+                ],
               ),
             ),
           if (!done && matches.isNotEmpty) ...[

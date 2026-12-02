@@ -30,6 +30,7 @@ class SlotActions {
     required this.flying,
     required this.flyKitItems,
     required this.addAll,
+    this.addingAll = false,
   });
 
   /// Apre il foglio per riempire il posto con i propri oggetti.
@@ -60,4 +61,7 @@ class SlotActions {
   /// "Aggiungi tutti" in fondo a "Cosa manca": chiede conferma e accetta
   /// tutte le proposte aperte. Il bottone resta fermo finché non finisce.
   final Future<void> Function() addAll;
+
+  /// "Aggiungi tutti" sta salvando: la CTA aspetta.
+  final bool addingAll;
 }
