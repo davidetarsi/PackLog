@@ -68,6 +68,10 @@ class _AiPackingSheetState extends ConsumerState<AiPackingSheet> {
   /// quando l'utente cambia una risposta o va alla tappa.
   bool _warned = false;
 
+  /// I gruppi di pillole della tappa: con una tappa sola l'avviso porta lì.
+  final _activitiesKey = GlobalKey();
+  final _stayKey = GlobalKey();
+
   /// La casa si sta creando: un secondo tocco su "Prepara" non ne fa un'altra.
   bool _creatingHouse = false;
 
@@ -206,9 +210,31 @@ class _AiPackingSheetState extends ConsumerState<AiPackingSheet> {
     if (_creatingHouse) return;
     if (_incompleteIndex >= 0) {
       setState(() => _warned = true);
+      if (!_multi) _showMissingGroup();
       return;
     }
     _finish(houses, luggages);
+  }
+
+  /// Con una tappa sola: il gruppo di pillole ancora vuoto, prima le attività.
+  void _showMissingGroup() {
+    final answers = _answersOf(_stops.single);
+    final key = answers.activities.isEmpty ? _activitiesKey : _stayKey;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = key.currentContext;
+      if (target == null || !target.mounted) return;
+      Scrollable.ensureVisible(target, duration: AppMotion.slow);
+    });
+  }
+
+  /// Cosa manca alla tappa, detto senza nominarla (viaggio con una tappa).
+  String _missingMessage(AiStopAnswers answers) {
+    if (answers.activities.isEmpty && answers.stay == null) {
+      return 'trips.ai.missing_both'.tr();
+    }
+    return answers.activities.isEmpty
+        ? 'trips.ai.missing_activities'.tr()
+        : 'trips.ai.missing_stay'.tr();
   }
 
   @override
@@ -319,6 +345,8 @@ class _AiPackingSheetState extends ConsumerState<AiPackingSheet> {
               ],
               AiStopForm(
                 answers: _answersOf(stop),
+                activitiesKey: _activitiesKey,
+                stayKey: _stayKey,
                 stopName: _multi ? stop.name : null,
                 copyFromName: _copySourceIndex >= 0
                     ? _stops[_copySourceIndex].name
@@ -338,17 +366,25 @@ class _AiPackingSheetState extends ConsumerState<AiPackingSheet> {
           : _Footer(
               warning: _warned && incomplete >= 0
                   ? _IncompleteWarning(
-                      stop: _stops[incomplete],
+                      // Con una tappa sola non c'è un'altra tappa da
+                      // compilare: si dice cosa manca.
+                      message: _multi
+                          ? 'trips.ai.incomplete'.tr(
+                              args: [_stops[incomplete].name],
+                            )
+                          : _missingMessage(_answersOf(_stops[incomplete])),
                       copyFrom: _firstComplete(incomplete),
                       onCopy: () {
                         final source = _firstComplete(incomplete);
                         if (source == null) return;
                         _update(_stops[incomplete], _answersOf(source));
                       },
-                      onGo: () => setState(() {
-                        _cur = incomplete;
-                        _warned = false;
-                      }),
+                      onGo: _multi
+                          ? () => setState(() {
+                              _cur = incomplete;
+                              _warned = false;
+                            })
+                          : null,
                     )
                   : null,
               back: _multi && _cur > 0
@@ -394,16 +430,18 @@ class _AiPackingSheetState extends ConsumerState<AiPackingSheet> {
 /// L'avviso sopra il bottone: una tappa non è compilata.
 class _IncompleteWarning extends StatelessWidget {
   const _IncompleteWarning({
-    required this.stop,
+    required this.message,
     required this.copyFrom,
     required this.onCopy,
     required this.onGo,
   });
 
-  final AiStop stop;
+  final String message;
   final AiStop? copyFrom;
   final VoidCallback onCopy;
-  final VoidCallback onGo;
+
+  /// "Compila la tappa"; null con una tappa sola, dove si è già lì.
+  final VoidCallback? onGo;
 
   @override
   Widget build(BuildContext context) {
@@ -421,10 +459,7 @@ class _IncompleteWarning extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'trips.ai.incomplete'.tr(args: [stop.name]),
-            style: tt.bodyMedium,
-          ),
+          Text(message, style: tt.bodyMedium),
           SizedBox(height: context.spacingSm),
           Wrap(
             spacing: context.spacingSm,
@@ -436,11 +471,12 @@ class _IncompleteWarning extends StatelessWidget {
                   onPressed: onCopy,
                   label: 'trips.ai.copy_from'.tr(args: [copyFrom!.name]),
                 ),
-              DsButton(
-                variant: DsButtonVariant.neutral,
-                onPressed: onGo,
-                label: 'trips.ai.go_to_stop'.tr(),
-              ),
+              if (onGo case final go?)
+                DsButton(
+                  variant: DsButtonVariant.neutral,
+                  onPressed: go,
+                  label: 'trips.ai.go_to_stop'.tr(),
+                ),
             ],
           ),
         ],
