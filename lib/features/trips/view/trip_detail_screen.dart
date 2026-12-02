@@ -284,7 +284,39 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
         }
       },
       onRemove: () => unawaited(_removeInventoryItem(item)),
+      // Solo con l'oggetto della casa in mano: il nome cambia anche lì.
+      suggested:
+          inventoryItem != null && isSuggestedItem(trip.aiResult, item.id),
+      onRename: (name) => _renameSuggested(inventoryItem!, name),
     );
+  }
+
+  /// Un suggerito rinominato resta lo stesso oggetto: cambia nome nella casa
+  /// e in valigia, e smette di essere un suggerito.
+  Future<void> _renameSuggested(ItemModel inventoryItem, String name) async {
+    final items = _container.read(
+      itemNotifierProvider(inventoryItem.houseId).notifier,
+    );
+    final notifier = _container.read(tripNotifierProvider.notifier);
+    final id = tripId;
+    try {
+      await runSuitcaseMutation(() async {
+        await items.updateItem(
+          inventoryItem.copyWith(name: name, updatedAt: DateTime.now()),
+        );
+        final latest = _container
+            .read(tripNotifierProvider)
+            .valueOrNull
+            ?.where((t) => t.id == id)
+            .firstOrNull;
+        if (latest == null) return;
+        await notifier.updateTrip(
+          withRenamedItem(latest, inventoryItem.id, name, now: DateTime.now()),
+        );
+      });
+    } catch (_) {
+      if (mounted) AppSnackBar.showError(context, 'errors.save_error'.tr());
+    }
   }
 
   void _toggleInventoryItem(TripItem item) {

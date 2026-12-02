@@ -108,6 +108,36 @@ void main() {
     expect(after.items.single.isChecked, isFalse);
   });
 
+  test('isSuggestedItem vale per gli id segnati in una voce', () {
+    final trip = _trip([
+      _slot('s1').copyWith(suggestedItemIds: ['i1']),
+      _slot('s2'),
+    ]);
+
+    expect(isSuggestedItem(trip.aiResult, 'i1'), isTrue);
+    expect(isSuggestedItem(trip.aiResult, 'i2'), isFalse);
+    expect(isSuggestedItem(null, 'i1'), isFalse);
+  });
+
+  test('withRenamedItem cambia il nome in valigia e toglie il segno', () {
+    final trip = _trip(
+      [
+        _slot(
+          's1',
+          remaining: 0,
+        ).copyWith(addedItems: {'i1': 2}, suggestedItemIds: ['i1']),
+      ],
+      items: [_item('i1', 2), _item('i2', 1)],
+    );
+
+    final after = withRenamedItem(trip, 'i1', 'Calzini neri', now: _now);
+
+    expect(after.items.map((i) => i.name), ['Calzini neri', 'Calzini']);
+    expect(after.aiResult!.slots!.single.suggestedItemIds, isEmpty);
+    expect(after.aiResult!.slots!.single.addedItems, {'i1': 2});
+    expect(after.updatedAt, _now);
+  });
+
   test('withAcceptedSuggestions ignora le voci che non conosce', () {
     final trip = _trip([_slot('s1')]);
 

@@ -85,3 +85,42 @@ TripModel withAcceptedSuggestions(
     updatedAt: now,
   );
 }
+
+/// Vero se [itemId] è nato da un suggerimento e ha ancora il nome della voce.
+bool isSuggestedItem(AiPackingResult? result, String itemId) =>
+    result?.slots?.any((slot) => slot.suggestedItemIds.contains(itemId)) ??
+    false;
+
+/// Il viaggio con l'oggetto [itemId] rinominato in [name]: resta nella sua
+/// voce, ma non è più un suggerito (è roba dell'utente).
+TripModel withRenamedItem(
+  TripModel trip,
+  String itemId,
+  String name, {
+  required DateTime now,
+}) {
+  final result = trip.aiResult;
+  final slots = result?.slots;
+  return trip.copyWith(
+    items: [
+      for (final item in trip.items)
+        item.id == itemId ? item.copyWith(name: name) : item,
+    ],
+    aiResult: slots == null
+        ? result
+        : result!.copyWith(
+            slots: [
+              for (final slot in slots)
+                slot.suggestedItemIds.contains(itemId)
+                    ? slot.copyWith(
+                        suggestedItemIds: [
+                          for (final id in slot.suggestedItemIds)
+                            if (id != itemId) id,
+                        ],
+                      )
+                    : slot,
+            ],
+          ),
+    updatedAt: now,
+  );
+}
