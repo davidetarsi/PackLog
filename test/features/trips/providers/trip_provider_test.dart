@@ -1578,6 +1578,141 @@ void main() {
     });
   });
 
+  group('TripNotifier - acceptAiSlots', () {
+    AiSlot slot(String id, AiSlotLevel level, int copies) => AiSlot(
+      id: id,
+      type: id,
+      category: ItemCategory.vestiti,
+      level: level,
+      name: id,
+      copies: copies,
+      remaining: copies,
+      addLabel: 'Aggiungi il tuo',
+    );
+
+    TripModel trip() => TripModel(
+      id: 't1',
+      name: 'Seul',
+      luggages: const [],
+      aiResult: AiPackingResult(
+        generatedAt: DateTime(2026, 11),
+        houseId: 'h1',
+        slots: [
+          slot('Calzini', AiSlotLevel.useful, 5),
+          slot('Passaporto', AiSlotLevel.important, 1),
+        ],
+      ),
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+
+    TripItem item(String id, int quantity) => TripItem(
+      id: id,
+      name: id,
+      category: ItemCategory.vestiti,
+      quantity: quantity,
+      originHouseId: 'h1',
+    );
+
+    Future<void> load() async {
+      when(
+        () => mockRepository.getAllTrips(),
+      ).thenAnswer((_) async => [trip()]);
+      await container.read(tripNotifierProvider.future);
+    }
+
+    TripModel current() => container.read(tripNotifierProvider).value!.single;
+
+    test('acceptAiSlots salva una volta e chiude le voci', () async {
+      await load();
+      when(() => mockRepository.updateTrip(any())).thenAnswer((_) async {});
+
+      await container.read(tripNotifierProvider.notifier).acceptAiSlots('t1', {
+        'Calzini': item('i1', 5),
+        'Passaporto': item('i2', 1),
+      }, all: true);
+
+      verify(() => mockRepository.updateTrip(any())).called(1);
+      expect(current().aiResult!.slots!.map((s) => s.remaining), [0, 0]);
+      expect(current().items.map((i) => i.id), ['i1', 'i2']);
+    });
+
+    test('acceptAiSlots con all registra suggestions_added_all', () async {
+      await load();
+      when(() => mockRepository.updateTrip(any())).thenAnswer((_) async {});
+
+      await container.read(tripNotifierProvider.notifier).acceptAiSlots('t1', {
+        'Calzini': item('i1', 5),
+        'Passaporto': item('i2', 1),
+      }, all: true);
+
+      verify(
+        () => mockAnalytics.trackSuggestionsAddedAll(slots: 2, copies: 6),
+      ).called(1);
+      verifyNever(
+        () => mockAnalytics.trackSuggestionAccepted(
+          level: any(named: 'level'),
+          copies: any(named: 'copies'),
+        ),
+      );
+    });
+
+    test('acceptAiSlots senza all registra suggestion_accepted', () async {
+      await load();
+      when(() => mockRepository.updateTrip(any())).thenAnswer((_) async {});
+
+      await container.read(tripNotifierProvider.notifier).acceptAiSlots('t1', {
+        'Passaporto': item('i2', 1),
+      }, all: false);
+
+      verify(
+        () => mockAnalytics.trackSuggestionAccepted(
+          level: 'important',
+          copies: 1,
+        ),
+      ).called(1);
+    });
+
+    test(
+      'acceptAiSlots che non salva non cambia lo stato e non registra',
+      () async {
+        await load();
+        final failure = Exception('save failed');
+        when(() => mockRepository.updateTrip(any())).thenThrow(failure);
+
+        await expectLater(
+          container.read(tripNotifierProvider.notifier).acceptAiSlots('t1', {
+            'Calzini': item('i1', 5),
+          }, all: true),
+          throwsA(equals(failure)),
+        );
+
+        expect(current().items, isEmpty);
+        expect(current().aiResult!.slots!.first.remaining, 5);
+        verifyNever(
+          () => mockAnalytics.trackSuggestionsAddedAll(
+            slots: any(named: 'slots'),
+            copies: any(named: 'copies'),
+          ),
+        );
+      },
+    );
+
+    test('viaggio o voci sconosciute: nessuna scrittura', () async {
+      await load();
+      final notifier = container.read(tripNotifierProvider.notifier);
+
+      await notifier.acceptAiSlots('altro', {
+        'Calzini': item('i1', 5),
+      }, all: true);
+      await notifier.acceptAiSlots('t1', {
+        'non-esiste': item('i1', 5),
+      }, all: true);
+
+      verifyNever(() => mockRepository.updateTrip(any()));
+    });
+  });
+
   group('TripNotifier - coda delle modifiche alla valigia', () {
     late AppDatabase db;
     late MockItemRepository items;
