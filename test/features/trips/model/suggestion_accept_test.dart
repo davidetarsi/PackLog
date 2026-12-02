@@ -138,6 +138,66 @@ void main() {
     expect(after.updatedAt, _now);
   });
 
+  group('withSwappedItem', () {
+    TripItem other(String id) => TripItem(
+      id: id,
+      name: id,
+      category: ItemCategory.vestiti,
+      quantity: 1,
+      originHouseId: 'casa-1',
+    );
+
+    TripModel swapTrip({int generic = 1}) => _trip(
+      [
+        _slot(
+          's1',
+          copies: generic,
+          remaining: 0,
+        ).copyWith(addedItems: {'g1': generic}, suggestedItemIds: ['g1']),
+      ],
+      items: [other('a'), _item('g1', generic, checked: true), other('b')],
+    );
+
+    TripItem kway(int available) => TripItem(
+      id: 'w1',
+      name: 'K-Way blu',
+      category: ItemCategory.vestiti,
+      quantity: available,
+      originHouseId: 'casa-1',
+    );
+
+    test('withSwappedItem tiene posto e copie della voce', () {
+      final after = withSwappedItem(
+        swapTrip(),
+        genericId: 'g1',
+        replacement: kway(4),
+        now: _now,
+      );
+
+      expect(after.items.map((i) => i.id), ['a', 'w1', 'b']);
+      expect(after.items[1].quantity, 1);
+      expect(after.items[1].isChecked, isFalse);
+      final slot = after.aiResult!.slots!.single;
+      expect(slot.addedItems, {'w1': 1});
+      expect(slot.suggestedItemIds, isEmpty);
+      expect(slot.remaining, 0);
+      expect(after.updatedAt, _now);
+    });
+
+    test('withSwappedItem non dà più pezzi di quanti ne hai', () {
+      final after = withSwappedItem(
+        swapTrip(generic: 3),
+        genericId: 'g1',
+        replacement: kway(2),
+        now: _now,
+      );
+
+      expect(after.items[1].quantity, 2);
+      expect(after.aiResult!.slots!.single.addedItems, {'w1': 2});
+      expect(after.aiResult!.slots!.single.remaining, 0);
+    });
+  });
+
   test('withAcceptedSuggestions ignora le voci che non conosce', () {
     final trip = _trip([_slot('s1')]);
 

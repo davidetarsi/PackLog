@@ -124,3 +124,49 @@ TripModel withRenamedItem(
     updatedAt: now,
   );
 }
+
+/// Il viaggio con l'oggetto dell'armadio [replacement] al posto del generico
+/// [genericId], nella stessa riga e nella stessa voce. [replacement] porta le
+/// copie libere nell'armadio: in valigia ne vanno al massimo quante ne aveva
+/// il generico. Le copie rimaste della voce non cambiano.
+TripModel withSwappedItem(
+  TripModel trip, {
+  required String genericId,
+  required TripItem replacement,
+  required DateTime now,
+}) {
+  final generic = trip.items.where((i) => i.id == genericId).firstOrNull;
+  if (generic == null) return trip;
+  final quantity = min(replacement.quantity, generic.quantity);
+  final result = trip.aiResult;
+  final slots = result?.slots;
+  return trip.copyWith(
+    items: [
+      for (final item in trip.items)
+        item.id == genericId
+            ? replacement.copyWith(quantity: quantity, isChecked: false)
+            : item,
+    ],
+    aiResult: slots == null
+        ? result
+        : result!.copyWith(
+            slots: [
+              for (final slot in slots)
+                slot.addedItems.containsKey(genericId)
+                    ? slot.copyWith(
+                        addedItems: {
+                          for (final entry in slot.addedItems.entries)
+                            if (entry.key != genericId) entry.key: entry.value,
+                          replacement.id: quantity,
+                        },
+                        suggestedItemIds: [
+                          for (final id in slot.suggestedItemIds)
+                            if (id != genericId) id,
+                        ],
+                      )
+                    : slot,
+            ],
+          ),
+    updatedAt: now,
+  );
+}

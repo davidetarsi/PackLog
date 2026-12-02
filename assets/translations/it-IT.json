@@ -325,7 +325,10 @@
       "mark_to_buy": "Segna da comprare",
       "suggested_badge": "Suggerito da PackLog",
       "rename_label": "Nome",
-      "rename_hint": "Resta lo stesso oggetto, nella tua casa e in valigia."
+      "rename_hint": "Resta lo stesso oggetto, nella tua casa e in valigia.",
+      "choose_wardrobe": "Scegli dal tuo armadio",
+      "use_this": "Usa questo",
+      "swapped_removed": "Hai tolto {} dalla casa"
     },
     "pack": {
       "title": "Prepara la valigia",

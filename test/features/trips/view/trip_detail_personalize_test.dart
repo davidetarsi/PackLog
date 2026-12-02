@@ -41,6 +41,8 @@ class _FakeItemNotifier extends ItemNotifier {
 
   final List<ItemModel> initial;
   final updated = <ItemModel>[];
+  final deleted = <String>[];
+  final restored = <String>[];
 
   @override
   Future<List<ItemModel>> build(String houseId) async => initial;
@@ -53,6 +55,16 @@ class _FakeItemNotifier extends ItemNotifier {
         item.id == model.id ? model : item,
     ]);
   }
+
+  @override
+  Future<void> deleteItem(String id, String houseId) async {
+    deleted.add(id);
+  }
+
+  @override
+  Future<void> restoreItem(String id, String houseId) async {
+    restored.add(id);
+  }
 }
 
 final _casa = HouseModel(
@@ -63,11 +75,16 @@ final _casa = HouseModel(
   updatedAt: DateTime(2026),
 );
 
-ItemModel _houseItem(String id, String name, {int quantity = 1}) => ItemModel(
+ItemModel _houseItem(
+  String id,
+  String name, {
+  int quantity = 1,
+  ItemCategory category = ItemCategory.vestiti,
+}) => ItemModel(
   id: id,
   houseId: 'h1',
   name: name,
-  category: ItemCategory.vestiti,
+  category: category,
   quantity: quantity,
   createdAt: DateTime(2026),
   updatedAt: DateTime(2026),
@@ -130,7 +147,11 @@ void main() {
     lifecycle = MockTripLifecycleService();
     analytics = MockCoreAnalyticsService();
     sync = MockSyncOrchestrator();
-    items = _FakeItemNotifier([_houseItem('g1', 'Giacca impermeabile')]);
+    items = _FakeItemNotifier([
+      _houseItem('g1', 'Giacca impermeabile'),
+      _houseItem('w1', 'K-Way blu'),
+      _houseItem('e1', 'Caricatore USB-C', category: ItemCategory.elettronica),
+    ]);
 
     when(
       () => lifecycle.transferItemsForCompletedTrips(any()),
@@ -247,5 +268,61 @@ void main() {
     await openGiacca(tester);
 
     expect(find.byKey(const Key('suggested_item_name')), findsNothing);
+  });
+
+  Future<void> chooseKway(WidgetTester tester) async {
+    await tester.tap(find.text('Scegli dal tuo armadio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('wardrobe_swap_w1')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets("l'armadio mostra solo la stessa categoria", (tester) async {
+    await pumpDetail(tester, [_trip()]);
+    await openGiacca(tester);
+
+    await tester.tap(find.text('Scegli dal tuo armadio'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('K-Way blu'), findsOneWidget);
+    expect(find.text('Caricatore USB-C'), findsNothing);
+    expect(find.text('Usa questo'), findsOneWidget);
+  });
+
+  testWidgets('scegliere K-Way blu toglie il generico dalla casa con Annulla', (
+    tester,
+  ) async {
+    await pumpDetail(tester, [_trip()]);
+    await openGiacca(tester);
+    await chooseKway(tester);
+
+    expect(items.deleted, ['g1']);
+    final swapped = lastSaved();
+    expect(swapped.items.single.id, 'w1');
+    expect(swapped.aiResult!.slots!.single.addedItems, {'w1': 1});
+    expect(
+      find.text('Hai tolto Giacca impermeabile dalla casa'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Annulla'));
+    await tester.pumpAndSettle();
+
+    expect(items.restored, ['g1']);
+    final back = lastSaved();
+    expect(back.items.single.id, 'g1');
+    expect(back.aiResult!.slots!.single.suggestedItemIds, ['g1']);
+    expect(back.aiResult!.slots!.single.addedItems, {'g1': 1});
+  });
+
+  testWidgets('generico in un altro viaggio: resta nella casa', (tester) async {
+    final copy = _trip().copyWith(id: 'trip-2', name: 'Lisbona (copia)');
+    await pumpDetail(tester, [_trip(), copy]);
+    await openGiacca(tester);
+    await chooseKway(tester);
+
+    expect(lastSaved().items.single.id, 'w1');
+    expect(items.deleted, isEmpty);
+    expect(find.textContaining('Hai tolto'), findsNothing);
   });
 }

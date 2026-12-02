@@ -236,12 +236,15 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
         ? item.originHouseId
         : trip.aiResult?.houseId;
     ItemModel? inventoryItem;
+    var houseItems = const <ItemModel>[];
     if (houseId != null) {
       try {
-        final items = await _container.read(
+        houseItems = await _container.read(
           itemNotifierProvider(houseId).future,
         );
-        inventoryItem = items.where((entry) => entry.id == item.id).firstOrNull;
+        inventoryItem = houseItems
+            .where((entry) => entry.id == item.id)
+            .firstOrNull;
       } catch (_) {
         inventoryItem = null;
       }
@@ -288,6 +291,84 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
       suggested:
           inventoryItem != null && isSuggestedItem(trip.aiResult, item.id),
       onRename: (name) => _renameSuggested(inventoryItem!, name),
+      // Stessa categoria, non già in valigia.
+      swapOptions: [
+        for (final candidate in houseItems)
+          if (candidate.id != item.id &&
+              candidate.category == item.category &&
+              !trip.items.any((packed) => packed.id == candidate.id))
+            candidate,
+      ],
+      onSwap: (choice) => _swapSuggested(item, choice),
+    );
+  }
+
+  /// Mette [choice] dell'armadio al posto del generico [generic]. Se il
+  /// generico non è in nessun altro viaggio lo toglie anche dalla casa, con
+  /// Annulla che rimette casa e valigia come prima. Se toglierlo non riesce
+  /// resta nella casa, senza avviso.
+  Future<void> _swapSuggested(TripItem generic, ItemModel choice) async {
+    final container = _container;
+    final notifier = container.read(tripNotifierProvider.notifier);
+    final items = container.read(itemNotifierProvider(choice.houseId).notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    final id = tripId;
+    TripModel? before;
+    var removedFromHouse = false;
+    try {
+      await runSuitcaseMutation(() async {
+        final trips = container.read(tripNotifierProvider).valueOrNull;
+        final latest = trips?.where((t) => t.id == id).firstOrNull;
+        if (trips == null || latest == null) return;
+        before = latest;
+        await notifier.updateTrip(
+          withSwappedItem(
+            latest,
+            genericId: generic.id,
+            replacement: TripItem(
+              id: choice.id,
+              name: choice.name,
+              category: choice.category,
+              quantity: choice.quantity ?? 1,
+              originHouseId: choice.houseId,
+            ),
+            now: DateTime.now(),
+          ),
+        );
+        final elsewhere = trips.any(
+          (t) => t.id != id && t.items.any((i) => i.id == generic.id),
+        );
+        if (elsewhere) return;
+        try {
+          await items.deleteItem(generic.id, choice.houseId);
+          removedFromHouse = true;
+        } catch (_) {
+          // Resta nella casa: la valigia è già giusta.
+        }
+      });
+    } catch (_) {
+      if (mounted) AppSnackBar.showError(context, 'errors.save_error'.tr());
+      return;
+    }
+    final snapshot = before;
+    if (!removedFromHouse || snapshot == null || !mounted) return;
+
+    Future<void> undo() async {
+      try {
+        await items.restoreItem(generic.id, choice.houseId);
+        await notifier.updateTrip(snapshot.copyWith(updatedAt: DateTime.now()));
+      } catch (_) {
+        if (messenger.mounted) {
+          AppSnackBar.showErrorOn(messenger, 'errors.save_error'.tr());
+        }
+      }
+    }
+
+    AppSnackBar.showUndo(
+      context,
+      'trips.slots.swapped_removed'.tr(args: [generic.name]),
+      onUndo: () =>
+          unawaited(notifier.serializeEdit(id, undo).catchError((Object _) {})),
     );
   }
 
