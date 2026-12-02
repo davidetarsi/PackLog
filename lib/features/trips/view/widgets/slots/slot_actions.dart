@@ -29,6 +29,7 @@ class SlotActions {
     required this.rowKey,
     required this.flying,
     required this.flyKitItems,
+    required this.addAll,
   });
 
   /// Apre il foglio per riempire il posto con i propri oggetti.
@@ -55,4 +56,8 @@ class SlotActions {
 
   /// Il volo degli oggetti di un kit verso i loro gruppi.
   final FlyKitItems flyKitItems;
+
+  /// "Aggiungi tutti" in fondo a "Cosa manca": chiede conferma e accetta
+  /// tutte le proposte aperte. Il bottone resta fermo finché non finisce.
+  final Future<void> Function() addAll;
 }

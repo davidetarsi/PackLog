@@ -92,6 +92,20 @@ class AppSnackBar {
     );
   }
 
+  /// Come [showInfo], ma sul [messenger] passato invece che su un context
+  /// (vedi [showErrorOn]).
+  static void showInfoOn(ScaffoldMessengerState messenger, String message) {
+    final context = messenger.context;
+    final colorScheme = Theme.of(context).colorScheme;
+    _showOn(
+      messenger,
+      context: context,
+      message: message,
+      backgroundColor: colorScheme.inverseSurface,
+      textColor: colorScheme.onInverseSurface,
+    );
+  }
+
   /// Mostra uno SnackBar **informativo** con l'azione [actionLabel], neutro
   /// (`inverseSurface`) come [showInfo]. L'azione resta del colore del testo:
   /// lo SnackBar non è arancio.

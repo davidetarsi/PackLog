@@ -1,0 +1,27 @@
+# "Aggiungi tutti": i suggeriti di PackLog diventano oggetti della casa e la
+# valigia si spunta subito. Non consuma crediti AI.
+#
+# Uso: maestro test -e TRIP="Nome del viaggio" .maestro/05_valigia_aggiungi_tutti.yaml
+# Il viaggio deve avere una valigia AI appena fatta, con suggeriti ancora
+# aperti: per esempio la prima valigia di un utente di prova nuovo, con la
+# casa vuota.
+appId: com.davidetarsi.packlog.dev
+name: Valigia AI - Aggiungi tutti
+env:
+  TRIP: ${TRIP || "Viaggio"}
+---
+- launchApp
+- tapOn: "Viaggi|Trips"
+- tapOn: "[\\s\\S]*${TRIP}[\\s\\S]*"
+- tapOn: "Cosa manca a questo viaggio|What's missing for this trip"
+# La CTA in fondo conta le voci proposte: "Aggiungi tutti (14)".
+- tapOn: "(Aggiungi tutti|Add all) \\(\\d+\\)"
+- assertVisible: "[\\s\\S]*(suggerit|suggested by PackLog)[\\s\\S]*"
+- tapOn: "^(Aggiungi|Add)$"
+# Torna al dettaglio del viaggio con l'avviso.
+- assertVisible: "[\\s\\S]*(aggiunt[oi] alla tua casa e alla valigia|added to your home and suitcase)[\\s\\S]*"
+- assertNotVisible: "(Aggiungi tutti|Add all) \\(\\d+\\)"
+- assertNotVisible: "[\\s\\S]*(Errore|Error)[\\s\\S]*"
+# Gli oggetti nuovi sono anche nella casa.
+- tapOn: "Case|Houses"
+- assertVisible: "[\\s\\S]*(oggett|item)[\\s\\S]*"

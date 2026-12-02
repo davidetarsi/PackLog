@@ -314,7 +314,19 @@
       "all_copies_packed": "You’ve already added all available copies to this suitcase.",
       "duplicate_name": "An item with this name is already in your inventory.",
       "completed": "You’ve added all the requested items.",
-      "close": "Close"
+      "close": "Close",
+      "add_all": "Add all ({})",
+      "add_all_title": {
+        "one": "Add {} item suggested by PackLog?",
+        "other": "Add {} items suggested by PackLog?"
+      },
+      "add_all_body": "We'll save them in your home and in this suitcase. You can swap them for your own things anytime.",
+      "add_all_confirm": "Add",
+      "added_all": {
+        "one": "{} item added to your home and suitcase",
+        "other": "{} items added to your home and suitcase"
+      },
+      "accepted": "In your suitcase and your home: {}"
     },
     "pack": {
       "title": "Pack your suitcase",

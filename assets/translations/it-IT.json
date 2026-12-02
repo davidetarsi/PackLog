@@ -314,7 +314,19 @@
       "all_copies_packed": "In questa valigia hai già aggiunto tutte le copie disponibili.",
       "duplicate_name": "Attenzione, nell’inventario c’è già un oggetto con questo nome.",
       "completed": "Hai aggiunto tutte le copie richieste.",
-      "close": "Chiudi"
+      "close": "Chiudi",
+      "add_all": "Aggiungi tutti ({})",
+      "add_all_title": {
+        "one": "Aggiungi {} oggetto suggerito da PackLog?",
+        "other": "Aggiungi {} oggetti suggeriti da PackLog?"
+      },
+      "add_all_body": "Li salviamo nella tua casa e in questa valigia. Potrai sostituirli con le tue cose quando vuoi.",
+      "add_all_confirm": "Aggiungi",
+      "added_all": {
+        "one": "{} oggetto aggiunto alla tua casa e alla valigia",
+        "other": "{} oggetti aggiunti alla tua casa e alla valigia"
+      },
+      "accepted": "In valigia e nella tua casa: {}"
     },
     "pack": {
       "title": "Prepara la valigia",

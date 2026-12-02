@@ -20,6 +20,7 @@ import '../../items/model/item_model.dart';
 import '../../items/providers/item_provider.dart';
 import '../../luggages/model/luggage_model.dart';
 import '../../luggages/providers/luggage_provider.dart';
+import '../model/suggestion_accept.dart';
 import '../model/suitcase_progress.dart';
 import '../model/ai_packing.dart';
 import '../model/trip_model.dart';
@@ -34,6 +35,7 @@ import 'widgets/ai/ai_pack_rows.dart';
 import 'widgets/ai/ai_pack_item_sheet.dart';
 import 'widgets/pack/pack_summary_line.dart';
 import 'widgets/pack/pack_weather.dart';
+import 'widgets/slots/slot_accept.dart';
 import 'widgets/slots/slot_actions.dart';
 import 'widgets/slots/suitcase_progress_header.dart';
 import 'widgets/slots/slot_flights.dart';
@@ -78,7 +80,7 @@ class TripDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
-    with TripSlotEdits, TripSlotFlights, TripSlotFill {
+    with TripSlotEdits, TripSlotFlights, TripSlotFill, TripSlotAccept {
   /// Il posto chiesto dal percorso, in attesa che viaggio e case siano
   /// caricati per aprire il foglio.
   String? _pendingSlotId;
@@ -381,6 +383,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
             rowKey: rowKey,
             flying: flying,
             flyKitItems: flyKitItems,
+            addAll: addAllSuggestions,
           ),
         );
       },
@@ -493,7 +496,7 @@ class _TripDetail extends ConsumerWidget {
               },
             )
           : showNeeds && hasSlots
-          ? null
+          ? _addAllButton(context)
           : DsButton(
               key: const Key('trip_detail_cta'),
               label: 'trips.detail.add_items'.tr(),
@@ -599,6 +602,20 @@ class _TripDetail extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// "Aggiungi tutti (N)" in fondo a "Cosa manca": N conta le voci proposte
+  /// ancora aperte, non i pezzi. Senza proposte non c'è.
+  Widget? _addAllButton(BuildContext context) {
+    final count = acceptableSlots(trip.aiResult!).length;
+    if (count == 0) return null;
+    return DsButton(
+      key: const Key('needs_add_all'),
+      label: 'trips.slots.add_all'.tr(args: ['$count']),
+      icon: Icons.add,
+      expand: true,
+      onPressed: slotActions.addAll,
     );
   }
 
