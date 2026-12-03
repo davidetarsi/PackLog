@@ -50,6 +50,11 @@ class RapidFireInput extends ConsumerStatefulWidget {
   /// Chi la usa non può toccare lo stato della sua vista senza controllare.
   final ValueChanged<ItemModel>? onItemSaved;
 
+  /// `true` quando parte un salvataggio, `false` quando finisce (riuscito o
+  /// no), dopo [onItemSaved]. Come [onItemSaved], la fine arriva anche a campo
+  /// sparito.
+  final ValueChanged<bool>? onSubmittingChanged;
+
   /// Segnaposto del campo, al posto di `items.rapid_fire_hint`.
   final String? hintText;
 
@@ -66,6 +71,7 @@ class RapidFireInput extends ConsumerStatefulWidget {
     this.focusNode,
     this.onItemCreated,
     this.onItemSaved,
+    this.onSubmittingChanged,
     this.hintText,
     this.enabled = true,
     this.height = 50.0,
@@ -251,6 +257,8 @@ class _RapidFireInputState extends ConsumerState<RapidFireInput> {
     }
 
     setState(() => _isSubmitting = true);
+    final onSubmittingChanged = widget.onSubmittingChanged;
+    onSubmittingChanged?.call(true);
 
     final category =
         _forcedCategory ?? _inferResult?.category ?? ItemCategory.varie;
@@ -293,6 +301,7 @@ class _RapidFireInputState extends ConsumerState<RapidFireInput> {
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
+      onSubmittingChanged?.call(false);
     }
   }
 

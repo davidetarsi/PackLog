@@ -73,11 +73,31 @@ class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
   final _fillingIds = <String>{};
   late int _remaining = widget.slot.remaining;
   Future<void> _fillQueue = Future<void>.value();
-  int _pendingFills = 0;
   String _rapidText = '';
-  bool _accepting = false;
 
-  bool get _saving => _pendingFills > 0 || _accepting;
+  /// Fermo, oggetti in arrivo o suggerimento in salvataggio: le azioni
+  /// partono solo da fermo, così due strade non riempiono la stessa voce.
+  _SheetWork _work = const _Idle();
+
+  bool get _saving => _work is! _Idle;
+
+  int get _pendingFills => switch (_work) {
+    _Writing(:final fills) => fills,
+    _ => 0,
+  };
+
+  /// Il Rapid Fire comincia o finisce di creare un oggetto nella casa.
+  void _onSubmittingChanged(bool creating) {
+    if (!mounted) return;
+    setState(() {
+      _work = switch (_work) {
+        _Writing(:final fills) when !creating && fills == 0 => const _Idle(),
+        _Writing(:final fills) => _Writing(creating: creating, fills: fills),
+        _Idle() when creating => const _Writing(creating: true, fills: 0),
+        final work => work,
+      };
+    });
+  }
 
   List<ItemModel> _availableItems(List<ItemModel> items, TripModel? trip) {
     return items.where((item) => _available(item, trip) > 0).toList();
@@ -109,7 +129,17 @@ class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
   }
 
   Future<void> _fill(TripItem item, {bool linkInventory = false}) {
-    if (mounted) setState(() => _pendingFills++);
+    if (mounted) {
+      setState(() {
+        _work = switch (_work) {
+          _Writing(:final creating, :final fills) => _Writing(
+            creating: creating,
+            fills: fills + 1,
+          ),
+          _ => const _Writing(creating: false, fills: 1),
+        };
+      });
+    }
     final operation = _fillQueue.then(
       (_) => _performFill(item, linkInventory: linkInventory),
     );
@@ -138,7 +168,17 @@ class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
     } catch (_) {
       // Il chiamante mostra l'errore con il messenger catturato all'apertura.
     } finally {
-      if (mounted) setState(() => _pendingFills--);
+      if (mounted) {
+        setState(() {
+          _work = switch (_work) {
+            _Writing(:final creating, :final fills)
+                when creating || fills > 1 =>
+              _Writing(creating: creating, fills: fills - 1),
+            _Writing() => const _Idle(),
+            final work => work,
+          };
+        });
+      }
     }
   }
 
@@ -160,13 +200,13 @@ class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
   /// Chiude il foglio solo se la voce è stata salvata; altrimenti l'errore
   /// lo dice il chiamante e il foglio resta.
   Future<void> _accept() async {
-    setState(() => _accepting = true);
+    setState(() => _work = const _Accepting());
     final saved = await widget.onAccept();
     if (!mounted) return;
     if (saved) {
       Navigator.of(context).pop();
     } else {
-      setState(() => _accepting = false);
+      setState(() => _work = const _Idle());
     }
   }
 
@@ -309,6 +349,7 @@ class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
               enabled: !_saving,
               onTextChanged: _onRapidTextChanged,
               onItemSaved: _onSaved,
+              onSubmittingChanged: _onSubmittingChanged,
             ),
           ],
           if (!done && duplicateName)
@@ -377,4 +418,29 @@ class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
       ),
     );
   }
+}
+
+/// Cosa sta scrivendo il foglio. Accetta, Segna da comprare, Aggiungi e il
+/// Rapid Fire partono solo da [_Idle].
+sealed class _SheetWork {
+  const _SheetWork();
+}
+
+final class _Idle extends _SheetWork {
+  const _Idle();
+}
+
+/// Oggetti in arrivo: il Rapid Fire che crea l'oggetto nella casa
+/// ([creating]) e le scritture in valigia in coda ([fills]). Si torna fermi
+/// quando non resta né l'uno né le altre.
+final class _Writing extends _SheetWork {
+  const _Writing({required this.creating, required this.fills});
+
+  final bool creating;
+  final int fills;
+}
+
+/// "Accetta il suggerimento" sta salvando.
+final class _Accepting extends _SheetWork {
+  const _Accepting();
 }

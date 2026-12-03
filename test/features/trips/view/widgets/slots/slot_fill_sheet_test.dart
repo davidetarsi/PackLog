@@ -600,43 +600,56 @@ void main() {
   });
 
   testWidgets(
-    'la creazione Rapid Fire pendente non si perde dietro a un fill',
+    "mentre il Rapid Fire crea l'oggetto, Aggiungi dall'armadio è fermo",
     (tester) async {
       await pumpSheet(tester, _slot(copies: 1));
       gate = Completer<void>();
-      fillGate = Completer<void>();
 
-      await tester.enterText(find.byType(TextField).first, 'Nuovo oggetto');
-      await tester.pump();
-      await tester.tap(find.byIcon(Icons.arrow_upward));
-      await tester.pump();
-      await tester.enterText(find.byType(TextField).first, 'T-shirt bianca');
-      await tester.pump(const Duration(milliseconds: 100));
+      // Il nome c'è nell'armadio: "Aggiungi" resta in vista mentre si crea.
+      await send(tester, 'T-shirt bianca');
       await tester.tap(find.text('Aggiungi'));
       await tester.pump();
-
-      fillGate!.complete();
-      await tester.pumpAndSettle();
-      expect(find.byType(RapidFireInput), findsNothing);
-      expect(
-        find.text('Hai aggiunto tutte le copie richieste.'),
-        findsOneWidget,
-      );
+      expect(filled, isEmpty);
 
       gate!.complete();
       await tester.pumpAndSettle();
 
-      expect(filled, hasLength(2));
-      expect(filled.map((item) => item.id), contains('inventory-tee'));
-      expect(filled.any((item) => item.id != 'inventory-tee'), isTrue);
-      expect(find.text('Aggiunte alla valigia'), findsOneWidget);
-      expect(find.byKey(ValueKey(filled[0].id)), findsOneWidget);
-      expect(find.byKey(ValueKey(filled[1].id)), findsOneWidget);
+      expect(filled.single.name, 'T-shirt bianca');
+      expect(filled.single.id, isNot('inventory-tee'));
       expect(
         find.text('Hai aggiunto tutte le copie richieste.'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    "mentre il Rapid Fire crea l'oggetto, Accetta e Segna da comprare sono "
+    'fermi',
+    (tester) async {
+      await pumpSheet(tester, _slot());
+      gate = Completer<void>();
+
+      await send(tester, 'Felpa blu');
+      for (final key in ['slot_sheet_accept', 'slot_sheet_to_buy']) {
+        expect(
+          tester.widget<DsButton>(find.byKey(Key(key))).onPressed,
+          isNull,
+          reason: key,
+        );
+      }
+
+      gate!.complete();
+      await tester.pumpAndSettle();
+      expect(filled.single.name, 'Felpa blu');
+      for (final key in ['slot_sheet_accept', 'slot_sheet_to_buy']) {
+        expect(
+          tester.widget<DsButton>(find.byKey(Key(key))).onPressed,
+          isNotNull,
+          reason: key,
+        );
+      }
     },
   );
 
