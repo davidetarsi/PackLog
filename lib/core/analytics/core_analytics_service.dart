@@ -304,6 +304,20 @@ class CoreAnalyticsService {
     );
   }
 
+  void trackSuggestionsAddedAll({required int slots, required int copies}) {
+    _safeLogEvent(
+      'suggestions_added_all',
+      properties: {'slots': slots, 'copies': copies},
+    );
+  }
+
+  void trackSuggestionAccepted({required String level, required int copies}) {
+    _safeLogEvent(
+      'suggestion_accepted',
+      properties: {'level': level, 'copies': copies},
+    );
+  }
+
   void trackSlotMarkedToBuy({required String level, required String from}) {
     _safeLogEvent(
       'slot_marked_to_buy',
