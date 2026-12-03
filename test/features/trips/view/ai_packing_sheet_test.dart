@@ -13,6 +13,7 @@ import 'package:pack_log/features/trips/model/trip_weather.dart';
 import 'package:pack_log/features/trips/providers/trip_weather_provider.dart';
 import 'package:pack_log/shared/widgets/ds_choice_pill.dart';
 import 'package:pack_log/features/trips/view/widgets/ai/ai_packing_sheet.dart';
+import 'package:pack_log/shared/theme/app_motion.dart';
 import 'package:pack_log/shared/theme/app_theme.dart';
 import 'package:pack_log/shared/widgets/ds_button.dart';
 import 'package:pack_log/shared/widgets/ds_field.dart';
@@ -480,6 +481,8 @@ void main() {
       expect(find.text('Compila la tappa'), findsNothing);
 
       await _tap(tester, 'Città e musei');
+      // Un secondo "Prepara" entro la pausa del tocco singolo va ignorato.
+      await tester.pump(AppMotion.tapCooldown);
       await _tap(tester, 'Prepara la valigia');
       expect(
         find.text('Scegli dove dormi per preparare la valigia.'),
@@ -489,6 +492,7 @@ void main() {
 
       await _tap(tester, 'Città e musei');
       await _tap(tester, 'Hotel');
+      await tester.pump(AppMotion.tapCooldown);
       await _tap(tester, 'Prepara la valigia');
       expect(
         find.text('Scegli almeno una cosa che farai per preparare la valigia.'),

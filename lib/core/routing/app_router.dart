@@ -42,6 +42,14 @@ import '../../shared/widgets/ds_form_sheet.dart';
 
 part 'app_router.g.dart';
 
+/// Apre un viaggio sopra la lista dei Viaggi. Il dettaglio sta fuori dalla
+/// shell: con un `go` diretto sarebbe l'unica pagina della pila e Indietro
+/// chiuderebbe l'app.
+void openTripOverTrips(GoRouter router, String location) {
+  router.go('/trips');
+  router.push(location);
+}
+
 /// Dove portare un account al primo avvio: "Dove vai?" (`/new-trip?first=1`),
 /// da ogni rotta tranne quelle in cui sta già
 /// facendo il suo percorso (nuovo viaggio, i viaggi e la loro valigia, il

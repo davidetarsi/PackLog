@@ -89,8 +89,10 @@ class AiPackingRunListener extends ConsumerWidget {
       context,
       'trips.ai.ready'.tr(args: [title]),
       actionLabel: 'trips.ai.open'.tr(),
-      onAction: () =>
-          ref.read(appRouterProvider).go('/trips/${done.tripId}?review=1'),
+      onAction: () => openTripOverTrips(
+        ref.read(appRouterProvider),
+        '/trips/${done.tripId}?review=1',
+      ),
       queue: done.itemsError,
     );
   }

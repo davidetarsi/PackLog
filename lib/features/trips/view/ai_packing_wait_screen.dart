@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/routing/app_router.dart';
 import '../../../shared/theme/app_spacing.dart';
 import '../model/ai_packing_request.dart';
 import '../providers/ai_packing_run_provider.dart';
@@ -141,7 +142,7 @@ class _AiPackingWaitScreenState extends ConsumerState<AiPackingWaitScreen> {
     final tripId = _doneTripId;
     if (tripId == null) return;
     _leave(() {
-      context.go('/trips/$tripId?review=1');
+      openTripOverTrips(GoRouter.of(context), '/trips/$tripId?review=1');
       _run.clear();
     });
   }
@@ -153,9 +154,11 @@ class _AiPackingWaitScreenState extends ConsumerState<AiPackingWaitScreen> {
   void _stay() => _leave(() {
     _run.detach();
     final request = _request;
-    context.go(
-      request == null || request.isNew ? '/trips' : '/trips/${request.trip.id}',
-    );
+    if (request == null || request.isNew) {
+      context.go('/trips');
+    } else {
+      openTripOverTrips(GoRouter.of(context), '/trips/${request.trip.id}');
+    }
   });
 
   /// Chiude un errore (o una pagina senza lavoro): [clear] azzera il lavoro.
