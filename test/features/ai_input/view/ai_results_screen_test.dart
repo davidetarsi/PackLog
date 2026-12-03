@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pack_log/features/ai_input/view/widgets/ai_result_card.dart';
+import 'package:pack_log/shared/widgets/ds_button.dart';
 import 'package:pack_log/core/analytics/core_analytics_service.dart';
 import 'package:pack_log/core/sync/sync_provider.dart';
 import 'package:pack_log/features/ai_input/model/ai_import_state.dart';
@@ -264,6 +266,24 @@ void main() {
           jsonDecode(File('assets/translations/en-US.json').readAsStringSync())
               as Map<String, dynamic>,
     });
+  });
+
+  testWidgets('mentre salva restano i capi, non l\'attesa dell\'analisi', (
+    tester,
+  ) async {
+    final app = await _openResults(
+      tester,
+      state: aiResultsState().copyWith(phase: const ScanSaving()),
+    );
+
+    expect(
+      find.text('Analisi AI in corso, non uscire dalla pagina'),
+      findsNothing,
+    );
+    expect(find.byType(AiResultCard), findsWidgets);
+    final cta = tester.widget<DsButton>(find.byType(DsButton).last);
+    expect(cta.isLoading, isTrue);
+    await app.finish();
   });
 
   testWidgets('mostra righe e CTA anche con risultati iniziali già pronti', (
@@ -667,7 +687,9 @@ void main() {
   ) async {
     final app = await _openResults(
       tester,
-      state: const AiImportState(isLoading: true),
+      state: const AiImportState(
+        phase: ScanAnalyzing(processingIndex: 0, totalImages: 1),
+      ),
     );
     (app.container.read(aiImportNotifierProvider.notifier) as _FakeAiImport)
         .emit(const AiImportState());

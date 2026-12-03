@@ -65,12 +65,22 @@ class AiResultsScreen extends ConsumerStatefulWidget {
 class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
   final List<List<TextEditingController>> _controllers = [];
   bool _onboardingTooltipShown = false;
-  bool _pickerOpen = false;
-  bool _exitDialogOpen = false;
-  bool _allowProgrammaticPop = false;
-  bool _exitStarted = false;
-  bool _saveRequested = false;
-  bool _alreadyHereOpen = false;
+
+  /// L'azione della schermata in corso: una alla volta, e l'uscita non torna
+  /// indietro.
+  _ResultsAction _action = _ResultsAction.none;
+
+  /// Avvia [action] se la schermata è libera; false se un'altra è in corso.
+  bool _begin(_ResultsAction action) {
+    if (_action != _ResultsAction.none) return false;
+    _action = action;
+    return true;
+  }
+
+  /// Chiude [action] se è ancora quella in corso (l'uscita resta).
+  void _end(_ResultsAction action) {
+    if (_action == action) _action = _ResultsAction.none;
+  }
 
   @override
   void initState() {
@@ -129,8 +139,8 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
 
   Future<void> _showPickerSheet() async {
     if (!mounted) return;
-    if (_pickerOpen || ref.read(aiImportNotifierProvider).isLoading) return;
-    _pickerOpen = true;
+    if (ref.read(aiImportNotifierProvider).isLoading) return;
+    if (!_begin(_ResultsAction.pickingPhotos)) return;
     final notifier = ref.read(aiImportNotifierProvider.notifier);
     try {
       if (notifier.remainingSlots <= 0) return;
@@ -164,7 +174,7 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
         );
       }
     } finally {
-      _pickerOpen = false;
+      _end(_ResultsAction.pickingPhotos);
     }
   }
 
@@ -224,14 +234,12 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
   void _exitToHouse() {
     final houseId = widget.houseId;
     if (houseId == null) return;
-    if (_exitStarted || ref.read(aiImportNotifierProvider).isLoading) return;
-    _exitStarted = true;
+    if (ref.read(aiImportNotifierProvider).isLoading) return;
+    if (_action != _ResultsAction.none) return;
     final router = GoRouter.of(context);
     final navigator = Navigator.of(context, rootNavigator: true);
-
-    if (!_allowProgrammaticPop) {
-      setState(() => _allowProgrammaticPop = true);
-    }
+    // Da qui il pop programmatico è permesso (PopScope.canPop).
+    setState(() => _action = _ResultsAction.exiting);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
@@ -253,10 +261,10 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
 
   Future<void> _confirmExit() async {
     final state = ref.read(aiImportNotifierProvider);
-    if (state.isLoading || _exitDialogOpen || _exitStarted) return;
+    if (state.isLoading || _action != _ResultsAction.none) return;
     final notifier = ref.read(aiImportNotifierProvider.notifier);
     if (notifier.newCount > 0) {
-      _exitDialogOpen = true;
+      _begin(_ResultsAction.confirmingExit);
       try {
         final confirmed = await DialogHelpers.showConfirmation(
           context: context,
@@ -267,7 +275,7 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
         );
         if (!confirmed || !mounted) return;
       } finally {
-        _exitDialogOpen = false;
+        _end(_ResultsAction.confirmingExit);
       }
     }
     _exitToHouse();
@@ -354,7 +362,7 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
     });
 
     return PopScope<Object?>(
-      canPop: widget.isFirstTimeOnboarding || _allowProgrammaticPop,
+      canPop: widget.isFirstTimeOnboarding || _action == _ResultsAction.exiting,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || widget.isFirstTimeOnboarding || aiState.isLoading) return;
         _confirmExit();
@@ -368,7 +376,8 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
                   key: const Key('ai_results_close'),
                   icon: Icons.close,
                   tooltip: 'common.close'.tr(),
-                  onPressed: aiState.isLoading || _exitStarted
+                  onPressed:
+                      aiState.isLoading || _action == _ResultsAction.exiting
                       ? null
                       : _confirmExit,
                 ),
@@ -401,7 +410,9 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
     AiImportState state,
     AiImportNotifier notifier,
   ) {
-    if (state.isLoading) return _buildLoading(context, state);
+    // Solo l'analisi ha la sua attesa: mentre salva restano i capi, con la
+    // rotella sul bottone.
+    if (state.isAnalyzing) return _buildLoading(context, state);
     if (state.photoGroups.isEmpty) {
       return _buildEmptyError(context, state, notifier);
     }
@@ -415,7 +426,7 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
     AiImportState state,
     AiImportNotifier notifier,
   ) {
-    if (state.isLoading) return null;
+    if (state.isAnalyzing) return null;
     if (state.photoGroups.isEmpty) return null;
     return _buildResultsBar(context, state, notifier);
   }
@@ -458,8 +469,7 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
   }
 
   Future<void> _saveResults(AiImportNotifier notifier) async {
-    if (_saveRequested) return;
-    _saveRequested = true;
+    if (!_begin(_ResultsAction.saving)) return;
     try {
       final saved = widget.isFirstTimeOnboarding
           ? await notifier.saveItemsOnboarding()
@@ -473,7 +483,7 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
         });
       }
     } finally {
-      _saveRequested = false;
+      _end(_ResultsAction.saving);
     }
   }
 
@@ -529,8 +539,8 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
     int itemIndex,
   ) async {
     final houseId = state.selectedHouseId;
-    if (_alreadyHereOpen || houseId == null || state.isLoading) return;
-    _alreadyHereOpen = true;
+    if (houseId == null || state.isLoading) return;
+    if (!_begin(_ResultsAction.showingAlreadyHere)) return;
     try {
       await showAlreadyHereSheet(
         context,
@@ -538,7 +548,7 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
         scanned: state.photoGroups[groupIndex].results[itemIndex],
       );
     } finally {
-      _alreadyHereOpen = false;
+      _end(_ResultsAction.showingAlreadyHere);
     }
   }
 
@@ -867,4 +877,16 @@ class _AiResultsScreenState extends ConsumerState<AiResultsScreen> {
       ],
     );
   }
+}
+
+/// Le azioni della schermata dei risultati che non possono sovrapporsi.
+enum _ResultsAction {
+  none,
+  pickingPhotos,
+  confirmingExit,
+  showingAlreadyHere,
+  saving,
+
+  /// Terminale: la schermata si sta chiudendo.
+  exiting,
 }

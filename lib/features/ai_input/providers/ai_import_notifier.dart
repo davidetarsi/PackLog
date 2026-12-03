@@ -136,12 +136,10 @@ class AiImportNotifier extends _$AiImportNotifier {
     final generation = ++_generation;
     _lastFiles = List.unmodifiable(files);
 
-    // Nessun await prima di qui: alzare isLoading dopo una sospensione
+    // Nessun await prima di qui: cambiare fase dopo una sospensione
     // lascerebbe passare due chiamate concorrenti dalla guardia qui sopra.
     state = state.copyWith(
-      isLoading: true,
-      processingIndex: 0,
-      totalImages: files.length,
+      phase: ScanAnalyzing(processingIndex: 0, totalImages: files.length),
       failureReason: null,
       errorMessage: null,
       avgPhotoMs: _cachedAvgMs ?? kDefaultPhotoAnalysisMs,
@@ -157,7 +155,12 @@ class AiImportNotifier extends _$AiImportNotifier {
       final service = ref.read(aiClothingAnalyzerServiceProvider);
       for (var i = 0; i < files.length; i++) {
         if (!_isCurrent(generation, orchestrator, context)) return;
-        state = state.copyWith(processingIndex: i + 1);
+        state = state.copyWith(
+          phase: ScanAnalyzing(
+            processingIndex: i + 1,
+            totalImages: files.length,
+          ),
+        );
         final file = files[i];
 
         final started = DateTime.now();
@@ -186,7 +189,7 @@ class AiImportNotifier extends _$AiImportNotifier {
       state = state.copyWith(failureReason: aiFailureReasonFrom(e));
     } finally {
       if (_isCurrent(generation, orchestrator, context)) {
-        state = state.copyWith(isLoading: false);
+        state = state.copyWith(phase: const ScanIdle());
         if (durations.isNotEmpty) {
           await _recordDurations(durations, generation, orchestrator, context);
         }
@@ -228,7 +231,7 @@ class AiImportNotifier extends _$AiImportNotifier {
     if (_isCurrent(generation, orchestrator, context)) {
       _cachedAvgMs = stored;
     }
-    if (_isCurrent(generation, orchestrator, context) && state.isLoading) {
+    if (_isCurrent(generation, orchestrator, context) && state.isAnalyzing) {
       state = state.copyWith(avgPhotoMs: stored);
     }
   }
@@ -408,7 +411,7 @@ class AiImportNotifier extends _$AiImportNotifier {
     final results = _newResults;
     if (results.isEmpty) return false;
 
-    state = state.copyWith(isLoading: true);
+    state = state.copyWith(phase: const ScanSaving());
     try {
       final now = DateTime.now();
       final items = results
@@ -447,7 +450,7 @@ class AiImportNotifier extends _$AiImportNotifier {
     } catch (e) {
       if (_isCurrent(generation, orchestrator, context)) {
         state = state.copyWith(
-          isLoading: false,
+          phase: const ScanIdle(),
           errorMessage: 'ai_import.save_error'.tr(args: [e.toString()]),
         );
       }
@@ -467,7 +470,7 @@ class AiImportNotifier extends _$AiImportNotifier {
     final results = _newResults;
     if (results.isEmpty) return false;
 
-    state = state.copyWith(isLoading: true);
+    state = state.copyWith(phase: const ScanSaving());
     try {
       final now = DateTime.now();
       final houseId = _uuid.v4();
@@ -546,7 +549,7 @@ class AiImportNotifier extends _$AiImportNotifier {
     } catch (e) {
       if (_isCurrent(generation, orchestrator, context)) {
         state = state.copyWith(
-          isLoading: false,
+          phase: const ScanIdle(),
           errorMessage: 'ai_import.save_error'.tr(args: [e.toString()]),
         );
       }

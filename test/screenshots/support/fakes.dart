@@ -20,7 +20,11 @@ import 'seed.dart';
 /// risultati inizializza i campi di testo sia dallo stato già disponibile al
 /// mount sia dalle successive transizioni di stato.
 class FakeAiImport extends AiImportNotifier {
-  FakeAiImport([this._initial = const AiImportState(isLoading: true)]);
+  FakeAiImport([
+    this._initial = const AiImportState(
+      phase: ScanAnalyzing(processingIndex: 0, totalImages: 1),
+    ),
+  ]);
 
   final AiImportState _initial;
 
@@ -282,8 +286,9 @@ AiImportState aiResultsState({String? houseId = kHomeId}) => AiImportState(
   ],
 );
 
-AiImportState aiLoadingState() =>
-    const AiImportState(isLoading: true, processingIndex: 2, totalImages: 3);
+AiImportState aiLoadingState() => const AiImportState(
+  phase: ScanAnalyzing(processingIndex: 2, totalImages: 3),
+);
 
 AiImportState aiFailureState(AiFailureReason reason) =>
     AiImportState(failureReason: reason);
