@@ -323,7 +323,13 @@
       "fill_hint": "Hai già qualcosa di simile? Scrivilo qui: lo salviamo nella tua casa e in questo viaggio.",
       "from_wardrobe": "Dal tuo armadio",
       "accept": "Accetta il suggerimento",
-      "mark_to_buy": "Segna da comprare"
+      "mark_to_buy": "Segna da comprare",
+      "suggested_badge": "Suggerito da PackLog",
+      "rename_label": "Nome",
+      "rename_hint": "Resta lo stesso oggetto, nella tua casa e in valigia.",
+      "choose_wardrobe": "Scegli dal tuo armadio",
+      "use_this": "Usa questo",
+      "swapped_removed": "Hai tolto {} dalla casa"
     },
     "pack": {
       "title": "Prepara la valigia",
