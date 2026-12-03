@@ -6,7 +6,7 @@ Aggiornato: 2 dicembre 2026. Si aggiorna a ogni lavoro chiuso.
 
 ## 0. Dal 7 novembre (ha la precedenza sul resto)
 
-**Valigia da zero (2 dic, FATTO, PR da aprire):** disegno `specs/2026-12-02-valigia-aggiungi-tutti-design.md`, piano `plans/2026-12-02-valigia-aggiungi-tutti.md`, prototipo https://claude.ai/artifact/XaoWHWreXNDh8KkcdAxFEw. Worktree `/srv/claude/workspaces/PackLog-aggiungi`, tre rami impilati e pushati:
+**Valigia da zero (2 dic, FATTO; 3 dic: #140 e #141 in develop, #142 finita per errore in `feat/valigia-foglio-voce` e quindi NON in develop: serve PR `feat/valigia-personalizza` → develop):** disegno `specs/2026-12-02-valigia-aggiungi-tutti-design.md`, piano `plans/2026-12-02-valigia-aggiungi-tutti.md`, prototipo https://claude.ai/artifact/XaoWHWreXNDh8KkcdAxFEw. Worktree `/srv/claude/workspaces/PackLog-aggiungi`, tre rami impilati e pushati:
 - `feat/valigia-aggiungi-tutti` (bd3d07f4, base `develop` dopo `fix/indietro-revisione`): CTA "Aggiungi tutti (N)" ferma finché salva, dialog, Riprova, oggetti veri nella casa, `AiSlot.suggestedItemIds`, eventi `suggestions_added_all`/`suggestion_accepted`.
 - `feat/valigia-foglio-voce` (e755f9c1): foglio della voce con un campo, senza tastiera, "Dal tuo armadio", bottoni neutri "Accetta il suggerimento" / "Segna da comprare".
 - `feat/valigia-personalizza` (87064a4c): rinomina (con ritorno se la valigia non si salva) e "Scegli dal tuo armadio" con Annulla (il generico esce dalla casa a fine avviso).
