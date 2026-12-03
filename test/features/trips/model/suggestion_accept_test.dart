@@ -1,0 +1,131 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pack_log/features/items/model/item_model.dart';
+import 'package:pack_log/features/trips/model/ai_packing.dart';
+import 'package:pack_log/features/trips/model/suggestion_accept.dart';
+import 'package:pack_log/features/trips/model/trip_model.dart';
+
+final _now = DateTime(2026, 12, 2, 10);
+
+AiSlot _slot(
+  String id, {
+  String name = 'Calzini',
+  int copies = 1,
+  int? remaining,
+  bool toBuy = false,
+  bool removed = false,
+}) => AiSlot(
+  id: id,
+  type: name,
+  category: ItemCategory.vestiti,
+  level: AiSlotLevel.useful,
+  name: name,
+  copies: copies,
+  remaining: remaining ?? copies,
+  addLabel: 'Aggiungi $name',
+  toBuy: toBuy,
+  removed: removed,
+);
+
+TripModel _trip(List<AiSlot> slots, {List<TripItem> items = const []}) =>
+    TripModel(
+      id: 't1',
+      name: 'Lisbona',
+      items: items,
+      aiResult: AiPackingResult(
+        generatedAt: DateTime(2026, 12, 1),
+        houseId: 'casa-1',
+        slots: slots,
+      ),
+      createdAt: DateTime(2026, 12, 1),
+      updatedAt: DateTime(2026, 12, 1),
+    );
+
+TripItem _item(String id, int quantity, {bool checked = false}) => TripItem(
+  id: id,
+  name: 'Calzini',
+  category: ItemCategory.vestiti,
+  quantity: quantity,
+  originHouseId: 'casa-1',
+  isChecked: checked,
+);
+
+void main() {
+  test('acceptableSlots esclude tolte, riempite e da comprare', () {
+    final trip = _trip([
+      _slot('aperta'),
+      _slot('tolta', removed: true),
+      _slot('riempita', remaining: 0),
+      _slot('da-comprare', toBuy: true),
+    ]);
+
+    expect(acceptableSlots(trip.aiResult!).map((s) => s.id), ['aperta']);
+  });
+
+  test('suggestedItemFor usa le copie rimaste', () {
+    final item = suggestedItemFor(
+      _slot('s1', copies: 5, remaining: 3),
+      id: 'i1',
+      houseId: 'casa-1',
+      now: _now,
+    );
+
+    expect(item.id, 'i1');
+    expect(item.quantity, 3);
+    expect(item.name, 'Calzini');
+    expect(item.category, ItemCategory.vestiti);
+    expect(item.houseId, 'casa-1');
+    expect(item.spaceId, isNull);
+    expect(item.aiMetadata, isNull);
+  });
+
+  test('withAcceptedSuggestions mette in valigia e chiude la voce', () {
+    final trip = _trip([_slot('s1', copies: 5, remaining: 3)]);
+
+    final after = withAcceptedSuggestions(trip, {
+      's1': _item('i1', 3),
+    }, now: _now);
+
+    final slot = after.aiResult!.slots!.single;
+    expect(slot.remaining, 0);
+    expect(slot.addedItems, {'i1': 3});
+    expect(slot.suggestedItemIds, ['i1']);
+    expect(after.items.single.id, 'i1');
+    expect(after.items.single.quantity, 3);
+    expect(after.updatedAt, _now);
+  });
+
+  test('withAcceptedSuggestions tiene la spunta di una proposta già presa', () {
+    final trip = _trip([_slot('s1', copies: 2).copyWith(checked: true)]);
+
+    final after = withAcceptedSuggestions(trip, {
+      's1': _item('i1', 2),
+    }, now: _now);
+
+    expect(after.items.single.isChecked, isTrue);
+  });
+
+  test('withAcceptedSuggestions somma a un oggetto già in valigia', () {
+    final trip = _trip(
+      [_slot('s1', copies: 3)],
+      items: [_item('i1', 2, checked: true)],
+    );
+
+    final after = withAcceptedSuggestions(trip, {
+      's1': _item('i1', 3),
+    }, now: _now);
+
+    expect(after.items.single.quantity, 5);
+    expect(after.items.single.isChecked, isFalse);
+  });
+
+  test('withAcceptedSuggestions ignora le voci che non conosce', () {
+    final trip = _trip([_slot('s1')]);
+
+    final after = withAcceptedSuggestions(trip, {
+      'sconosciuta': _item('i1', 1),
+    }, now: _now);
+
+    expect(after.items, isEmpty);
+    expect(after.aiResult!.slots!.single.remaining, 1);
+  });
+}

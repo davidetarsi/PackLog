@@ -76,6 +76,10 @@ Future<void> _pump(WidgetTester tester, {String start = '/'}) async {
             const Scaffold(body: Text('NUOVO VIAGGIO')),
       ),
       GoRoute(
+        path: '/trips',
+        builder: (context, state) => const Scaffold(body: Text('VIAGGI')),
+      ),
+      GoRoute(
         path: '/trips/:id',
         builder: (context, state) {
           _visited.add(state.uri.toString());
@@ -151,6 +155,11 @@ void main() {
 
       expect(find.text('DETTAGLIO'), findsOneWidget);
       expect(_visited, ['/trips/trip-1?review=1']);
+
+      // Sotto il dettaglio ci sono i Viaggi, non la fine dell'app.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('VIAGGI'), findsOneWidget);
     });
 
     testWidgets('done_while_attached_shows_nothing', (tester) async {
