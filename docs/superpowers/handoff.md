@@ -12,7 +12,7 @@ Aggiornato: 2 dicembre 2026. Si aggiorna a ogni lavoro chiuso.
 - `feat/valigia-personalizza` (87064a4c): rinomina (con ritorno se la valigia non si salva) e "Scegli dal tuo armadio" con Annulla (il generico esce dalla casa a fine avviso).
 - Nessuna migrazione né deploy. Revisione finale fatta, importanti e minori corretti (3 dic). Da decidere (Davide): "Togli dalla valigia" su un generico lo lascia nella casa; scambio con meno copie chiude la voce corta.
 
-**Stati espliciti (3 dic, PR da aprire, Davide):** quattro rami verso develop, aggiornati con develop e verdi: `refactor/scan-stati` (36ad2b11), `refactor/kit-stati` (8d3d4e9c, kit + luoghi), `refactor/rapid-fire-attesa-stati` (9c67ee42), `refactor/blocco-consenso-stati` (1541d648, worktree PackLog-blocco-stati). Si uniscono fra loro senza conflitti. Resta #6 voce da riempire: corsa "Accetta il suggerimento" mentre il Rapid Fire crea l'oggetto, proposta a Davide. Poi operation ID lato server.
+**Stati espliciti (3 dic, PR da aprire, Davide):** quattro rami verso develop, aggiornati con develop e verdi: `refactor/scan-stati` (36ad2b11), `refactor/kit-stati` (8d3d4e9c, kit + luoghi), `refactor/rapid-fire-attesa-stati` (9c67ee42), `refactor/blocco-consenso-stati` (1541d648, worktree PackLog-blocco-stati). Quinto ramo `refactor/voce-stati` (dd448f26, worktree PackLog-voce-fill): #6 voce da riempire + fix della corsa "Accetta il suggerimento" mentre il Rapid Fire crea l'oggetto (approvato da Davide). Si uniscono tutti fra loro senza conflitti. Prossimo: operation ID lato server, con Davide.
 - Maestro: `.maestro/05_valigia_aggiungi_tutti.yaml` da lanciare sulla build dev.
 
 **Sync, stati e test (16-18 nov, FATTO):** dettagli nella memoria `bug-sync-e-stati-16-nov.md`.
