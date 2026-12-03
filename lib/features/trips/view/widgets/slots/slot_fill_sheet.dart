@@ -7,9 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../shared/helpers/search_match.dart';
 import '../../../../../shared/theme/theme.dart';
 import '../../../../../shared/widgets/ds_button.dart';
-import '../../../../../shared/widgets/ds_error_state.dart';
 import '../../../../../shared/widgets/ds_form_sheet.dart';
-import '../../../../../shared/widgets/ds_search_field.dart';
 import '../../../../../shared/widgets/ds_text_button.dart';
 import '../../../../items/helpers/copies_parser.dart';
 import '../../../../items/model/item_model.dart';
@@ -30,6 +28,7 @@ Future<void> showSlotFillSheet(
   required Future<void> Function(TripItem item) onFill,
   required Future<int> Function(TripItem item) onLinkInventory,
   required VoidCallback onToBuy,
+  required Future<bool> Function() onAccept,
 }) => showDsSheet<void>(
   context,
   builder: (_) => SlotFillSheet(
@@ -39,6 +38,7 @@ Future<void> showSlotFillSheet(
     onFill: onFill,
     onLinkInventory: onLinkInventory,
     onToBuy: onToBuy,
+    onAccept: onAccept,
   ),
 );
 
@@ -51,6 +51,7 @@ class SlotFillSheet extends ConsumerStatefulWidget {
     required this.onFill,
     required this.onLinkInventory,
     required this.onToBuy,
+    required this.onAccept,
   });
 
   final AiSlot slot;
@@ -60,27 +61,23 @@ class SlotFillSheet extends ConsumerStatefulWidget {
   final Future<int> Function(TripItem item) onLinkInventory;
   final VoidCallback onToBuy;
 
+  /// "Accetta il suggerimento": `true` se la voce è stata chiusa e salvata.
+  final Future<bool> Function() onAccept;
+
   @override
   ConsumerState<SlotFillSheet> createState() => _SlotFillSheetState();
 }
 
 class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
   final _written = <TripItem>[];
-  final _searchController = TextEditingController();
   final _fillingIds = <String>{};
   late int _remaining = widget.slot.remaining;
   Future<void> _fillQueue = Future<void>.value();
   int _pendingFills = 0;
   String _rapidText = '';
-  bool _searchOpen = false;
+  bool _accepting = false;
 
-  bool get _saving => _pendingFills > 0;
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  bool get _saving => _pendingFills > 0 || _accepting;
 
   List<ItemModel> _availableItems(List<ItemModel> items, TripModel? trip) {
     return items.where((item) => _available(item, trip) > 0).toList();
@@ -150,12 +147,6 @@ class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
     return item.quantity;
   }
 
-  void _openSearch() {
-    final text = _rapidText.trim();
-    _searchController.text = (parseCopies(text)?.name ?? text).trim();
-    setState(() => _searchOpen = true);
-  }
-
   void _onRapidTextChanged(String value) {
     _rapidText = value;
     setState(() {});
@@ -164,6 +155,49 @@ class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
   void _toBuy() {
     Navigator.of(context).pop();
     widget.onToBuy();
+  }
+
+  /// Chiude il foglio solo se la voce è stata salvata; altrimenti l'errore
+  /// lo dice il chiamante e il foglio resta.
+  Future<void> _accept() async {
+    setState(() => _accepting = true);
+    final saved = await widget.onAccept();
+    if (!mounted) return;
+    if (saved) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _accepting = false);
+    }
+  }
+
+  /// Collega un oggetto della casa alla voce, con le copie ancora libere.
+  Future<void> _link(ItemModel item, int remaining) async {
+    final freshItem = ref
+        .read(itemNotifierProvider(widget.houseId))
+        .valueOrNull
+        ?.where((candidate) => candidate.id == item.id)
+        .firstOrNull;
+    final freshTrip = ref
+        .read(tripNotifierProvider)
+        .valueOrNull
+        ?.where((candidate) => candidate.id == widget.tripId)
+        .firstOrNull;
+    if (freshItem == null) return;
+    setState(() => _fillingIds.add(item.id));
+    try {
+      await _fill(
+        TripItem(
+          id: freshItem.id,
+          name: freshItem.name,
+          category: freshItem.category,
+          quantity: math.min(_available(freshItem, freshTrip), remaining),
+          originHouseId: freshItem.houseId,
+        ),
+        linkInventory: true,
+      );
+    } finally {
+      if (mounted) setState(() => _fillingIds.remove(item.id));
+    }
   }
 
   @override
@@ -204,15 +238,13 @@ class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
       trip,
     );
     final allItems = inventory.valueOrNull ?? const <ItemModel>[];
-    final query = _searchController.text.trim();
+    // Il nome scritto nel Rapid Fire, senza le copie, cerca anche nell'armadio.
+    final query = (parseCopies(_rapidText)?.name ?? _rapidText).trim();
     final matches = query.length < 2
         ? const <ItemModel>[]
         : availableItems
               .where((item) => matchesSearch(item.name, query))
               .toList();
-    final matchingInInventory = query.length < 2
-        ? const <ItemModel>[]
-        : allItems.where((item) => matchesSearch(item.name, query)).toList();
     final duplicateName =
         inventory.hasValue &&
         allItems.any(
@@ -223,66 +255,62 @@ class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
 
     return DsFormSheet(
       title: done ? slot.name : '${slot.name} $copies',
-      actions: [
-        if (!done && !slot.toBuy)
-          DsTextButton(
-            key: const Key('slot_sheet_to_buy'),
-            label: 'trips.slots.to_buy'.tr(),
-            onPressed: _saving ? null : _toBuy,
-          ),
-      ],
-      footer: done
-          ? Padding(
-              padding: EdgeInsets.all(context.spacingMd),
-              child: DsButton(
+      footer: Padding(
+        padding: EdgeInsets.all(context.spacingMd),
+        child: done
+            ? DsButton(
                 key: const Key('slot_sheet_done'),
                 label: 'trips.slots.close'.tr(),
                 onPressed: () => Navigator.of(context).pop(),
                 expand: true,
-              ),
-            )
-          : Padding(
-              padding: EdgeInsets.fromLTRB(
-                context.spacingMd,
-                context.spacingLg,
-                context.spacingMd,
-                context.spacingMd,
-              ),
-              child: Column(
+              )
+            : Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'trips.slots.new_item_title'.tr(),
-                    style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                  // Niente arancio: l'accento del foglio è la freccia del
+                  // Rapid Fire.
+                  DsButton(
+                    key: const Key('slot_sheet_accept'),
+                    variant: DsButtonVariant.neutral,
+                    icon: Icons.auto_awesome,
+                    label: 'trips.slots.accept'.tr(),
+                    expand: true,
+                    onPressed: _saving ? null : _accept,
                   ),
-                  SizedBox(height: context.spacingXs),
-                  Text(
-                    'trips.slots.new_item_hint'.tr(),
-                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                  ),
-                  SizedBox(height: context.spacingMd),
-                  RapidFireInput(
-                    key: ValueKey('slot_sheet_input_${slot.id}'),
-                    houseId: widget.houseId,
-                    autofocus: true,
-                    hintText: 'trips.slots.rapid_fire_hint'.tr(),
-                    enabled: !_saving,
-                    onTextChanged: _onRapidTextChanged,
-                    onItemSaved: _onSaved,
-                  ),
+                  if (!slot.toBuy) ...[
+                    SizedBox(height: context.spacingSm),
+                    DsButton(
+                      key: const Key('slot_sheet_to_buy'),
+                      variant: DsButtonVariant.neutral,
+                      label: 'trips.slots.mark_to_buy'.tr(),
+                      expand: true,
+                      onPressed: _saving ? null : _toBuy,
+                    ),
+                  ],
                 ],
               ),
-            ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            done
-                ? 'trips.slots.completed'.tr()
-                : 'trips.slots.open_hint'.tr(args: ['${slot.copies}']),
+            done ? 'trips.slots.completed'.tr() : 'trips.slots.fill_hint'.tr(),
             style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
           ),
+          if (!done) ...[
+            SizedBox(height: context.spacingMd),
+            // Senza tastiera all'apertura: chi accetta il suggerimento vede
+            // subito i bottoni.
+            RapidFireInput(
+              key: ValueKey('slot_sheet_input_${slot.id}'),
+              houseId: widget.houseId,
+              hintText: 'trips.slots.rapid_fire_hint'.tr(),
+              enabled: !_saving,
+              onTextChanged: _onRapidTextChanged,
+              onItemSaved: _onSaved,
+            ),
+          ],
           if (!done && duplicateName)
             Padding(
               padding: EdgeInsets.only(top: context.spacingSm),
@@ -291,133 +319,59 @@ class _SlotFillSheetState extends ConsumerState<SlotFillSheet> {
                 style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
               ),
             ),
+          if (!done &&
+              query.length >= 2 &&
+              !inventory.hasValue &&
+              inventory.hasError)
+            Padding(
+              padding: EdgeInsets.only(top: context.spacingSm),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'errors.load_failed'.tr(),
+                      style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                    ),
+                  ),
+                  DsTextButton(
+                    label: 'common.retry'.tr(),
+                    onPressed: () =>
+                        ref.invalidate(itemNotifierProvider(widget.houseId)),
+                  ),
+                ],
+              ),
+            ),
+          if (!done && matches.isNotEmpty) ...[
+            SizedBox(height: context.spacingMd),
+            Text('trips.slots.from_wardrobe'.tr(), style: tt.titleSmall),
+            for (final item in matches)
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: context.spacingXs),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(item.name, style: tt.bodyLarge)),
+                    Text(
+                      '×${_available(item, trip)}',
+                      style: tt.labelLarge?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    SizedBox(width: context.spacingSm),
+                    DsTextButton(
+                      label: 'trips.slots.add'.tr(),
+                      onPressed: _saving || _fillingIds.contains(item.id)
+                          ? null
+                          : () => _link(item, remaining),
+                    ),
+                  ],
+                ),
+              ),
+          ],
           if (written.isNotEmpty) ...[
             SizedBox(height: context.spacingMd),
             Text('trips.slots.added_title'.tr(), style: tt.titleSmall),
             for (final item in written)
               SlotWrittenRow(key: ValueKey(item.id), item: item),
-          ],
-          if (!done)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: DsTextButton(
-                key: const Key('slot_open_inventory_search'),
-                onPressed: () {
-                  if (_searchOpen) {
-                    setState(() => _searchOpen = false);
-                  } else {
-                    _openSearch();
-                  }
-                },
-                label: 'trips.slots.search_inventory'.tr(),
-                flushStart: true,
-                icon: _searchOpen ? Icons.expand_less : Icons.expand_more,
-                iconAtEnd: true,
-              ),
-            ),
-          if (!done && _searchOpen) ...[
-            SizedBox(height: context.spacingMd),
-            DsSearchField(
-              key: const Key('slot_inventory_search'),
-              controller: _searchController,
-              autofocus: true,
-              hintText: 'trips.slots.search_inventory'.tr(),
-              onChanged: (_) => setState(() {}),
-            ),
-            SizedBox(height: context.spacingXs),
-            Text(
-              'trips.slots.search_suitability'.tr(),
-              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-            ),
-            if (!inventory.hasValue && inventory.isLoading)
-              const Center(child: CircularProgressIndicator())
-            else if (!inventory.hasValue && inventory.hasError)
-              SizedBox(
-                height: 180,
-                child: DsErrorState(
-                  error: inventory.error!,
-                  onRetry: () =>
-                      ref.invalidate(itemNotifierProvider(widget.houseId)),
-                ),
-              )
-            else if (matches.isNotEmpty) ...[
-              SizedBox(height: context.spacingMd),
-              Text('trips.slots.items_found'.tr(), style: tt.titleSmall),
-              for (final item in matches)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: context.spacingXs),
-                  child: Row(
-                    children: [
-                      Expanded(child: Text(item.name, style: tt.bodyLarge)),
-                      Text(
-                        '×${_available(item, trip)}',
-                        style: tt.labelLarge?.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                      SizedBox(width: context.spacingSm),
-                      DsTextButton(
-                        onPressed: _saving || _fillingIds.contains(item.id)
-                            ? null
-                            : () async {
-                                final freshItems = ref
-                                    .read(itemNotifierProvider(widget.houseId))
-                                    .valueOrNull;
-                                final freshItem = freshItems
-                                    ?.where(
-                                      (candidate) => candidate.id == item.id,
-                                    )
-                                    .firstOrNull;
-                                final freshTrip = ref
-                                    .read(tripNotifierProvider)
-                                    .valueOrNull
-                                    ?.where(
-                                      (candidate) =>
-                                          candidate.id == widget.tripId,
-                                    )
-                                    .firstOrNull;
-                                if (freshItem == null) return;
-                                setState(() => _fillingIds.add(item.id));
-                                try {
-                                  await _fill(
-                                    TripItem(
-                                      id: freshItem.id,
-                                      name: freshItem.name,
-                                      category: freshItem.category,
-                                      quantity: math.min(
-                                        _available(freshItem, freshTrip),
-                                        remaining,
-                                      ),
-                                      originHouseId: freshItem.houseId,
-                                    ),
-                                    linkInventory: true,
-                                  );
-                                } finally {
-                                  if (mounted) {
-                                    setState(() => _fillingIds.remove(item.id));
-                                  }
-                                }
-                              },
-                        label: 'trips.slots.add'.tr(),
-                        flushStart: true,
-                        icon: _searchOpen
-                            ? Icons.expand_less
-                            : Icons.expand_more,
-                        iconAtEnd: true,
-                      ),
-                    ],
-                  ),
-                ),
-            ] else if (query.length >= 2)
-              Padding(
-                padding: EdgeInsets.only(top: context.spacingMd),
-                child: Text(
-                  matchingInInventory.isEmpty
-                      ? 'trips.slots.no_inventory_match'.tr()
-                      : 'trips.slots.all_copies_packed'.tr(),
-                  style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-                ),
-              ),
           ],
         ],
       ),

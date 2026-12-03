@@ -119,7 +119,7 @@ class ImportantSlotCard extends StatelessWidget {
                       ),
                       DsTextButton(
                         key: Key('slot_to_buy_${slot.id}'),
-                        label: 'trips.slots.to_buy'.tr(),
+                        label: 'trips.slots.mark_to_buy'.tr(),
                         emphasized: false,
                         onPressed: onToBuy,
                       ),

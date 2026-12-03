@@ -152,6 +152,10 @@ class AiSlot with _$AiSlot {
 
     /// Tolto dall'utente: il posto non conta più, ma resta nel risultato.
     @Default(false) bool removed,
+
+    /// Oggetti nati dal suggerimento ("Aggiungi tutti", "Accetta il
+    /// suggerimento"): hanno il nome della voce finché l'utente non li cambia.
+    @Default(<String>[]) List<String> suggestedItemIds,
   }) = _AiSlot;
 
   AiSlotResolution get resolution => removed
