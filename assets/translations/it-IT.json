@@ -302,16 +302,8 @@
       "removed": "Tolta {}",
       "no_house": "La casa di partenza non c'è più",
       "rapid_fire_hint": "Es. 2 t-shirt nere",
-      "open_hint": "La quantità che aggiungi viene scalata da quella richiesta. Puoi segnare da comprare ciò che manca.",
-      "new_item_title": "Aggiungi un nuovo oggetto",
-      "new_item_hint": "Verrà salvato nell’inventario e aggiunto alla valigia.",
-      "search_inventory": "Cerca nel tuo inventario",
-      "search_suitability": "Assicurati che l’oggetto sia adatto al viaggio.",
-      "items_found": "Oggetti trovati",
       "added_title": "Aggiunte alla valigia",
       "add": "Aggiungi",
-      "no_inventory_match": "Nessun oggetto con questo nome nell’inventario.",
-      "all_copies_packed": "In questa valigia hai già aggiunto tutte le copie disponibili.",
       "duplicate_name": "Attenzione, nell’inventario c’è già un oggetto con questo nome.",
       "completed": "Hai aggiunto tutte le copie richieste.",
       "close": "Chiudi",
@@ -327,7 +319,11 @@
         "one": "{} oggetto aggiunto alla tua casa e alla valigia",
         "other": "{} oggetti aggiunti alla tua casa e alla valigia"
       },
-      "accepted": "In valigia e nella tua casa: {}"
+      "accepted": "In valigia e nella tua casa: {}",
+      "fill_hint": "Hai già qualcosa di simile? Scrivilo qui: lo salviamo nella tua casa e in questo viaggio.",
+      "from_wardrobe": "Dal tuo armadio",
+      "accept": "Accetta il suggerimento",
+      "mark_to_buy": "Segna da comprare"
     },
     "pack": {
       "title": "Prepara la valigia",

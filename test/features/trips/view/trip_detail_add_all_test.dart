@@ -511,4 +511,20 @@ void main() {
       expect(find.text('Lista da comprare'), findsOneWidget);
     },
   );
+
+  testWidgets("Accetta il suggerimento che non salva toglie l'oggetto creato", (
+    tester,
+  ) async {
+    when(() => tripRepo.updateTrip(any())).thenThrow(Exception('disco'));
+    await pumpNeeds(tester, _trip());
+    await tester.tap(find.byKey(const Key('slot_row_u-felpa')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('slot_sheet_accept')));
+    await tester.pumpAndSettle();
+
+    expect(items.deleted, items.tried);
+    expect(items.tried, hasLength(1));
+    expect(find.byType(SlotFillSheet), findsOneWidget);
+  });
 }
