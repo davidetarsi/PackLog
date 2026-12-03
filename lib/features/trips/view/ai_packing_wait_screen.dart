@@ -31,18 +31,31 @@ class _AiPackingWaitScreenState extends ConsumerState<AiPackingWaitScreen> {
   late final AiPackingRun _run;
   final _cardKey = GlobalKey();
   WaitStepSequence? _steps;
-  Rect? _handoff;
 
   /// L'ultima richiesta vista: la pagina resta leggibile anche dopo il
   /// [AiRunDone], quando lo stato non la porta più.
   AiPackingRequest? _request;
 
-  /// La valigia è arrivata, sul viaggio con questo id.
-  String? _doneTripId;
+  /// Si aspetta, la valigia è arrivata (e magari vola verso la valigia), o
+  /// si sta uscendo. Da [_Leaving] non si torna: un'altra uscita chiuderebbe
+  /// anche la pagina sotto.
+  _WaitPhase _phase = const _Waiting();
 
-  /// Un'uscita è già partita: nessun'altra può navigare (due uscite
-  /// chiuderebbero anche la pagina sotto).
-  bool _leaving = false;
+  /// Il viaggio della valigia arrivata, anche mentre si esce.
+  String? get _doneTripId => switch (_phase) {
+    _Arrived(:final tripId) => tripId,
+    _Leaving(:final tripId) => tripId,
+    _Waiting() => null,
+  };
+
+  /// Il riquadro da cui parte il volo verso la valigia.
+  Rect? get _handoff => switch (_phase) {
+    _Arrived(:final handoff) => handoff,
+    _Leaving(:final handoff) => handoff,
+    _Waiting() => null,
+  };
+
+  bool get _leaving => _phase is _Leaving;
 
   /// I tempi dei passi si stanno caricando.
   bool _loadingSteps = false;
@@ -113,8 +126,8 @@ class _AiPackingWaitScreenState extends ConsumerState<AiPackingWaitScreen> {
 
   /// Valigia pronta: i passi finiscono il racconto; senza animazioni, via subito.
   void _arrived(String tripId) {
-    if (_doneTripId != null) return;
-    setState(() => _doneTripId = tripId);
+    if (_phase is! _Waiting) return;
+    setState(() => _phase = _Arrived(tripId));
     final steps = _steps;
     if (steps == null || MediaQuery.disableAnimationsOf(context)) {
       return _openReview();
@@ -123,16 +136,22 @@ class _AiPackingWaitScreenState extends ConsumerState<AiPackingWaitScreen> {
   }
 
   void _openOnSuitcase() {
-    if (_doneTripId == null || _leaving || !mounted) return;
+    final phase = _phase;
+    if (phase is! _Arrived || !mounted) return;
     final box = _cardKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return _openReview();
-    setState(() => _handoff = box.localToGlobal(Offset.zero) & box.size);
+    setState(
+      () => _phase = _Arrived(
+        phase.tripId,
+        handoff: box.localToGlobal(Offset.zero) & box.size,
+      ),
+    );
   }
 
   /// Unica porta d'uscita: la prima chiamata vince, le altre non fanno nulla.
   void _leave(VoidCallback exit) {
     if (_leaving) return;
-    _leaving = true;
+    _phase = _Leaving(tripId: _doneTripId, handoff: _handoff);
     _steps?.dispose();
     exit();
   }
@@ -232,4 +251,32 @@ class _AiPackingWaitScreenState extends ConsumerState<AiPackingWaitScreen> {
       ),
     );
   }
+}
+
+/// Le fasi della pagina d'attesa, sopra lo stato del lavoro
+/// ([AiPackingRunState]): quello dice se la valigia c'è, queste cosa fa la
+/// pagina.
+sealed class _WaitPhase {
+  const _WaitPhase();
+}
+
+final class _Waiting extends _WaitPhase {
+  const _Waiting();
+}
+
+final class _Arrived extends _WaitPhase {
+  const _Arrived(this.tripId, {this.handoff});
+
+  final String tripId;
+
+  /// Presente quando parte il volo della card verso la valigia.
+  final Rect? handoff;
+}
+
+/// Un'uscita è partita: le altre non fanno nulla.
+final class _Leaving extends _WaitPhase {
+  const _Leaving({this.tripId, this.handoff});
+
+  final String? tripId;
+  final Rect? handoff;
 }
