@@ -34,6 +34,14 @@ void main() {
       await service.load();
       expect(service.hasConsent, isFalse);
     });
+
+    test('load() dopo record() non cancella il consenso appena dato', () async {
+      await service.record(policyVersion: '2025-01');
+      await service.load();
+      expect(service.hasConsent, isTrue);
+      expect(service.policyVersion, '2025-01');
+      expect(service.needsRemoteFlush, isTrue);
+    });
   });
 
   group('record', () {

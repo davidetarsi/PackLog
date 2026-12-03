@@ -25,15 +25,14 @@ class ConsentService {
   static const String _syncedRemoteKey = 'consent_synced_remote';
   static const String _analyticsEnabledKey = 'analytics_enabled';
 
-  DateTime? _givenAt;
-  String? _policyVersion;
-  bool _syncedRemote = false;
-  bool _loaded = false;
+  /// Il registro in memoria: non ancora letto, assente o dato. Un consenso
+  /// dato porta con sé data, versione e se è già su Supabase.
+  _ConsentRecord _record = const _Unread();
   bool _analyticsEnabled = true;
 
   /// `true` se l'utente ha prestato il consenso e lo stato è già stato letto
   /// da disco. È la guardia usata dal gate analytics.
-  bool get hasConsent => _loaded && _givenAt != null;
+  bool get hasConsent => _record is _Given;
 
   /// Preferenza sulle statistiche d'uso, modificabile da Profilo.
   ///
@@ -56,33 +55,43 @@ class ConsentService {
   /// Istante del tocco su "Accedi con Google" (t0). Da usare per il flush
   /// remoto: il registro deve riportare quando il consenso è stato prestato,
   /// non quando è stato trasmesso.
-  DateTime? get givenAt => _givenAt;
+  DateTime? get givenAt => switch (_record) {
+    _Given(:final at) => at,
+    _ => null,
+  };
 
-  String? get policyVersion => _policyVersion;
+  String? get policyVersion => switch (_record) {
+    _Given(:final policyVersion) => policyVersion,
+    _ => null,
+  };
 
   /// `true` se c'è un consenso locale non ancora riversato su Supabase.
-  bool get needsRemoteFlush => _givenAt != null && !_syncedRemote;
+  bool get needsRemoteFlush => switch (_record) {
+    _Given(synced: false) => true,
+    _ => false,
+  };
 
   /// Idrata lo stato da [SharedPreferences]. Idempotente.
   Future<void> load() async {
-    if (_loaded) return;
+    if (_record is! _Unread) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_givenAtKey);
-      _givenAt = raw == null ? null : DateTime.tryParse(raw);
-      _policyVersion = prefs.getString(_policyVersionKey);
-      _syncedRemote = prefs.getBool(_syncedRemoteKey) ?? false;
+      final at = raw == null ? null : DateTime.tryParse(raw);
+      _record = at == null
+          ? const _Absent()
+          : _Given(
+              at,
+              policyVersion: prefs.getString(_policyVersionKey),
+              synced: prefs.getBool(_syncedRemoteKey) ?? false,
+            );
       _analyticsEnabled = prefs.getBool(_analyticsEnabledKey) ?? true;
     } catch (e) {
       // Fail-closed: senza stato leggibile restiamo senza consenso.
-      debugPrint('[Consent] load fallita: $e');
-      _givenAt = null;
-      _policyVersion = null;
-      _syncedRemote = false;
       // `_analyticsEnabled` resta al default: è comunque irrilevante finché
       // `hasConsent` è false, e il gate a monte blocca tutto.
-    } finally {
-      _loaded = true;
+      debugPrint('[Consent] load fallita: $e');
+      _record = const _Absent();
     }
   }
 
@@ -95,13 +104,10 @@ class ConsentService {
   /// "First write wins": se un consenso esiste già non viene sovrascritto,
   /// per non spostare in avanti la data di un consenso più vecchio.
   Future<void> record({required String policyVersion}) async {
-    if (_givenAt != null) return;
+    if (_record is _Given) return;
 
     final now = DateTime.now().toUtc();
-    _givenAt = now;
-    _policyVersion = policyVersion;
-    _syncedRemote = false;
-    _loaded = true;
+    _record = _Given(now, policyVersion: policyVersion, synced: false);
 
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -124,10 +130,14 @@ class ConsentService {
   /// Ammessa **solo prima del flush remoto**. Dopo il login la revoca non è
   /// più una faccenda locale: il registro sta su Supabase e va aggiornato lì.
   Future<void> revokeLocal() async {
-    if (_syncedRemote) return;
-
-    _givenAt = null;
-    _policyVersion = null;
+    switch (_record) {
+      case _Given(synced: true):
+        return;
+      case _Given():
+        _record = const _Absent();
+      case _Unread() || _Absent():
+        break;
+    }
 
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -164,8 +174,16 @@ class ConsentService {
 
   /// Marca il consenso come riversato su Supabase, così i login successivi
   /// non ripetono la chiamata.
+  ///
+  /// Senza un consenso dato non c'è niente da marcare.
   Future<void> markSyncedRemote() async {
-    _syncedRemote = true;
+    final record = _record;
+    if (record is! _Given) return;
+    _record = _Given(
+      record.at,
+      policyVersion: record.policyVersion,
+      synced: true,
+    );
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_syncedRemoteKey, true);
@@ -178,10 +196,7 @@ class ConsentService {
   /// Azzera il registro locale. Solo per i test.
   @visibleForTesting
   Future<void> reset() async {
-    _givenAt = null;
-    _policyVersion = null;
-    _syncedRemote = false;
-    _loaded = false;
+    _record = const _Unread();
     _analyticsEnabled = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_givenAtKey);
@@ -189,4 +204,29 @@ class ConsentService {
     await prefs.remove(_syncedRemoteKey);
     await prefs.remove(_analyticsEnabledKey);
   }
+}
+
+sealed class _ConsentRecord {
+  const _ConsentRecord();
+}
+
+/// [ConsentService.load] non ha ancora letto il disco: niente consenso
+/// (fail-closed).
+final class _Unread extends _ConsentRecord {
+  const _Unread();
+}
+
+final class _Absent extends _ConsentRecord {
+  const _Absent();
+}
+
+final class _Given extends _ConsentRecord {
+  const _Given(this.at, {required this.policyVersion, required this.synced});
+
+  /// Il tocco su "Accedi con Google", non l'invio.
+  final DateTime at;
+  final String? policyVersion;
+
+  /// Già riversato su Supabase: da qui la revoca non è più locale.
+  final bool synced;
 }
