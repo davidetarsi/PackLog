@@ -86,13 +86,13 @@ class _LocationAutocompleteFieldState
   final FocusNode _focusNode = FocusNode();
 
   Timer? _debounceTimer;
-  List<LocationSuggestionModel> _places = const [];
-  Object? _searchError;
-  bool _isSearching = false;
 
-  /// Ultima ricerca completata: "nessun luogo" solo dopo una risposta vera,
-  /// non mentre si scrive.
-  String? _searchedQuery;
+  /// Dove sta la ricerca: niente da mostrare, in corso, risultati o errore.
+  /// "Nessun luogo" compare solo con una risposta vera e vuota, non mentre si
+  /// scrive.
+  _PlaceSearch _search = const _SearchIdle();
+
+  /// Una risposta arrivata dopo una ricerca più nuova si scarta.
   int _requestId = 0;
 
   /// Vero mentre la scelta scrive il nome nel campo. Il controller notifica
@@ -141,24 +141,18 @@ class _LocationAutocompleteFieldState
     // I luoghi mostrati sono della ricerca precedente: durante l'attesa non
     // devono restare sotto il testo nuovo.
     setState(() {
-      _places = const [];
-      _searchError = null;
-      _searchedQuery = null;
-      _isSearching = false;
+      _search = const _SearchIdle();
       _requestId++;
     });
     if (query.length < kLocationSearchMinChars) return;
 
-    _debounceTimer = Timer(kLocationSearchDebounce, () => _search(query));
+    _debounceTimer = Timer(kLocationSearchDebounce, () => _runSearch(query));
   }
 
-  Future<void> _search(String query) async {
+  Future<void> _runSearch(String query) async {
     if (!mounted || query != _controller.text.trim()) return;
     final request = ++_requestId;
-    setState(() {
-      _isSearching = true;
-      _searchError = null;
-    });
+    setState(() => _search = const _Searching());
     try {
       final results = await ref
           .read(locationSearchServiceProvider)
@@ -168,22 +162,14 @@ class _LocationAutocompleteFieldState
           _controller.text.trim() != query) {
         return;
       }
-      setState(() {
-        _places = results;
-        _searchedQuery = query;
-        _isSearching = false;
-      });
+      setState(() => _search = _Found(results));
     } catch (error) {
       if (!mounted ||
           request != _requestId ||
           _controller.text.trim() != query) {
         return;
       }
-      setState(() {
-        _places = const [];
-        _searchError = error;
-        _isSearching = false;
-      });
+      setState(() => _search = _SearchFailed(error));
     }
   }
 
@@ -200,12 +186,7 @@ class _LocationAutocompleteFieldState
       }
     }
     _focusNode.unfocus();
-    setState(() {
-      _places = const [];
-      _searchError = null;
-      _searchedQuery = null;
-      _isSearching = false;
-    });
+    setState(() => _search = const _SearchIdle());
   }
 
   void _selectPlace(LocationSuggestionModel place) {
@@ -225,12 +206,11 @@ class _LocationAutocompleteFieldState
             _fill,
           )
         : null;
-    final noResults =
-        showResults &&
-        !_isSearching &&
-        _searchError == null &&
-        _searchedQuery != null &&
-        _places.isEmpty;
+    final places = switch (_search) {
+      _Found(:final places) => places,
+      _ => const <LocationSuggestionModel>[],
+    };
+    final noResults = showResults && _search is _Found && places.isEmpty;
     final placesLabel = widget.placesLabel;
 
     return Column(
@@ -243,7 +223,7 @@ class _LocationAutocompleteFieldState
           autofocus: widget.autofocus,
           hasError: widget.hasError,
           errorText: widget.errorText,
-          isLoading: _isSearching,
+          isLoading: _search is _Searching,
           hintText: widget.hintText ?? 'common.search_location_hint'.tr(),
         ),
         if (leading != null) ...[
@@ -252,17 +232,17 @@ class _LocationAutocompleteFieldState
           // onTap: senza questo la lista sparisce al primo tocco.
           TextFieldTapRegion(child: leading),
         ],
-        if (showResults && _places.isNotEmpty) ...[
+        if (showResults && places.isNotEmpty) ...[
           SizedBox(height: context.spacingSm),
           TextFieldTapRegion(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (placesLabel != null)
-                  DsGroupHeader(label: placesLabel, count: _places.length),
+                  DsGroupHeader(label: placesLabel, count: places.length),
                 DsSettingsGroup(
                   children: [
-                    for (final (i, place) in _places.indexed)
+                    for (final (i, place) in places.indexed)
                       LocationResultRow(
                         key: Key('location_result_$i'),
                         place: place,
@@ -274,10 +254,10 @@ class _LocationAutocompleteFieldState
             ),
           ),
         ],
-        if (showResults && _searchError != null)
+        if (_search case _SearchFailed(:final error) when showResults)
           LocationSearchFeedback(
-            error: _searchError!,
-            onRetry: () => _search(_controller.text.trim()),
+            error: error,
+            onRetry: () => _runSearch(_controller.text.trim()),
           ),
         if (noResults)
           Padding(
@@ -293,4 +273,31 @@ class _LocationAutocompleteFieldState
       ],
     );
   }
+}
+
+/// La ricerca dei luoghi del campo.
+sealed class _PlaceSearch {
+  const _PlaceSearch();
+}
+
+/// Niente da mostrare: si scrive, si aspetta la pausa o si è appena scelto.
+final class _SearchIdle extends _PlaceSearch {
+  const _SearchIdle();
+}
+
+final class _Searching extends _PlaceSearch {
+  const _Searching();
+}
+
+/// Risposta arrivata per il testo attuale; vuota = "nessun luogo".
+final class _Found extends _PlaceSearch {
+  const _Found(this.places);
+
+  final List<LocationSuggestionModel> places;
+}
+
+final class _SearchFailed extends _PlaceSearch {
+  const _SearchFailed(this.error);
+
+  final Object error;
 }
