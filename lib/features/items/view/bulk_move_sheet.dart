@@ -52,16 +52,17 @@ class BulkMoveSheet extends ConsumerStatefulWidget {
 }
 
 class _BulkMoveSheetState extends ConsumerState<BulkMoveSheet> {
-  HouseModel? _selectedHouse;
-  bool _isLoadingSpaces = false;
-  bool _isFinishing = false;
+  /// Si sceglie, si caricano gli spazi di una casa o si è scelto: una cosa
+  /// alla volta.
+  _MovePhase _phase = const _Choosing();
+
+  HouseModel? get _selectedHouse => _phase.house;
+  bool get _isLoadingSpaces => _phase is _LoadingSpaces;
+  bool get _isFinishing => _phase is _Finishing;
 
   Future<void> _selectHouse(HouseModel house) async {
     if (_isLoadingSpaces || _isFinishing) return;
-    setState(() {
-      _isLoadingSpaces = true;
-      _selectedHouse = house;
-    });
+    setState(() => _phase = _LoadingSpaces(house));
     await _loadSpaces(house);
   }
 
@@ -69,17 +70,20 @@ class _BulkMoveSheetState extends ConsumerState<BulkMoveSheet> {
     try {
       final spaces = await ref.read(spaceNotifierProvider(house.id).future);
       if (!mounted) return;
-      setState(() => _isLoadingSpaces = false);
-      if (spaces.isEmpty) _finish(house, null);
+      if (spaces.isEmpty) {
+        _finish(house, null);
+      } else {
+        setState(() => _phase = _Choosing(house));
+      }
     } catch (_) {
       if (!mounted) return;
-      setState(() => _isLoadingSpaces = false);
+      setState(() => _phase = _Choosing(house));
     }
   }
 
   void _finish(HouseModel house, String? spaceId) {
     if (_isFinishing) return;
-    _isFinishing = true;
+    _phase = _Finishing(house);
     Navigator.of(context).pop(
       BulkMoveDestination(
         houseId: house.id,
@@ -221,8 +225,39 @@ class _BulkMoveSheetState extends ConsumerState<BulkMoveSheet> {
 
   Future<void> _retrySpaces(HouseModel house) async {
     if (_isLoadingSpaces || _isFinishing) return;
-    setState(() => _isLoadingSpaces = true);
+    setState(() => _phase = _LoadingSpaces(house));
     ref.invalidate(spaceNotifierProvider(house.id));
     await _loadSpaces(house);
   }
+}
+
+/// Le fasi del foglio. Caricare gli spazi e chiudere hanno sempre una casa.
+sealed class _MovePhase {
+  const _MovePhase();
+
+  HouseModel? get house;
+}
+
+/// Si sceglie: nessuna casa ancora, oppure gli spazi (o il loro errore) di
+/// [house].
+final class _Choosing extends _MovePhase {
+  const _Choosing([this.house]);
+
+  @override
+  final HouseModel? house;
+}
+
+final class _LoadingSpaces extends _MovePhase {
+  const _LoadingSpaces(this.house);
+
+  @override
+  final HouseModel house;
+}
+
+/// Scelta fatta, il foglio si sta chiudendo: nessun altro tocco conta.
+final class _Finishing extends _MovePhase {
+  const _Finishing(this.house);
+
+  @override
+  final HouseModel house;
 }
