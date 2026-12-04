@@ -11,6 +11,9 @@
 // metadata: da salvare in items.ai_metadata (con waterResistance e bulk);
 // app_category: items.category (vestiti, varie, toiletries, elettronica);
 // dubbi: etichette da chiedere ("?"), [] = niente da chiedere.
+// Con la foto, operation_id facoltativo (app nuove): la stessa foto riprovata
+// con lo stesso ID restituisce le schede gia' fatte senza un secondo credito
+// (_shared/servizi.ts). Dal nome si ignora: non consuma crediti.
 //
 // Lo scan dell'app passa da qui.
 // La foto consuma un credito AI (quota mensile + crediti extra, come la valigia);
@@ -26,7 +29,8 @@ import { linguaDa } from "../_shared/lingua.ts";
 import { claudeHttp, type Contenuto } from "../_shared/claude.ts";
 import { jevHttp } from "../_shared/valigia/jev.ts";
 import {
-  consumaCreditoAi, consumaUso, corpo, CORS_HEADERS, errore, json, restituisciCreditoAi, tetto, utente,
+  chiudiOperazione, type ConsumoAi, consumaCreditoAi, consumaUso, corpo, CORS_HEADERS, errore, fallisciOperazione,
+  idOperazione, impronta, iniziaOperazione, json, type Operazione, restituisciCreditoAi, tetto, utente,
 } from "../_shared/servizi.ts";
 
 // Un nome costa circa due decimi di millesimo di dollaro (Claude + Jev): il
@@ -95,15 +99,30 @@ Deno.serve(async (req) => {
   const immagine = b.image_base64;
   if (typeof immagine !== "string" || !immagine.length) return errore(400, "'image_base64' must be a non-empty string");
   if (immagine.length > MAX_IMMAGINE_BASE64) return errore(413, "Image too large");
-  const consumo = await consumaCreditoAi(db, u.id);
-  if (consumo instanceof Response) return consumo;
-  if (!consumo) return errore(429, "AI usage limit reached");
+  // Il credito: con operation_id dalla ricevuta (la stessa foto riprovata non
+  // costa di nuovo), senza come prima.
+  const idOp = idOperazione(b);
+  if (idOp instanceof Response) return idOp;
+  let op: Operazione | null = null, consumo: ConsumoAi | null = null;
+  if (idOp) {
+    const presa = await iniziaOperazione(db, u.id, idOp, "item_photo", await impronta(b));
+    if (presa instanceof Response) return presa;
+    if ("risultato" in presa) return json(200, presa.risultato);
+    op = presa;
+  } else {
+    const preso = await consumaCreditoAi(db, u.id);
+    if (preso instanceof Response) return preso;
+    if (!preso) return errore(429, "AI usage limit reached");
+    consumo = preso;
+  }
   try {
     const r = await schedeDaFoto(immagine, servizi, lingua);
     for (const n of r.note_tecniche) console.warn("[item-metadata]", n);
+    if (op) await chiudiOperazione(db, u.id, op, r);
     return json(200, r);
   } catch (e) {
-    await restituisciCreditoAi(db, u.id, consumo);
+    if (op) await fallisciOperazione(db, u.id, op);
+    else if (consumo) await restituisciCreditoAi(db, u.id, consumo);
     return erroreModello(e, "image");
   }
 });

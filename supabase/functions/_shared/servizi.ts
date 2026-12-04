@@ -75,6 +75,109 @@ export async function restituisciCreditoAi(db: Db, userId: string, consumo: Cons
   if (error) console.error("[ai] COUNTER_ROLLBACK_FAILED:", error.message);
 }
 
+// ── Operation ID (public.ai_operations) ─────────────────────────────────────
+// Le app nuove mandano `operation_id` e lo riusano su "Riprova": la ricevuta
+// fa costare un'azione al massimo un credito anche se la risposta si perde.
+// Senza `operation_id` (app vecchie) si resta su consumaCreditoAi.
+
+/** Il tipo di un'operazione con ricevuta (ai_operations.kind). */
+export type TipoOperazione = "pack_trip" | "item_photo";
+
+/** La presa in carico: piu' del tempo massimo di una Edge Function. */
+const LEASE_SECONDI = 180;
+
+/** Quanto aspettare un altro tentativo in corso della stessa operazione prima
+ *  di rispondere 409 (le prove lo accorciano). */
+export const attesaOperazione = { totaleMs: 60_000, passoMs: 2_000 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** L'operation_id del corpo: null se manca, 400 se non e' un uuid. */
+export function idOperazione(b: Record<string, unknown>): string | null | Response {
+  if (b.operation_id == null) return null;
+  return typeof b.operation_id === "string" && UUID.test(b.operation_id)
+    ? b.operation_id.toLowerCase()
+    : errore(400, "'operation_id' must be a UUID");
+}
+
+/** Il JSON con le chiavi ordinate: la stessa richiesta da' sempre lo stesso testo. */
+function canonica(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonica).join(",")}]`;
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).sort().map((k) => `${JSON.stringify(k)}:${canonica(o[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(v) ?? "null";
+}
+
+/** L'impronta della richiesta (sha256 esadecimale della forma canonica, senza
+ *  l'operation_id): nella ricevuta va solo questa, mai immagini o token. */
+export async function impronta(b: Record<string, unknown>): Promise<string> {
+  const { operation_id: _id, ...resto } = b;
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonica(resto)));
+  return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+/** Un tentativo preso in carico, da chiudere con chiudiOperazione o fallisciOperazione. */
+export type Operazione = { id: string; tentativo: number };
+
+/** Prende in carico l'operazione (ai_operation_begin, credito compreso).
+ *  Ritorna il tentativo da fare, il risultato gia' salvato ({ risultato }) o la
+ *  risposta da dare: 429 crediti finiti, 410 scaduta, 422 stesso ID per un'altra
+ *  richiesta, 409 un altro tentativo ancora in corso dopo l'attesa, 500. */
+export async function iniziaOperazione(db: Db, userId: string, id: string, tipo: TipoOperazione,
+  hash: string): Promise<Operazione | { risultato: unknown } | Response> {
+  const fine = Date.now() + attesaOperazione.totaleMs;
+  for (;;) {
+    const { data, error } = await db.rpc("ai_operation_begin", {
+      p_user_id: userId, p_operation_id: id, p_kind: tipo, p_request_hash: hash,
+      p_now: new Date().toISOString(), p_lease_seconds: LEASE_SECONDI,
+    });
+    if (error) {
+      console.error("[ai] ai_operation_begin RPC error:", error.message, error.code);
+      return errore(500, "Usage check failed");
+    }
+    switch (data?.state) {
+      case "started":
+        return { id, tentativo: data.attempt };
+      case "done":
+        return { risultato: data.result };
+      case "no_credit":
+        return errore(429, "AI usage limit reached");
+      case "expired":
+        return errore(410, "Operation expired");
+      case "conflict":
+        return errore(422, "Operation id reused for another request");
+      case "busy":
+        if (Date.now() >= fine) return errore(409, "Operation in progress");
+        await attesa(attesaOperazione.passoMs);
+        continue;
+      default:
+        console.error("[ai] ai_operation_begin: stato sconosciuto", JSON.stringify(data));
+        return errore(500, "Usage check failed");
+    }
+  }
+}
+
+/** Chiude il tentativo con il risultato, che resta per i nuovi tentativi. Un
+ *  errore qui non toglie la risposta all'utente: si scrive solo nel log. */
+export async function chiudiOperazione(db: Db, userId: string, op: Operazione, risultato: unknown): Promise<void> {
+  const { data, error } = await db.rpc("ai_operation_finish", {
+    p_user_id: userId, p_operation_id: op.id, p_attempt: op.tentativo,
+    p_result: risultato, p_now: new Date().toISOString(),
+  });
+  if (error) console.error("[ai] ai_operation_finish RPC error:", error.message);
+  else if (!data) console.warn("[ai] ai_operation_finish: tentativo superato", op.id, op.tentativo);
+}
+
+/** Chiude il tentativo con un errore: il credito torna, una volta sola. */
+export async function fallisciOperazione(db: Db, userId: string, op: Operazione): Promise<void> {
+  const { error } = await db.rpc("ai_operation_fail", {
+    p_user_id: userId, p_operation_id: op.id, p_attempt: op.tentativo, p_now: new Date().toISOString(),
+  });
+  if (error) console.error("[ai] COUNTER_ROLLBACK_FAILED:", error.message);
+}
+
 const attesa = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** Con una chiave commerciale Open-Meteo risponde dagli host "customer-". */

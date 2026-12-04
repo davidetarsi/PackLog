@@ -88,7 +88,9 @@ export function createClient() {
       state().calls.push(`rpc:${name}:${JSON.stringify(args)}`);
       const s = state() as any;
       const results = s.rpcResults ?? {};
-      const result = results[name] ?? { data: null, error: null };
+      // Un risultato puo' essere una funzione degli argomenti (una ricevuta finta).
+      const entry = results[name] ?? { data: null, error: null };
+      const result = typeof entry === "function" ? entry(args) : entry;
       if (name === "consume_ai_credit" && !result.error && result.data) {
         s.creditsConsumed = (s.creditsConsumed ?? 0) + 1;
       }
