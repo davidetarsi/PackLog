@@ -21,6 +21,7 @@ import 'package:pack_log/features/trips/providers/trip_provider.dart';
 import 'package:pack_log/features/trips/repositories/trip_repository.dart';
 import 'package:pack_log/features/trips/services/ai_suitcase_adoption.dart';
 
+import '../../../helpers/attendi.dart';
 import '../../../helpers/mock_suitcase_edits.dart';
 import '../../../helpers/test_database_setup.dart';
 
@@ -1719,14 +1720,16 @@ void main() {
     late ProviderContainer c;
     late ProviderContainer Function(SuitcaseEditsDao) build;
 
-    /// La coda si scrive in background: si aspetta che compaia.
+    /// La coda si scrive in background: si aspetta che compaia. Una scrittura
+    /// che deve esserci arriva entro un giro del ciclo di eventi; dove si
+    /// verifica che NON ci sia, si lasciano passare cento giri
+    /// (`pumpEventQueue`) invece di un'attesa a orologio.
     Future<List<SuitcaseEdit>> pendingSoon() async {
-      for (var i = 0; i < 50; i++) {
-        final p = await db.suitcaseEditsDao.pending();
-        if (p.isNotEmpty) return p;
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-      return const [];
+      await attendiFinche(
+        () async => (await db.suitcaseEditsDao.pending()).isNotEmpty,
+        limite: const Duration(milliseconds: 500),
+      );
+      return db.suitcaseEditsDao.pending();
     }
 
     AiPackingResult result() => AiPackingResult(
@@ -1859,7 +1862,7 @@ void main() {
 
       await c.read(tripNotifierProvider.notifier).updateTrip(after);
 
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue(times: 100);
       expect(await db.suitcaseEditsDao.pending(), isEmpty);
     });
 
@@ -1908,7 +1911,7 @@ void main() {
         ),
       }, all: true);
 
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await pumpEventQueue(times: 100);
       expect(await db.suitcaseEditsDao.pending(), isEmpty);
     });
 
@@ -1924,7 +1927,7 @@ void main() {
         throwsException,
       );
 
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue(times: 100);
       expect(await db.suitcaseEditsDao.pending(), isEmpty);
     });
 
@@ -1936,7 +1939,7 @@ void main() {
 
       await c.read(tripNotifierProvider.notifier).updateTrip(after);
 
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue(times: 100);
       expect(await db.suitcaseEditsDao.pending(), isEmpty);
     });
 
@@ -1959,10 +1962,10 @@ void main() {
 
       await c.read(tripNotifierProvider.notifier).updateTrip(after);
 
-      for (var i = 0; i < 50; i++) {
-        if ((await db.suitcaseEditsDao.pending()).length >= 2) break;
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
+      await attendiFinche(
+        () async => (await db.suitcaseEditsDao.pending()).length >= 2,
+        limite: const Duration(milliseconds: 500),
+      );
       final pending = await db.suitcaseEditsDao.pending();
       final byAction = {for (final e in pending) e.action.dbValue: e};
       expect(pending, hasLength(2));
@@ -1986,7 +1989,7 @@ void main() {
 
       await c.read(tripNotifierProvider.notifier).updateTrip(after);
 
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue(times: 100);
       expect(await db.suitcaseEditsDao.pending(), isEmpty);
     });
 
@@ -2056,7 +2059,7 @@ void main() {
       when(() => mockRepository.updateTrip(any())).thenAnswer((_) async {});
 
       await c.read(tripNotifierProvider.notifier).updateTrip(after);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue(times: 100);
 
       verify(() => dao.enqueue(any())).called(1);
       expect(c.read(tripNotifierProvider).hasError, isFalse);
