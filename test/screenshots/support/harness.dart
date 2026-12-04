@@ -419,11 +419,13 @@ class ScreenshotApp {
   /// Niente `pumpAndSettle`: skeleton shimmer e spinner animano all'infinito
   /// e lo farebbero andare in timeout. Il DB (sqlite in memoria) e il
   /// caricamento delle traduzioni hanno bisogno di I/O vero: diamo loro un
-  /// giro di `runAsync` a ogni passo.
+  /// giro di `runAsync` a ogni passo. Basta un millisecondo: un fotogramma
+  /// a riposo costa meno di mezzo millisecondo, e con 5 ms l'attesa vera era
+  /// un quarto del tempo di ogni scenario.
   Future<void> settle({int frames = 12}) async {
     for (var i = 0; i < frames; i++) {
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        () => Future<void>.delayed(const Duration(milliseconds: 1)),
       );
       await tester.pump(const Duration(milliseconds: 100));
     }
