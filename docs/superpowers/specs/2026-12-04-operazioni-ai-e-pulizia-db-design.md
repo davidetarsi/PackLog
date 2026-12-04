@@ -70,28 +70,29 @@ RLS è attiva e non c'è nessuna policy: la tabella la toccano solo le funzioni.
 **Edge Functions.**
 - Con `operation_id` nel corpo si passa da `begin`. Le risposte:
   - `done` → 200 con il risultato salvato;
-  - `busy` → si riprova `begin` ogni 2 secondi fino a 60, poi 409 "Operation in progress";
-  - `conflict` → 409;
+  - `busy` → si riprova `begin` ogni 2 secondi fino a 60 per la valigia e 25 per la foto, sotto i timeout dell'app (90 e 60 secondi), poi 409 "Operation in progress";
+  - `conflict` → 422: un 409 farebbe riprovare l'app con lo stesso ID all'infinito;
   - `expired` → 410;
   - `no_credit` → 429.
-- Il lease dura 180 secondi, più del tempo massimo di una Edge Function.
+- Il lease dura 420 secondi, più dei 400 secondi massimi di una Edge Function sui piani a pagamento.
+- `ai_operation_finish` si riprova fino a tre volte: una ricevuta rimasta in corso verrebbe rimborsata dalla manutenzione, e il risultato sarebbe gratis.
 - Senza ID tutto resta come oggi: le app vecchie continuano a funzionare.
 - In `pack-trip` anche la lettura dei profili Jev passa dentro la parte protetta: se fallisce, il credito torna. Oggi non torna, e il test di Codex che lo documenta è rosso.
 
 **Messaggi nell'app.**
 - 409 di attesa: è come la rete, "riprova", senza Sentry.
-- 410: al prossimo *Riprova* l'ID è nuovo.
+- 410 e 422 con lo stesso ID usato per un'altra richiesta: al prossimo *Riprova* l'ID è nuovo, nella valigia e nello scan.
 
 ## Pulizia del database (migrazione separata)
 
 Ho letto le migrazioni del repo, non il database vero: prima di applicarla va fatto il confronto con le tabelle di DEV e PROD.
 
 1. **Colonne morte**, che nessuna funzione e nessuna app, compresa la 1.3.1 sul Play, legge o scrive:
-   - `users.gpt_usage_count` e `gpt_usage_cap`, con `increment_gpt_usage` e `decrement_gpt_usage`;
+   - `increment_gpt_usage` e `decrement_gpt_usage`. Le colonne `users.gpt_usage_count` e `gpt_usage_cap` **restano**: le app 1.1.x le leggono nel profilo (lo ha trovato la revisione). Si tolgono quando su Play non resta nessuna installazione 1.1.x;
    - `trips.primary_vibe`, `extra_events`, `avg_temperature` e `weather_tags`;
    - `sync_status` su `houses`, `spaces`, `luggages`, `items`, `trips`, `kits` e `kit_items`. Sul server vale sempre `synced`.
 2. **Geocoding.** `users.geocode_usage_count`, `geocode_window_started_at` e `increment_geocode_count` lasciano il posto a `increment_usage(…, 'geocode', …)`. Restano gli stessi 200 al giorno.
-3. **`promo_redemptions` sparisce dentro `ai_credit_grants`.** "Un codice per account" diventa un indice unico parziale `(user_id) WHERE reason = 'promo'`. Cambiano `get_ai_usage` e `redeem_promo_code`, mentre le risposte all'app restano le stesse.
+3. **`promo_redemptions` sparisce dentro `ai_credit_grants`.** "Un codice per account" diventa un indice unico parziale `(user_id) WHERE reason = 'promo'`. Cambiano `get_ai_usage` e `redeem_promo_code`, mentre le risposte all'app restano le stesse, compreso il limite di 10 tentativi al giorno (`too_many_attempts`). Se un utente ha due regali promo, la migrazione si ferma con un messaggio chiaro.
 
 Restano come sono, con il loro motivo:
 - `item_jev_profiles` la scrive solo il server: dentro `items`, la sync la sovrascriverebbe;
@@ -104,7 +105,11 @@ Più avanti: la meta del viaggio è salvata sia nelle colonne `location_*` sia n
 
 1. Migrazione `operazioni_ai` su DEV, poi deploy di `pack-trip` e `item-metadata` su DEV, prova, poi PROD.
 2. Build dell'app con gli ID, dopo il punto 1. L'app funziona anche col server vecchio, che ignora il campo.
-3. Pulizia: **prima** il deploy di `geocode-proxy`, **poi** la migrazione `pulizia_schema`, prima su DEV e poi su PROD. Prima va fatto il confronto con le tabelle vere.
+3. Pulizia: **prima** il deploy di `geocode-proxy`, **poi** la migrazione `pulizia_schema`, prima su DEV e poi su PROD. Prima va fatto il confronto con le tabelle vere, con due controlli in più che non devono restituire righe:
+   ```sql
+   select user_id, count(*) from public.ai_credit_grants where reason = 'promo' group by user_id having count(*) > 1;
+   select id, user_id from public.ai_credit_grants where reason = 'promo' and code is null;
+   ```
 
 ## Prove
 
@@ -124,8 +129,17 @@ Più avanti: la meta del viaggio è salvata sia nelle colonne `location_*` sia n
 
 ## Scelte mie (da rivedere)
 
-- Lease di 180 secondi e attesa massima di 60 nella funzione.
+- Lease di 420 secondi; attesa massima di 60 secondi per la valigia e di 25 per la foto.
 - Manutenzione ogni 15 minuti; rimborso delle operazioni orfane dopo 10 minuti dalla fine del lease.
 - `item-metadata` dal nome resta fuori: non consuma crediti, ha solo il tetto giornaliero.
 - Nessun salvataggio dell'ID sul telefono.
 - Tre PR: backend operazioni, pulizia del database, app.
+
+## Revisione finale (4 dicembre)
+
+È stata fatta da un revisore indipendente. Ha trovato:
+- **un problema critico**: la pulizia perdeva il limite ai tentativi dei codici promo. È rimesso, con un test;
+- **due problemi importanti**: le colonne `gpt_usage_*` lette dalle app 1.1.x (restano) e i doppi regali promo (la migrazione si ferma con un messaggio chiaro, più le due query qui sopra);
+- **alcuni punti minori**: lease, attese, `finish` riprovato, 422 per lo stesso ID usato per un'altra richiesta, più test.
+
+Tutti corretti, ciascuno con un test. Resta un limite noto: le prove SQL girano solo dove c'è un Postgres, quindi non in CI.
