@@ -138,6 +138,59 @@ void main() {
       ]);
     });
 
+    test("operation_id va nel corpo, il resto resta com'è", () async {
+      Map<String, dynamic>? sent;
+      final service = _service(
+        () => MockClient((request) async {
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return _json(200, _okResponse());
+        }),
+      );
+
+      await service.generate(_body, houseId: _houseId, operationId: 'op-1');
+
+      expect(sent!['operation_id'], 'op-1');
+      expect(
+        jsonEncode(Map.of(sent!)..remove('operation_id')),
+        jsonEncode(_body),
+      );
+    });
+
+    test('409: la valigia è ancora in preparazione, come la rete', () async {
+      final service = _service(
+        () => MockClient(
+          (_) async => _json(409, {'error': 'Operation in progress'}),
+        ),
+      );
+
+      await expectLater(
+        service.generate(_body, houseId: _houseId, operationId: 'op-1'),
+        throwsA(
+          isA<PackTripBusyException>().having(
+            (e) => e,
+            'errore di rete',
+            isA<PackTripNetworkException>(),
+          ),
+        ),
+      );
+    });
+
+    for (final (status, errore) in [
+      (410, 'Operation expired'),
+      (422, 'Operation id reused for another request'),
+    ]) {
+      test('$status "$errore": PackTripStaleOperationException', () async {
+        final service = _service(
+          () => MockClient((_) async => _json(status, {'error': errore})),
+        );
+
+        await expectLater(
+          service.generate(_body, houseId: _houseId, operationId: 'op-1'),
+          throwsA(isA<PackTripStaleOperationException>()),
+        );
+      });
+    }
+
     test('429: PackTripCreditsException', () async {
       final service = _service(
         () => MockClient(
