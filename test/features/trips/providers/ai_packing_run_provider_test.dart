@@ -188,8 +188,9 @@ void main() {
   AiPackingRun run() => container.read(aiPackingRunProvider.notifier);
   AiPackingRunState state() => container.read(aiPackingRunProvider);
 
-  Future<void> settle() =>
-      Future<void>.delayed(const Duration(milliseconds: 20));
+  /// Il lavoro è fatto di future senza timer: cinquanta giri del ciclo di
+  /// eventi lo portano a fondo, senza aspettare l'orologio.
+  Future<void> settle() => pumpEventQueue(times: 50);
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
