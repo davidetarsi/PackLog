@@ -12,6 +12,12 @@ Aggiornato: 2 dicembre 2026. Si aggiorna a ogni lavoro chiuso.
 - `feat/valigia-personalizza` (87064a4c): rinomina (con ritorno se la valigia non si salva) e "Scegli dal tuo armadio" con Annulla (il generico esce dalla casa a fine avviso).
 - Nessuna migrazione né deploy. Revisione finale fatta, importanti e minori corretti (3 dic). Da decidere (Davide): "Togli dalla valigia" su un generico lo lascia nella casa; scambio con meno copie chiude la voce corta.
 
+**Operation ID AI e pulizia del DB (4 dic, FATTO, PR da aprire, Davide):** disegno `specs/2026-12-04-operazioni-ai-e-pulizia-db-design.md`. Tre rami pushati, revisione finale fatta e corretta:
+- `feat/operazioni-ai` (81f0730e, worktree PackLog-opid): migrazione `20261204090000_operazioni_ai.sql` (ai_operations, begin/finish/fail, manutenzione cron), pack-trip e item-metadata con `operation_id`. Davide: migrazione su DEV, deploy pack-trip e item-metadata su DEV, prova, poi PROD.
+- `feat/pulizia-db` (574b5c81, impilato, worktree PackLog-pulizia): migrazione `20261204100000_pulizia_schema.sql`, geocode-proxy su usage_counters. Davide: confronto con le tabelle vere + due query del disegno, **prima** deploy geocode-proxy, **poi** migrazione.
+- `feat/operazioni-ai-app` (db2b7b2f, da develop, worktree PackLog-opid-app): ID nella valigia e nello scan; compatibile col server di oggi.
+- Prove SQL su Postgres locale in `/srv/claude/workspaces/.strumenti/pg` (memoria `operation-id-ai.md`). Cancellazione dell'account: dopo, protocollo a parte (Davide, 3 dic).
+
 **Stati espliciti (3 dic, PR da aprire, Davide):** quattro rami verso develop, aggiornati con develop e verdi: `refactor/scan-stati` (36ad2b11), `refactor/kit-stati` (8d3d4e9c, kit + luoghi), `refactor/rapid-fire-attesa-stati` (9c67ee42), `refactor/blocco-consenso-stati` (1541d648, worktree PackLog-blocco-stati). Quinto ramo `refactor/voce-stati` (dd448f26, worktree PackLog-voce-fill): #6 voce da riempire + fix della corsa "Accetta il suggerimento" mentre il Rapid Fire crea l'oggetto (approvato da Davide). Si uniscono tutti fra loro senza conflitti. Prossimo: operation ID lato server, con Davide.
 - Maestro: `.maestro/05_valigia_aggiungi_tutti.yaml` da lanciare sulla build dev.
 
