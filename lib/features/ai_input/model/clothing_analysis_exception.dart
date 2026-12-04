@@ -16,6 +16,13 @@ final class VisionAnalysisException extends ClothingAnalysisException {
   const VisionAnalysisException(super.message);
 }
 
+/// L'operation id della foto non si può più usare (410 scaduto, 422 già usato
+/// per un'altra richiesta): il prossimo tentativo va con un id nuovo. Per chi
+/// la mostra è un errore dell'analisi come gli altri.
+final class AnalysisStaleOperationException extends VisionAnalysisException {
+  const AnalysisStaleOperationException(super.message);
+}
+
 /// Thrown when the request never reaches the proxy: connessione assente,
 /// timeout, DNS, socket chiuso.
 ///
