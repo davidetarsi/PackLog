@@ -83,12 +83,19 @@ export async function restituisciCreditoAi(db: Db, userId: string, consumo: Cons
 /** Il tipo di un'operazione con ricevuta (ai_operations.kind). */
 export type TipoOperazione = "pack_trip" | "item_photo";
 
-/** La presa in carico: piu' del tempo massimo di una Edge Function. */
-const LEASE_SECONDI = 180;
+/** La presa in carico: piu' del tempo massimo di una Edge Function (400 s sui
+ *  piani a pagamento), cosi' un tentativo vivo non viene sostituito. */
+const LEASE_SECONDI = 420;
 
 /** Quanto aspettare un altro tentativo in corso della stessa operazione prima
- *  di rispondere 409 (le prove lo accorciano). */
-export const attesaOperazione = { totaleMs: 60_000, passoMs: 2_000 };
+ *  di rispondere 409: meno del timeout dell'app (90 s la valigia, 60 s la foto
+ *  con l'upload), che altrimenti scade prima. `totaleMs` e `passoMs` li
+ *  cambiano le prove. */
+export const attesaOperazione: {
+  massimaMs: Record<TipoOperazione, number>;
+  totaleMs?: number;
+  passoMs: number;
+} = { massimaMs: { pack_trip: 60_000, item_photo: 25_000 }, passoMs: 2_000 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -127,7 +134,7 @@ export type Operazione = { id: string; tentativo: number };
  *  richiesta, 409 un altro tentativo ancora in corso dopo l'attesa, 500. */
 export async function iniziaOperazione(db: Db, userId: string, id: string, tipo: TipoOperazione,
   hash: string): Promise<Operazione | { risultato: unknown } | Response> {
-  const fine = Date.now() + attesaOperazione.totaleMs;
+  const fine = Date.now() + (attesaOperazione.totaleMs ?? attesaOperazione.massimaMs[tipo]);
   for (;;) {
     const { data, error } = await db.rpc("ai_operation_begin", {
       p_user_id: userId, p_operation_id: id, p_kind: tipo, p_request_hash: hash,
@@ -159,15 +166,24 @@ export async function iniziaOperazione(db: Db, userId: string, id: string, tipo:
   }
 }
 
-/** Chiude il tentativo con il risultato, che resta per i nuovi tentativi. Un
- *  errore qui non toglie la risposta all'utente: si scrive solo nel log. */
+/** Chiude il tentativo con il risultato, che resta per i nuovi tentativi. Su
+ *  un errore riprova (tre volte in tutto): una ricevuta rimasta in corso la
+ *  rimborserebbe la manutenzione, e il risultato sarebbe gratis. Un errore non
+ *  toglie comunque la risposta all'utente: si scrive solo nel log. */
 export async function chiudiOperazione(db: Db, userId: string, op: Operazione, risultato: unknown): Promise<void> {
-  const { data, error } = await db.rpc("ai_operation_finish", {
-    p_user_id: userId, p_operation_id: op.id, p_attempt: op.tentativo,
-    p_result: risultato, p_now: new Date().toISOString(),
-  });
-  if (error) console.error("[ai] ai_operation_finish RPC error:", error.message);
-  else if (!data) console.warn("[ai] ai_operation_finish: tentativo superato", op.id, op.tentativo);
+  for (let n = 1; ; n++) {
+    const { data, error } = await db.rpc("ai_operation_finish", {
+      p_user_id: userId, p_operation_id: op.id, p_attempt: op.tentativo,
+      p_result: risultato, p_now: new Date().toISOString(),
+    });
+    if (!error) {
+      if (!data) console.warn("[ai] ai_operation_finish: tentativo superato", op.id, op.tentativo);
+      return;
+    }
+    console.error(`[ai] ai_operation_finish RPC error (${n}/3):`, error.message);
+    if (n === 3) return;
+    await attesa(attesaOperazione.passoMs);
+  }
 }
 
 /** Chiude il tentativo con un errore: il credito torna, una volta sola. */

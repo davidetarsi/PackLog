@@ -159,7 +159,7 @@ Deno.test("con operation_id: scaduta 410, crediti finiti 429, in corso 409", asy
     const response = await handler(fotoConId({ operation_id: crypto.randomUUID() }));
     assertEquals(response.status, atteso);
   }
-  attesaOperazione.totaleMs = 60_000;
+  attesaOperazione.totaleMs = undefined;
 });
 
 Deno.test("operation_id non valido: 400 prima di qualunque credito", async () => {

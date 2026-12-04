@@ -142,6 +142,50 @@ prova("regalo: il credito torna al regalo da cui è stato preso", async (c) => {
   uguali(await usiDelMese(c, u), 1);
 });
 
+prova("regalo scaduto: non si usa, e un rimborso dopo la scadenza non sbaglia", async (c) => {
+  await c.query("UPDATE public.app_config SET value = '1' WHERE key = 'ai_monthly_cap'");
+  const u = await nuovoUtente(c);
+  const scaduto = await regalo(c, u, piu(T0, -GIORNO));
+  const valido = await regalo(c, u, piu(T0, 2 * 3600));
+  await begin(c, u, nuovoId());
+  const op = nuovoId();
+  await begin(c, u, op);
+  uguali([await usatiDelRegalo(c, scaduto), await usatiDelRegalo(c, valido)], [0, 1]);
+  // Il regalo scade mentre il modello lavora: il credito torna lo stesso.
+  uguali(await fail(c, u, op, 1, piu(T0, 3 * 3600)), true);
+  uguali(await usatiDelRegalo(c, valido), 0);
+});
+
+/** Due begin insieme sulla stessa riga: uno parte, l'altro trova busy. */
+async function dueInsieme(c: Client, u: string, op: string, now: string) {
+  const altro = await client();
+  try {
+    await c.query("BEGIN");
+    const primo = await begin(c, u, op, { now });
+    const secondo = begin(altro, u, op, { now });
+    await new Promise((r) => setTimeout(r, 300));
+    await c.query("COMMIT");
+    return [primo, await secondo];
+  } finally {
+    await altro.end();
+  }
+}
+
+prova("fallita e riprovata due volte insieme: un solo nuovo credito", async (c) => {
+  const u = await nuovoUtente(c), op = nuovoId();
+  await begin(c, u, op);
+  await fail(c, u, op, 1);
+  uguali(await dueInsieme(c, u, op, piu(T0, 30)), [{ state: "started", attempt: 2 }, { state: "busy" }]);
+  uguali(await usiDelMese(c, u), 1);
+});
+
+prova("presa scaduta e ripresa due volte insieme: un solo nuovo tentativo", async (c) => {
+  const u = await nuovoUtente(c), op = nuovoId();
+  await begin(c, u, op);
+  uguali(await dueInsieme(c, u, op, piu(T0, 500)), [{ state: "started", attempt: 2 }, { state: "busy" }]);
+  uguali(await usiDelMese(c, u), 1);
+});
+
 prova("cambio del mese: il rimborso non toglie un uso del mese nuovo", async (c) => {
   const u = await nuovoUtente(c), vecchia = nuovoId();
   await begin(c, u, vecchia);
