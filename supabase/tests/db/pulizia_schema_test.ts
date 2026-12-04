@@ -95,8 +95,9 @@ prova("le colonne che l'app scrive ci sono tutte", async (c) => {
 });
 
 prova("colonne e funzioni morte non ci sono piu'", async (c) => {
+  // gpt_usage_count/cap restano: le app 1.1.x le leggono nel profilo.
   uguali((await colonne(c, "users")).sort(),
-    ["consent_given_at", "consent_policy_version", "created_at", "email", "id"]);
+    ["consent_given_at", "consent_policy_version", "created_at", "email", "gpt_usage_cap", "gpt_usage_count", "id"]);
   const trips = await colonne(c, "trips");
   uguali(["primary_vibe", "extra_events", "avg_temperature", "weather_tags"].filter((x) => trips.includes(x)), []);
   uguali(await valore(c,
@@ -157,4 +158,21 @@ prova("il geocoding conta in usage_counters, 200 al giorno", async (c) => {
   }
   uguali(await valore(c, "SELECT public.increment_usage($1, 'geocode', $2, 200, 1440)", [u, t]), false);
   uguali(await valore(c, "SELECT public.increment_usage($1, 'geocode', $2, 200, 1440)", [u, "2026-12-05T10:00:01Z"]), true);
+});
+
+prova("dopo 10 codici provati in un giorno: too_many_attempts", async (c) => {
+  const u = await nuovoUtente(c);
+  for (let i = 0; i < 10; i++) uguali((await riscatta(c, u, "NONESISTE")).error, "invalid_code");
+  uguali(await riscatta(c, u), { ok: false, error: "too_many_attempts" });
+  uguali((await uso(c, u)).can_redeem_promo, true);
+});
+
+prova("un regalo promo senza codice: il profilo non propone un riscatto impossibile", async (c) => {
+  const u = await nuovoUtente(c);
+  await c.query(
+    "INSERT INTO public.ai_credit_grants (user_id, credits, reason, expires_at) VALUES ($1, 3, 'promo', now() + interval '30 days')",
+    [u],
+  );
+  uguali((await uso(c, u)).can_redeem_promo, false);
+  uguali(await riscatta(c, u), { ok: false, error: "already_redeemed" });
 });

@@ -10,14 +10,14 @@
 -- Nessuna colonna tolta e' nel push dell'app (SyncSerializers, main 1.3.1 e
 -- develop): lo controlla supabase/tests/db/pulizia_schema_test.ts.
 
--- 1. users: il tetto a vita di openai-proxy (dismessa) e il contatore del
---    geocoding, che ora sta in usage_counters come gli altri limiti.
+-- 1. users: le funzioni del tetto a vita di openai-proxy (dismessa) e il
+--    contatore del geocoding, che ora sta in usage_counters come gli altri
+--    limiti. Le colonne gpt_usage_count/cap restano: le app 1.1.x le leggono
+--    nel profilo (select diretta su users) e senza darebbero errore.
 DROP FUNCTION IF EXISTS public.increment_gpt_usage(uuid);
 DROP FUNCTION IF EXISTS public.decrement_gpt_usage(uuid);
 DROP FUNCTION IF EXISTS public.increment_geocode_count(uuid, timestamptz, integer, integer);
 ALTER TABLE public.users
-  DROP COLUMN IF EXISTS gpt_usage_count,
-  DROP COLUMN IF EXISTS gpt_usage_cap,
   DROP COLUMN IF EXISTS geocode_usage_count,
   DROP COLUMN IF EXISTS geocode_window_started_at;
 
@@ -41,7 +41,18 @@ ALTER TABLE public.kit_items DROP COLUMN IF EXISTS sync_status;
 -- 4. Codici promo: la riga del regalo (reason 'promo') e' la prova del
 --    riscatto, un codice per account con l'indice unico parziale.
 --    Un riscatto il cui regalo e' stato tolto a mano torna come regalo gia'
---    usato: resta "gia' riscattato" senza ridare crediti.
+--    usato: resta "gia' riscattato" senza ridare crediti. Due regali promo
+--    dello stesso utente (aggiunti a mano) fermano la migrazione: vanno
+--    sistemati prima, l'indice unico non si potrebbe creare.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.ai_credit_grants WHERE reason = 'promo'
+    GROUP BY user_id HAVING count(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'pulizia_schema: utenti con piu'' di un regalo promo in ai_credit_grants, sistemarli prima';
+  END IF;
+END $$;
 INSERT INTO public.ai_credit_grants (user_id, credits, used, reason, code, granted_at, expires_at)
 SELECT r.user_id, p.credits, p.credits, 'promo', r.code, r.redeemed_at,
        r.redeemed_at + make_interval(days => p.valid_days)
@@ -57,6 +68,8 @@ CREATE INDEX IF NOT EXISTS ai_credit_grants_code_idx
   ON public.ai_credit_grants (code) WHERE code IS NOT NULL;
 
 -- Per il profilo dell'app: stessa risposta di prima, il codice dal regalo.
+-- Un regalo promo c'e' (anche senza codice, se aggiunto a mano): niente
+-- riscatto, come risponderebbe redeem_promo_code.
 CREATE OR REPLACE FUNCTION public.get_ai_usage()
 RETURNS jsonb AS $$
 DECLARE
@@ -68,6 +81,7 @@ DECLARE
   v_bonus   integer;
   v_bonus_exp timestamptz;
   v_code    text;
+  v_promo   boolean;
   v_created timestamptz;
 BEGIN
   IF v_uid IS NULL THEN
@@ -86,7 +100,7 @@ BEGIN
   FROM public.ai_credit_grants
   WHERE user_id = v_uid AND used < credits AND expires_at > v_now;
 
-  SELECT code INTO v_code FROM public.ai_credit_grants
+  SELECT true, code INTO v_promo, v_code FROM public.ai_credit_grants
   WHERE user_id = v_uid AND reason = 'promo';
   SELECT created_at INTO v_created FROM public.users WHERE id = v_uid;
 
@@ -97,7 +111,7 @@ BEGIN
     'bonus_available', v_bonus,
     'bonus_expires_at', v_bonus_exp,
     'promo_code', v_code,
-    'can_redeem_promo', v_code IS NULL AND v_created IS NOT NULL
+    'can_redeem_promo', v_promo IS NULL AND v_created IS NOT NULL
       AND v_created > v_now - make_interval(days => public.app_config_int('promo_redeem_window_days', 7))
   );
 END;
@@ -105,7 +119,8 @@ $$ LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp;
 
 -- Un codice promo: stesse risposte di prima ({"ok": false, "error": ...}:
--- invalid_code, expired, exhausted, already_redeemed, too_late).
+-- invalid_code, expired, exhausted, already_redeemed, too_late,
+-- too_many_attempts) e lo stesso tetto ai tentativi (promo_tentativi).
 CREATE OR REPLACE FUNCTION public.redeem_promo_code(p_code text)
 RETURNS jsonb AS $$
 DECLARE
@@ -127,6 +142,12 @@ BEGIN
   END IF;
   IF EXISTS (SELECT 1 FROM public.ai_credit_grants WHERE user_id = v_uid AND reason = 'promo') THEN
     RETURN jsonb_build_object('ok', false, 'error', 'already_redeemed');
+  END IF;
+  -- Ogni codice provato conta, giusto o sbagliato: senza tetto i codici si
+  -- indovinerebbero per tentativi nei giorni dell'iscrizione.
+  IF NOT public.increment_usage(v_uid, 'promo-attempt', v_now,
+       public.app_config_int('promo_attempts_daily_cap', 10), 60 * 24) THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'too_many_attempts');
   END IF;
 
   SELECT * INTO v_promo FROM public.promo_codes WHERE code = v_code AND active FOR UPDATE;
