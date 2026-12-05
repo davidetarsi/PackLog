@@ -4,8 +4,9 @@ import 'trip_model.dart';
 /// "Portalo comunque" su una riga di "Ce l'hai già a [casa]": la riga esce da
 /// [AiPackingResult.alreadyThere] e torna in valigia. Con [item] (l'oggetto
 /// della casa di partenza) le copie si aggiungono alla sua riga, o entra con
-/// le sue, senza superare [maxCopies] (i pezzi che l'utente ne ha); con la
-/// voce di "Cosa manca" ([AiAlreadyThere.slot]) la voce torna aperta.
+/// le sue, senza superare [maxCopies] (i pezzi che l'utente ne ha), e una riga
+/// già spuntata che riceve copie in più torna da spuntare; con la voce di
+/// "Cosa manca" ([AiAlreadyThere.slot]) la voce torna aperta.
 TripModel withBroughtAnyway(
   TripModel trip,
   AiAlreadyThere entry, {
@@ -27,8 +28,12 @@ TripModel withBroughtAnyway(
         item.copyWith(quantity: capped(entry.copies), isChecked: false),
       );
     } else {
-      items[index] = items[index].copyWith(
-        quantity: capped(items[index].quantity + entry.copies),
+      final row = items[index];
+      final quantity = capped(row.quantity + entry.copies);
+      // Le copie in più non sono ancora in valigia: la riga torna da spuntare.
+      items[index] = row.copyWith(
+        quantity: quantity,
+        isChecked: quantity > row.quantity ? false : row.isChecked,
       );
     }
   }

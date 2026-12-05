@@ -1672,6 +1672,31 @@ void main() {
       },
     );
 
+    test("riga gia' spuntata: con le copie in piu' non lo e' piu'", () async {
+      // Le due copie nuove non sono ancora in valigia: spuntata resterebbe
+      // un "ho messo tutto" falso.
+      await load(items: [tShirt(2).copyWith(isChecked: true)]);
+
+      await container
+          .read(tripNotifierProvider.notifier)
+          .bringAnyway('t1', capo);
+
+      expect(current().items.single.quantity, 4);
+      expect(current().items.single.isChecked, isFalse);
+    });
+
+    test("riga spuntata gia' ai pezzi che hai: nessuna copia in piu', resta "
+        'spuntata', () async {
+      await load(items: [tShirt(1).copyWith(isChecked: true)], owned: null);
+
+      await container
+          .read(tripNotifierProvider.notifier)
+          .bringAnyway('t1', capo);
+
+      expect(current().items.single.quantity, 1);
+      expect(current().items.single.isChecked, isTrue);
+    });
+
     test(
       'oggetto non in valigia: entra con le copie, dalla casa di partenza',
       () async {
