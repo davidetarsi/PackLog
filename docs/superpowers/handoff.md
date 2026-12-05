@@ -23,6 +23,13 @@ In una sessione nuova: "leggi `/srv/claude/workspaces/PackLog-proposte/docs/supe
 - Controllare su Play quante installazioni 1.1.x restano: finché ci sono, le colonne `users.gpt_usage_*` non si possono togliere, perché quelle app le leggono (la migrazione le lascia).
 - Link di confronto: https://github.com/davidetarsi/PackLog/compare/develop...feat/operazioni-ai, https://github.com/davidetarsi/PackLog/compare/feat/operazioni-ai...feat/pulizia-db, https://github.com/davidetarsi/PackLog/compare/develop...feat/operazioni-ai-app (da mandare con titolo e testo precompilati, vedi Riferimenti; quelli già pronti sono in scratchpad `pr/links-opid.txt`, temporaneo).
 
+**a1-bis. Casa di arrivo (5 dic, FATTO, PR da aprire).** Disegno `specs/2026-12-04-casa-di-arrivo-design.md`, piano `plans/2026-12-04-casa-di-arrivo.md`, registro con i Ruling in `PackLog-arrivo/.superpowers/sdd/2026-12-04-casa-di-arrivo/progress.md`. Revisione finale fatta e corretta (critico: "Cosa manca" richiedeva le cose rimaste a casa).
+- `feat/casa-di-arrivo-server` → develop (201dcb17, worktree PackLog-arrivo): `case_lungo` in pack-trip, `_shared/valigia/casa_lungo.ts`, `gia_la`. Davide: deploy di `pack-trip` (DEV, prova, PROD), nessuna migrazione. Con `feat/operazioni-ai` c'è un conflitto in `pack_trip_test.ts`.
+- `feat/casa-di-arrivo-app` → develop (92b32120, worktree PackLog-arrivo-app): "Ce l'hai già a [casa]" con "Portalo comunque"; compatibile col server di oggi.
+- Banco `feat/casa-di-arrivo` → `feat/allinea-app-dicembre` (b5d742f, bench-dicembre): `casa_lungo.py`, stessi 10 casi.
+- Minori rimandati (nel registro): oggetto contato sia come capo sia come essenziale, query degli oggetti delle case senza limite, spunta non azzerata aggiungendo copie, etichetta grezza senza nome, suggerimenti dei kit sui capi ridotti.
+- Link precompilati in scratchpad `pr/links-arrivo.txt` (temporaneo).
+
 **a2. Altre PR da aprire verso develop.**
 - `refactor/voce-stati` (dd448f26, worktree PackLog-voce-fill): voce da riempire con una fase sola, più la correzione della corsa "Accetta il suggerimento" mentre il Rapid Fire crea l'oggetto (approvata da Davide). https://github.com/davidetarsi/PackLog/compare/develop...refactor/voce-stati
 - `feat/valigia-personalizza` (87064a4c, worktree PackLog-aggiungi): rinomina della valigia e "Scegli dal tuo armadio" con Annulla. La #142 è finita per errore dentro `feat/valigia-foglio-voce`, quindi il codice non è in develop: serve questa PR verso develop, che si unisce pulita. Nessuna migrazione né deploy. https://github.com/davidetarsi/PackLog/compare/develop...feat/valigia-personalizza
