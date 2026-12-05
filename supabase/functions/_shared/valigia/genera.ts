@@ -10,6 +10,7 @@ import { attivitaScenario, promptValigia } from "./prompt.ts";
 import { parseJsonBlock, strategySlots } from "./slots.ts";
 import { strategySlotsMultitappa } from "./tappe.ts";
 import { analizzaFabbisogni, type AnalisiFabbisogni } from "./fabbisogni.ts";
+import { type CasaLungo, type Prudenza, riduciConCase, type RigaGiaLa, scenarioFino } from "./casa_lungo.ts";
 
 type Record_ = Record<string, any>;
 
@@ -27,6 +28,8 @@ export interface Servizi {
   profiliNoti?: Record<string, ProfiloNoto>;
   /** La lingua dei motivi e della scheda "perche'"; predefinita l'italiano del bench. */
   lingua?: Lingua;
+  /** Le case dell'utente lungo il viaggio (casa_lungo.ts): i loro oggetti non partono. */
+  case?: CasaLungo[];
 }
 
 export interface Risultato {
@@ -41,6 +44,11 @@ export interface Risultato {
   uso?: Uso;
   /** Per verifiche e log, non per il client: prompt, risposta grezza e dati di Jev. */
   diagnostica: { prompt: string; testo: string; jev: Partial<DatiJev> };
+  /** Solo con Servizi.case: cio' che resta nelle case, i capi tenuti per prudenza
+   *  e le copie delle case gia' usate (per i posti). */
+  giaLa?: RigaGiaLa[];
+  prudenza?: Prudenza[];
+  usate?: Record<string, number>;
 }
 
 /** Il cuore: dato il testo del modello e i dati di Jev, la valigia (come riesegui_cella). */
@@ -72,7 +80,15 @@ export async function generaValigia(sc: Record_, righe: RigaArmadio[], s: Serviz
     s.modello(prompt),
     s.jev ? datiJev(sc, geo, meteo, caricaArmadio(righe), s.jev, s.profiliNoti ?? {}) : nessunJev,
   ]);
-  const valigia = valigiaDa(risposta.testo, sc, geo, meteo, righe, jev);
+  const intera = valigiaDa(risposta.testo, sc, geo, meteo, righe, jev);
+  // Con le case lungo il viaggio: la valigia di ogni tratto prima di una casa,
+  // sullo stesso testo del modello, e la valigia ridotta. Motivi e fabbisogni
+  // si calcolano sulla valigia che parte davvero.
+  const conCase = s.case?.length ? riduciConCase(intera, s.case.map((casa) => {
+    const tratto = scenarioFino(sc, geo, meteo, casa.dalla_tappa);
+    return tratto ? valigiaDa(risposta.testo, tratto[0], tratto[1], tratto[2], righe, jev) : null;
+  }), s.case, caricaArmadio(righe)) : null;
+  const valigia = conCase?.valigia ?? intera;
   const v = { scenario: sc, meteo, slots: valigia };
   const tag = tagArmadio(righe);
   const motivi = motiviValigia(v, tag, s.lingua);
@@ -87,6 +103,7 @@ export async function generaValigia(sc: Record_, righe: RigaArmadio[], s: Serviz
     valigia, fabbisogni, motivi, perche: percheValigia(v, tag, motivi, s.lingua), geo, meteo,
     jev: { profili_nuovi: jev.profili_nuovi, errori: jev.errori }, uso: risposta.uso,
     diagnostica: { prompt, testo: risposta.testo, jev },
+    ...(conCase ? { giaLa: conCase.giaLa, prudenza: conCase.prudenza, usate: conCase.usate } : {}),
   };
 }
 

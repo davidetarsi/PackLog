@@ -11,6 +11,7 @@
 // stessi casi (test/oracolo_casa_lungo.json).
 import { type Capo, radiceSempre } from "./capo.ts";
 import { RADICE_DA_SOTTOCAT, RADICI_MUTANDE, RADICI_NOTTE } from "./quantita.ts";
+import { type TappaRisolta, unisciTappe } from "../clima/meteo.ts";
 
 type Record_ = Record<string, any>;
 
@@ -20,7 +21,7 @@ export interface CasaLungo {
   nome: string;
   /** Indice della prima tappa in quella casa (0 = dall'inizio del viaggio). */
   dalla_tappa: number;
-  /** caricaArmadio(righe della casa, { dallaQuantita: true }). */
+  /** caricaArmadio(righe della casa): le copie dalla quantita' (opzioniCopie). */
   capi: Capo[];
 }
 
@@ -189,4 +190,30 @@ export function riduciConCase(intera: Record_, tratti: (Record_ | null)[], case_
     }
   }
   return { valigia, giaLa, prudenza, usate };
+}
+
+/**
+ * Il tratto del viaggio prima della tappa [tappa]: scenario, geo e meteo delle
+ * tappe 0..tappa-1, per valigiaDa. null se [tappa] <= 0 (la casa e' la prima
+ * tappa: prima non serve niente). Con una tappa sola il viaggio torna nella
+ * forma a destinazione unica che valigiaDa gia' conosce.
+ */
+export function scenarioFino(sc: Record_, geo: Record_, meteo: Record_, tappa: number):
+  [Record_, Record_, Record_] | null {
+  if (tappa <= 0) return null;
+  const perTappa: TappaRisolta[] = (geo.per_tappa ?? []).slice(0, tappa);
+  const legs: Record_[] = (sc.legs ?? []).slice(0, tappa);
+  if (!legs.length || !perTappa.length) return null;
+  const giorni = legs.reduce((n, l) => n + (l.giorni ?? 0), 0);
+  if (legs.length === 1) {
+    const { legs: _l, ...resto } = sc;
+    const t = perTappa[0];
+    return [
+      { ...resto, giorni, destinazione: legs[0].destinazione, attivita: [...(legs[0].attivita ?? [])] },
+      { ...t.geo, nome: t.destinazione },
+      { ...t.meteo, giorni },
+    ];
+  }
+  const [g, m] = unisciTappe(perTappa);
+  return [{ ...sc, legs, giorni }, g, m];
 }
