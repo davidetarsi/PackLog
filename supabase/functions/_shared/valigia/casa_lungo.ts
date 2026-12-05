@@ -12,6 +12,7 @@
 import { type Capo, radiceSempre } from "./capo.ts";
 import { RADICE_DA_SOTTOCAT, RADICI_MUTANDE, RADICI_NOTTE } from "./quantita.ts";
 import { type TappaRisolta, unisciTappe } from "../clima/meteo.ts";
+import type { PostoApp } from "./posti.ts";
 
 type Record_ = Record<string, any>;
 
@@ -216,4 +217,58 @@ export function scenarioFino(sc: Record_, geo: Record_, meteo: Record_, tappa: n
   }
   const [g, m] = unisciTappe(perTappa);
   return [{ ...sc, legs, giorni }, g, m];
+}
+
+/** Le radici dell'igiene: una voce "igiene" di Cosa manca si chiude con uno qualunque. */
+const RADICI_IGIENE = new Set(["beauty", "trousse", "necessaire", "nécessaire", "washbag", "toilette",
+  "spazzolin", "dentifric", "shampoo", "deodorant"]);
+const FAMIGLIE_ESSENZIALI = new Set(["intimo", "calzini", "notte"]);
+
+/** La chiave di una voce di Cosa manca: famiglia o sottocategoria (null = generica). */
+function chiaveDelPosto(p: PostoApp): string | null {
+  if (p.tipo === "igiene") return "ess:igiene";
+  if (FAMIGLIE_ESSENZIALI.has(p.tipo)) return `ess:${p.tipo}`;
+  return chiaveCapo(p.tipo);
+}
+
+/**
+ * Le voci di Cosa manca che una casa copre escono dai posti ed entrano in
+ * giaLa, intere (l'app le rimette con "Portalo comunque"). Prudenza: le voci
+ * non dicono per quali tappe servono, quindi le chiude solo una casa raggiunta
+ * alla prima tappa. [usate] sono le copie gia' tolte dalla valigia
+ * (riduciConCase): non contano due volte, e si aggiornano.
+ */
+export function chiudiPostiConCase(posti: PostoApp[], case_: CasaLungo[], usate: Record<string, number>):
+  { posti: PostoApp[]; giaLa: RigaGiaLa[] } {
+  const subito = case_.filter((c) => c.dalla_tappa === 0).map((casa) => ({ casa, oggetti: oggettiPerTipo(casa) }));
+  const restano: PostoApp[] = [];
+  const giaLa: RigaGiaLa[] = [];
+  for (const p of posti) {
+    const chiave = chiaveDelPosto(p);
+    let chiusa = false;
+    for (const { casa, oggetti } of chiave ? subito : []) {
+      const chiavi = chiave === "ess:igiene"
+        ? [...oggetti.keys()].filter((t) => RADICI_IGIENE.has(t.slice(4)))
+        : [chiave!].filter((t) => oggetti.has(t));
+      const libere = chiavi.reduce((n, t) => n + oggetti.get(t)!.copie - (usate[`${casa.house_id}|${t}`] ?? 0), 0);
+      if (libere < p.copie) continue;
+      // Le copie usate si scalano dalle chiavi nell'ordine, fino a quelle della voce.
+      let daUsare = p.copie;
+      for (const t of chiavi) {
+        const k = `${casa.house_id}|${t}`;
+        const qui = Math.min(oggetti.get(t)!.copie - (usate[k] ?? 0), daUsare);
+        if (qui <= 0) continue;
+        usate[k] = (usate[k] ?? 0) + qui;
+        daUsare -= qui;
+      }
+      giaLa.push({
+        house_id: casa.house_id, nome: casa.nome, tipo: chiave!, copie: p.copie,
+        item_ids_casa: chiavi.flatMap((t) => oggetti.get(t)!.ids), posto: p,
+      });
+      chiusa = true;
+      break;
+    }
+    if (!chiusa) restano.push(p);
+  }
+  return { posti: restano, giaLa };
 }
