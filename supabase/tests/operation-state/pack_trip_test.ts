@@ -149,6 +149,55 @@ Deno.test("senza case_lungo nessuna casa letta", async () => {
   state.failAt = undefined;
 });
 
+// Gli oggetti di una casa, con la casa scritta nella riga: il fake filtra su house_id.
+const oggettiDiCasa = (houseId: string, n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `${houseId}-${i}`, name: `capo ${i}`, category: "vestiti", house_id: houseId, quantity: 1,
+  }));
+const CASA_PARTENZA = "00000000-0000-0000-0000-000000000001";
+const CASA_A = "6a1f6f3e-1d2b-4c3a-9e8f-0a1b2c3d4e5f";
+const CASA_B = "7b2a7a4f-2e3c-4d4b-8f9a-1b2c3d4e5f60";
+const CASA_C = "8c3b8b5a-3f4d-4e5c-9a0b-2c3d4e5f6071";
+
+// Si ferma dopo il credito, come le altre prove: basta contare le righe che le letture hanno ricevuto.
+async function leggiCase(case_lungo: string[], oggetti: Record<string, unknown>[]) {
+  const prima = state.queryResults.items;
+  state.calls = [];
+  state.rowsRead = [];
+  state.queryResults.houses = { data: case_lungo.map((id) => ({ id })), error: null };
+  state.queryResults.items = { data: oggetti, error: null };
+  state.failAt = "select:item_jev_profiles";
+  try {
+    await handler(conCase({ case_lungo: case_lungo.map((house_id) => ({ house_id, nome: "Casa", dalla_tappa: 0 })) }));
+  } catch {
+    // su develop la lettura dei profili fuori dal try fa rigettare l'handler
+  } finally {
+    state.failAt = undefined;
+    state.queryResults.items = prima;
+    delete state.queryResults.houses;
+  }
+  return state.rowsRead.filter((r: { table: string }) => r.table === "items").map((r: { n: number }) => r.n);
+}
+
+Deno.test("case_lungo: gli oggetti di piu' case oltre le 1000 righe arrivano tutti, senza tagli in silenzio", async () => {
+  // Tre case da 400 capi (il massimo): 1200 righe, piu' di quante PostgREST ne rende in una lettura.
+  const lette = await leggiCase([CASA_A, CASA_B, CASA_C], [
+    ...oggettiDiCasa(CASA_PARTENZA, 1),
+    ...oggettiDiCasa(CASA_A, 400), ...oggettiDiCasa(CASA_B, 400), ...oggettiDiCasa(CASA_C, 400),
+  ]);
+  // L'armadio di partenza e poi le tre case, comunque siano lette: nessuna riga persa.
+  assertEquals(lette.reduce((somma: number, n: number) => somma + n, 0), 1 + 1200);
+});
+
+Deno.test("case_lungo: una casa enorme si legge fino a MAX_CAPI + 1 righe, poi e' ignorata", async () => {
+  const lette = await leggiCase([CASA_A, CASA_B], [
+    ...oggettiDiCasa(CASA_PARTENZA, 1),
+    ...oggettiDiCasa(CASA_A, 1500), ...oggettiDiCasa(CASA_B, 3),
+  ]);
+  // Come l'armadio di partenza: 401 righe bastano per dire "troppo grande", il resto non si legge.
+  assertEquals(lette.reduce((somma: number, n: number) => somma + n, 0), 1 + 401 + 3);
+});
+
 // ── Con operation_id (app nuove) ────────────────────────────────────────────
 
 Deno.test("con operation_id: un errore dopo la presa in carico chiude con il rimborso", async () => {

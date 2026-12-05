@@ -138,18 +138,22 @@ Deno.serve(async (req) => {
       const note = new Set((mie ?? []).map((h: Record<string, any>) => String(h.id).toLowerCase()));
       const sconosciute = ids.filter((id) => !note.has(id));
       if (sconosciute.length) console.warn("[pack-trip] case_lungo sconosciute, ignorate:", sconosciute.join(","));
-      const conosciute = ids.filter((id) => note.has(id));
-      const { data: oggetti, error: errOggetti } = conosciute.length
-        ? await db.from("items")
+      // Una lettura per casa, con lo stesso tetto dell'armadio di partenza: una sola per tutte
+      // le case passerebbe le 1000 righe che PostgREST rende al massimo, tagliando in silenzio.
+      const lette = await Promise.all(altre.filter((c) => note.has(c.house_id)).map(async (c) => ({
+        casa: c,
+        ...await db.from("items")
           .select("id, name, category, house_id, ai_metadata, quantity")
-          .eq("user_id", u.id).in("house_id", conosciute).eq("is_deleted", false).order("created_at").order("id")
-        : { data: [], error: null };
-      if (errOggetti) {
-        console.error("[pack-trip] items delle case:", errOggetti.message);
+          .eq("user_id", u.id).eq("house_id", c.house_id).eq("is_deleted", false)
+          .order("created_at").order("id").limit(MAX_CAPI + 1),
+      })));
+      const fallita = lette.find((l) => l.error);
+      if (fallita) {
+        console.error("[pack-trip] items delle case:", fallita.error!.message);
         return errore(500, "Wardrobe read failed");
       }
-      for (const c of altre.filter((x) => note.has(x.house_id))) {
-        const qui = (oggetti ?? []).filter((r: Record<string, any>) => String(r.house_id) === c.house_id);
+      for (const { casa: c, data } of lette) {
+        const qui = data ?? [];
         if (qui.length > MAX_CAPI) {
           console.warn("[pack-trip] casa lungo il viaggio troppo grande, ignorata:", c.house_id);
           continue;
