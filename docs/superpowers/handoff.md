@@ -16,7 +16,7 @@ In una sessione nuova: "leggi `/srv/claude/workspaces/PackLog-proposte/docs/supe
 
 ### a) Cose di Davide
 
-**a0. Ordine di unione delle 10 PR aperte (5 dic, provato).** Tutte verso develop (o main per il banco), nessuna impilata: link precompilati in scratchpad `pr/tutte/links.txt` (temporaneo; si rigenerano con `pr/tutte/genera.py`). Unione di prova di tutti i rami sopra develop 0d7d9424 nel worktree PackLog-prova-merge: nessun conflitto, test del server verdi tranne `tassonomia_catalogo` (rosso anche su develop).
+**a0. Ordine di unione delle 10 PR aperte (5 dic, provato).** Tutte verso develop (o main per il banco), nessuna impilata: link precompilati in scratchpad `pr/tutte/links.txt` (temporaneo; si rigenerano con `pr/tutte/genera.py`). Unione di prova di tutti i rami sopra develop 0d7d9424 nel worktree PackLog-prova-merge: nessun conflitto, analyzer pulito, app 2872 test verdi, test del server verdi tranne `tassonomia_catalogo` (rosso anche su develop). La CI non fa deploy di Supabase: unire in develop avvia solo la build DEV dell'APK.
 1. `feat/operazioni-ai` → 2. `feat/casa-di-arrivo-server` (contiene la 1, conflitto già risolto) → 3. `feat/operazioni-ai-app` → 4. `feat/casa-di-arrivo-app` → 5. `refactor/voce-stati` → 6. `feat/valigia-personalizza` → 7. `perf/test-lenti` → 8. `feat/pulizia-db` (contiene la 1; solo dopo i controlli sul DB, punto a1).
 - Banco: `feat/allinea-app-dicembre` → main, poi `feat/casa-di-arrivo` (la contiene).
 - Deploy: `pack-trip` una volta sola, dopo la migrazione dell'operation ID, con dentro anche la casa di arrivo.
