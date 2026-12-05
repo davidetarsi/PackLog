@@ -1,0 +1,763 @@
+[
+ {
+  "nome": "una tappa a casa, copie parziali",
+  "intera": {
+   "ideali": [
+    {
+     "item_id": "p1",
+     "item": "T-shirt bianca",
+     "subCategory": "T-Shirt",
+     "quantita": 5
+    }
+   ],
+   "ripieghi": [],
+   "essenziali": []
+  },
+  "tratti": [
+   null
+  ],
+  "case": [
+   {
+    "house_id": "h1",
+    "nome": "Casa dei genitori",
+    "dalla_tappa": 0,
+    "capi": [
+     {
+      "id": "c1",
+      "name": "T-shirt nera",
+      "sub_fine": "T-Shirt",
+      "sub_category": "T-Shirt",
+      "copie": 2
+     }
+    ]
+   }
+  ],
+  "armadio": [
+   {
+    "id": "p1",
+    "name": "T-shirt bianca",
+    "sub_fine": "T-Shirt",
+    "sub_category": "T-Shirt",
+    "copie": 6
+   }
+  ],
+  "atteso": {
+   "valigia": {
+    "ideali": [
+     {
+      "item_id": "p1",
+      "item": "T-shirt bianca",
+      "subCategory": "T-Shirt",
+      "quantita": 3
+     }
+    ],
+    "ripieghi": [],
+    "essenziali": []
+   },
+   "giaLa": [
+    {
+     "house_id": "h1",
+     "nome": "Casa dei genitori",
+     "tipo": "capo:T-Shirt",
+     "copie": 2,
+     "item_ids_casa": [
+      "c1"
+     ],
+     "capo": {
+      "item_id": "p1",
+      "quantita": 2
+     }
+    }
+   ],
+   "prudenza": [],
+   "usate": {
+    "h1|capo:T-Shirt": 2
+   }
+  }
+ },
+ {
+  "nome": "una tappa a casa, copie che bastano",
+  "intera": {
+   "ideali": [
+    {
+     "item_id": "p1",
+     "item": "T-shirt bianca",
+     "subCategory": "T-Shirt",
+     "quantita": 5
+    }
+   ],
+   "ripieghi": [],
+   "essenziali": []
+  },
+  "tratti": [
+   null
+  ],
+  "case": [
+   {
+    "house_id": "h1",
+    "nome": "Casa dei genitori",
+    "dalla_tappa": 0,
+    "capi": [
+     {
+      "id": "c1",
+      "name": "T-shirt nera",
+      "sub_fine": "T-Shirt",
+      "sub_category": "T-Shirt",
+      "copie": 6
+     }
+    ]
+   }
+  ],
+  "armadio": [
+   {
+    "id": "p1",
+    "name": "T-shirt bianca",
+    "sub_fine": "T-Shirt",
+    "sub_category": "T-Shirt",
+    "copie": 6
+   }
+  ],
+  "atteso": {
+   "valigia": {
+    "ideali": [],
+    "ripieghi": [],
+    "essenziali": []
+   },
+   "giaLa": [
+    {
+     "house_id": "h1",
+     "nome": "Casa dei genitori",
+     "tipo": "capo:T-Shirt",
+     "copie": 5,
+     "item_ids_casa": [
+      "c1"
+     ],
+     "capo": {
+      "item_id": "p1",
+      "quantita": 5
+     }
+    }
+   ],
+   "prudenza": [],
+   "usate": {
+    "h1|capo:T-Shirt": 5
+   }
+  }
+ },
+ {
+  "nome": "Roma 2 giorni poi genitori",
+  "intera": {
+   "ideali": [
+    {
+     "item_id": "p1",
+     "item": "T-shirt bianca",
+     "subCategory": "T-Shirt",
+     "quantita": 5
+    }
+   ],
+   "ripieghi": [],
+   "essenziali": []
+  },
+  "tratti": [
+   {
+    "ideali": [
+     {
+      "item_id": "p1",
+      "item": "T-shirt bianca",
+      "subCategory": "T-Shirt",
+      "quantita": 2
+     }
+    ],
+    "ripieghi": [],
+    "essenziali": []
+   }
+  ],
+  "case": [
+   {
+    "house_id": "h1",
+    "nome": "Casa dei genitori",
+    "dalla_tappa": 1,
+    "capi": [
+     {
+      "id": "c1",
+      "name": "T-shirt nera",
+      "sub_fine": "T-Shirt",
+      "sub_category": "T-Shirt",
+      "copie": 4
+     }
+    ]
+   }
+  ],
+  "armadio": [
+   {
+    "id": "p1",
+    "name": "T-shirt bianca",
+    "sub_fine": "T-Shirt",
+    "sub_category": "T-Shirt",
+    "copie": 6
+   }
+  ],
+  "atteso": {
+   "valigia": {
+    "ideali": [
+     {
+      "item_id": "p1",
+      "item": "T-shirt bianca",
+      "subCategory": "T-Shirt",
+      "quantita": 2
+     }
+    ],
+    "ripieghi": [],
+    "essenziali": []
+   },
+   "giaLa": [
+    {
+     "house_id": "h1",
+     "nome": "Casa dei genitori",
+     "tipo": "capo:T-Shirt",
+     "copie": 3,
+     "item_ids_casa": [
+      "c1"
+     ],
+     "capo": {
+      "item_id": "p1",
+      "quantita": 3
+     }
+    }
+   ],
+   "prudenza": [],
+   "usate": {
+    "h1|capo:T-Shirt": 3
+   }
+  }
+ },
+ {
+  "nome": "genitori poi montagna: la giacca resta",
+  "intera": {
+   "ideali": [
+    {
+     "item_id": "p2",
+     "item": "Giacca da sci",
+     "subCategory": "Ski Jacket",
+     "quantita": 1
+    }
+   ],
+   "ripieghi": [],
+   "essenziali": []
+  },
+  "tratti": [
+   null
+  ],
+  "case": [
+   {
+    "house_id": "h1",
+    "nome": "Casa dei genitori",
+    "dalla_tappa": 0,
+    "capi": [
+     {
+      "id": "c2",
+      "name": "Giacca da sci",
+      "sub_fine": "Ski Jacket",
+      "sub_category": "Ski Jacket",
+      "copie": 1
+     }
+    ]
+   }
+  ],
+  "armadio": [
+   {
+    "id": "p2",
+    "name": "Giacca da sci",
+    "sub_fine": "Ski Jacket",
+    "sub_category": "Ski Jacket",
+    "copie": 1
+   }
+  ],
+  "atteso": {
+   "valigia": {
+    "ideali": [],
+    "ripieghi": [],
+    "essenziali": []
+   },
+   "giaLa": [
+    {
+     "house_id": "h1",
+     "nome": "Casa dei genitori",
+     "tipo": "capo:Ski Jacket",
+     "copie": 1,
+     "item_ids_casa": [
+      "c2"
+     ],
+     "capo": {
+      "item_id": "p2",
+      "quantita": 1
+     }
+    }
+   ],
+   "prudenza": [],
+   "usate": {
+    "h1|capo:Ski Jacket": 1
+   }
+  }
+ },
+ {
+  "nome": "Roma, genitori, montagna: la giacca parte per prudenza",
+  "intera": {
+   "ideali": [
+    {
+     "item_id": "p2",
+     "item": "Giacca da sci",
+     "subCategory": "Ski Jacket",
+     "quantita": 1
+    }
+   ],
+   "ripieghi": [],
+   "essenziali": []
+  },
+  "tratti": [
+   {
+    "ideali": [
+     {
+      "item_id": "p2",
+      "item": "Giacca da sci",
+      "subCategory": "Ski Jacket",
+      "quantita": 1
+     }
+    ],
+    "ripieghi": [],
+    "essenziali": []
+   }
+  ],
+  "case": [
+   {
+    "house_id": "h1",
+    "nome": "Casa dei genitori",
+    "dalla_tappa": 1,
+    "capi": [
+     {
+      "id": "c2",
+      "name": "Giacca da sci",
+      "sub_fine": "Ski Jacket",
+      "sub_category": "Ski Jacket",
+      "copie": 1
+     }
+    ]
+   }
+  ],
+  "armadio": [
+   {
+    "id": "p2",
+    "name": "Giacca da sci",
+    "sub_fine": "Ski Jacket",
+    "sub_category": "Ski Jacket",
+    "copie": 1
+   }
+  ],
+  "atteso": {
+   "valigia": {
+    "ideali": [
+     {
+      "item_id": "p2",
+      "item": "Giacca da sci",
+      "subCategory": "Ski Jacket",
+      "quantita": 1
+     }
+    ],
+    "ripieghi": [],
+    "essenziali": []
+   },
+   "giaLa": [],
+   "prudenza": [
+    {
+     "tipo": "capo:Ski Jacket",
+     "copie": 1
+    }
+   ],
+   "usate": {}
+  }
+ },
+ {
+  "nome": "in partenza non resta mai a casa",
+  "intera": {
+   "ideali": [
+    {
+     "item_id": "p2",
+     "item": "Giacca da sci",
+     "subCategory": "Ski Jacket",
+     "quantita": 1,
+     "in_partenza": true
+    }
+   ],
+   "ripieghi": [],
+   "essenziali": []
+  },
+  "tratti": [
+   null
+  ],
+  "case": [
+   {
+    "house_id": "h1",
+    "nome": "Casa dei genitori",
+    "dalla_tappa": 0,
+    "capi": [
+     {
+      "id": "c2",
+      "name": "Giacca da sci",
+      "sub_fine": "Ski Jacket",
+      "sub_category": "Ski Jacket",
+      "copie": 1
+     }
+    ]
+   }
+  ],
+  "armadio": [
+   {
+    "id": "p2",
+    "name": "Giacca da sci",
+    "sub_fine": "Ski Jacket",
+    "sub_category": "Ski Jacket",
+    "copie": 1
+   }
+  ],
+  "atteso": {
+   "valigia": {
+    "ideali": [
+     {
+      "item_id": "p2",
+      "item": "Giacca da sci",
+      "subCategory": "Ski Jacket",
+      "quantita": 1,
+      "in_partenza": true
+     }
+    ],
+    "ripieghi": [],
+    "essenziali": []
+   },
+   "giaLa": [],
+   "prudenza": [],
+   "usate": {}
+  }
+ },
+ {
+  "nome": "oggetto della casa con sottocategoria Other: non conta",
+  "intera": {
+   "ideali": [
+    {
+     "item_id": "p1",
+     "item": "T-shirt bianca",
+     "subCategory": "T-Shirt",
+     "quantita": 5
+    }
+   ],
+   "ripieghi": [],
+   "essenziali": []
+  },
+  "tratti": [
+   null
+  ],
+  "case": [
+   {
+    "house_id": "h1",
+    "nome": "Casa dei genitori",
+    "dalla_tappa": 0,
+    "capi": [
+     {
+      "id": "c3",
+      "name": "Maglietta",
+      "sub_fine": "Other",
+      "sub_category": "Other",
+      "copie": 3
+     }
+    ]
+   }
+  ],
+  "armadio": [
+   {
+    "id": "p1",
+    "name": "T-shirt bianca",
+    "sub_fine": "T-Shirt",
+    "sub_category": "T-Shirt",
+    "copie": 6
+   }
+  ],
+  "atteso": {
+   "valigia": {
+    "ideali": [
+     {
+      "item_id": "p1",
+      "item": "T-shirt bianca",
+      "subCategory": "T-Shirt",
+      "quantita": 5
+     }
+    ],
+    "ripieghi": [],
+    "essenziali": []
+   },
+   "giaLa": [],
+   "prudenza": [],
+   "usate": {}
+  }
+ },
+ {
+  "nome": "quantita nulla vale una copia",
+  "intera": {
+   "ideali": [
+    {
+     "item_id": "p1",
+     "item": "T-shirt bianca",
+     "subCategory": "T-Shirt",
+     "quantita": 5
+    }
+   ],
+   "ripieghi": [],
+   "essenziali": []
+  },
+  "tratti": [
+   null
+  ],
+  "case": [
+   {
+    "house_id": "h1",
+    "nome": "Casa dei genitori",
+    "dalla_tappa": 0,
+    "capi": [
+     {
+      "id": "c1",
+      "name": "T-shirt nera",
+      "sub_fine": "T-Shirt",
+      "sub_category": "T-Shirt",
+      "copie": null
+     }
+    ]
+   }
+  ],
+  "armadio": [
+   {
+    "id": "p1",
+    "name": "T-shirt bianca",
+    "sub_fine": "T-Shirt",
+    "sub_category": "T-Shirt",
+    "copie": 6
+   }
+  ],
+  "atteso": {
+   "valigia": {
+    "ideali": [
+     {
+      "item_id": "p1",
+      "item": "T-shirt bianca",
+      "subCategory": "T-Shirt",
+      "quantita": 4
+     }
+    ],
+    "ripieghi": [],
+    "essenziali": []
+   },
+   "giaLa": [
+    {
+     "house_id": "h1",
+     "nome": "Casa dei genitori",
+     "tipo": "capo:T-Shirt",
+     "copie": 1,
+     "item_ids_casa": [
+      "c1"
+     ],
+     "capo": {
+      "item_id": "p1",
+      "quantita": 1
+     }
+    }
+   ],
+   "prudenza": [],
+   "usate": {
+    "h1|capo:T-Shirt": 1
+   }
+  }
+ },
+ {
+  "nome": "spazzolino riconosciuto per nome",
+  "intera": {
+   "ideali": [],
+   "ripieghi": [],
+   "essenziali": [
+    {
+     "item": "Spazzolino",
+     "item_id": "p3",
+     "radice": "spazzolin",
+     "quantita": 1,
+     "bulk": 1
+    }
+   ]
+  },
+  "tratti": [
+   null
+  ],
+  "case": [
+   {
+    "house_id": "h1",
+    "nome": "Casa dei genitori",
+    "dalla_tappa": 0,
+    "capi": [
+     {
+      "id": "c4",
+      "name": "Spazzolino elettrico",
+      "sub_fine": "",
+      "sub_category": "",
+      "copie": null
+     }
+    ]
+   }
+  ],
+  "armadio": [
+   {
+    "id": "p3",
+    "name": "Spazzolino",
+    "sub_fine": "",
+    "sub_category": "",
+    "copie": null
+   }
+  ],
+  "atteso": {
+   "valigia": {
+    "ideali": [],
+    "ripieghi": [],
+    "essenziali": []
+   },
+   "giaLa": [
+    {
+     "house_id": "h1",
+     "nome": "Casa dei genitori",
+     "tipo": "ess:spazzolin",
+     "copie": 1,
+     "item_ids_casa": [
+      "c4"
+     ],
+     "capo": {
+      "item_id": "p3",
+      "quantita": 1
+     }
+    }
+   ],
+   "prudenza": [],
+   "usate": {
+    "h1|ess:spazzolin": 1
+   }
+  }
+ },
+ {
+  "nome": "due case: genitori, Roma, mare",
+  "intera": {
+   "ideali": [
+    {
+     "item_id": "p1",
+     "item": "T-shirt bianca",
+     "subCategory": "T-Shirt",
+     "quantita": 6
+    }
+   ],
+   "ripieghi": [],
+   "essenziali": []
+  },
+  "tratti": [
+   null,
+   {
+    "ideali": [
+     {
+      "item_id": "p1",
+      "item": "T-shirt bianca",
+      "subCategory": "T-Shirt",
+      "quantita": 4
+     }
+    ],
+    "ripieghi": [],
+    "essenziali": []
+   }
+  ],
+  "case": [
+   {
+    "house_id": "h1",
+    "nome": "Casa dei genitori",
+    "dalla_tappa": 0,
+    "capi": [
+     {
+      "id": "c1",
+      "name": "T-shirt nera",
+      "sub_fine": "T-Shirt",
+      "sub_category": "T-Shirt",
+      "copie": 1
+     }
+    ]
+   },
+   {
+    "house_id": "h2",
+    "nome": "Casa al mare",
+    "dalla_tappa": 2,
+    "capi": [
+     {
+      "id": "c5",
+      "name": "T-shirt blu",
+      "sub_fine": "T-Shirt",
+      "sub_category": "T-Shirt",
+      "copie": 5
+     }
+    ]
+   }
+  ],
+  "armadio": [
+   {
+    "id": "p1",
+    "name": "T-shirt bianca",
+    "sub_fine": "T-Shirt",
+    "sub_category": "T-Shirt",
+    "copie": 6
+   }
+  ],
+  "atteso": {
+   "valigia": {
+    "ideali": [
+     {
+      "item_id": "p1",
+      "item": "T-shirt bianca",
+      "subCategory": "T-Shirt",
+      "quantita": 3
+     }
+    ],
+    "ripieghi": [],
+    "essenziali": []
+   },
+   "giaLa": [
+    {
+     "house_id": "h1",
+     "nome": "Casa dei genitori",
+     "tipo": "capo:T-Shirt",
+     "copie": 1,
+     "item_ids_casa": [
+      "c1"
+     ],
+     "capo": {
+      "item_id": "p1",
+      "quantita": 1
+     }
+    },
+    {
+     "house_id": "h2",
+     "nome": "Casa al mare",
+     "tipo": "capo:T-Shirt",
+     "copie": 2,
+     "item_ids_casa": [
+      "c5"
+     ],
+     "capo": {
+      "item_id": "p1",
+      "quantita": 2
+     }
+    }
+   ],
+   "prudenza": [],
+   "usate": {
+    "h1|capo:T-Shirt": 1,
+    "h2|capo:T-Shirt": 2
+   }
+  }
+ }
+]
