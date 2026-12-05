@@ -17,6 +17,10 @@
 // `trip.mezzi` (id del dominio transport); la risposta ha `kit: { aggiunti: [{ kit_id, item_id, copie }],
 // suggeriti: [{ kit_id, presi, totale, mancanti: [{ item_id, copie }] }] }` e i posti gia' ridotti (kit.ts).
 // Senza `kit` nel corpo la risposta e' quella di sempre, senza il campo.
+// case_lungo (facoltativo, app nuove): `[{ house_id, nome, dalla_tappa }]`, le case
+// dell'utente lungo il viaggio (casa di arrivo, _shared/valigia/casa_lungo.ts). I loro
+// oggetti non partono: la risposta ha `gia_la` (cio' che resta nelle case, con il capo
+// o la voce di Cosa manca intera). Senza il campo la risposta e' quella di sempre.
 // Alloggio e lavatrice stanno per tappa (alloggio, lavatrice booleano); il
 // viaggio li ricava dalle tappe, o usa i propri se mandati (formato vecchio).
 // Attivita' e alloggio arrivano come id del catalogo (app nuova: "city",
@@ -35,7 +39,10 @@ import { createClient } from "@supabase/supabase-js";
 import { climaViaggio } from "../_shared/clima/meteo.ts";
 import { claudeHttp } from "../_shared/claude.ts";
 import { conRiprova, generaValigia, MAX_TOKENS_VALIGIA, scenarioDaApp } from "../_shared/valigia/genera.ts";
-import { armadioVuotoAmmesso, attivitaGrezze, IngressoNonValido, validaKit, validaMezzi, validaViaggio } from "../_shared/valigia/ingresso.ts";
+import {
+  armadioVuotoAmmesso, attivitaGrezze, IngressoNonValido, validaCaseLungo, validaKit, validaMezzi, validaViaggio,
+} from "../_shared/valigia/ingresso.ts";
+import { type CasaLungo, chiudiKitConCase, chiudiPostiConCase, type RigaGiaLa } from "../_shared/valigia/casa_lungo.ts";
 import { jevHttp, MODELLO as MODELLO_JEV, type ProfiloNoto } from "../_shared/valigia/jev.ts";
 import { kitDelViaggio, riempiPostiConKit } from "../_shared/valigia/kit.ts";
 import { postiApp } from "../_shared/valigia/posti.ts";
@@ -81,12 +88,13 @@ Deno.serve(async (req) => {
   // di attivita' e alloggi vengono da lui (spec del 31 ottobre, § 6.4).
   const catalogo = await leggiCatalogo(db);
   applicaCatalogo(catalogo);
-  let viaggio, kit, mezzi: string[];
+  let viaggio, kit, mezzi: string[], caseIn;
   try {
     viaggio = validaViaggio(traduciViaggio(b.trip, catalogo), new Date().toISOString().slice(0, 10));
     // I kit (app nuova): solo se il corpo li ha. Mezzi e attivita' restano id del catalogo.
     kit = validaKit(b.kit);
     mezzi = validaMezzi((b.trip as Record<string, unknown> | null)?.mezzi);
+    caseIn = validaCaseLungo(b.case_lungo, viaggio.tappe?.length || 1);
   } catch (e) {
     if (e instanceof IngressoNonValido) return errore(400, e.message);
     throw e;
@@ -107,6 +115,38 @@ Deno.serve(async (req) => {
   // di soli posti, posti.ts); le versioni vecchie li ignorano, quindi 422 prima del credito.
   if (!righe.length && !armadioVuotoAmmesso(b)) return errore(422, "Wardrobe is empty");
   if (righe.length > MAX_CAPI) return errore(422, `Wardrobe too large (max ${MAX_CAPI} items)`);
+  // Le case lungo il viaggio, tranne quella da cui si parte: devono essere
+  // dell'utente (altrimenti 400, prima del credito); i loro oggetti, come l'armadio.
+  let caseLungo: CasaLungo[] | null = null;
+  if (caseIn) {
+    const altre = caseIn.filter((c) => c.house_id !== String(b.house_id).toLowerCase());
+    caseLungo = [];
+    if (altre.length) {
+      const ids = altre.map((c) => c.house_id);
+      const { data: mie, error: errCase } = await db.from("houses").select("id")
+        .eq("user_id", u.id).eq("is_deleted", false).in("id", ids);
+      if (errCase) {
+        console.error("[pack-trip] houses:", errCase.message);
+        return errore(500, "Houses read failed");
+      }
+      if ((mie ?? []).length !== ids.length) return errore(400, "'case_lungo' non valido");
+      const { data: oggetti, error: errOggetti } = await db.from("items")
+        .select("id, name, category, house_id, ai_metadata, quantity")
+        .eq("user_id", u.id).in("house_id", ids).eq("is_deleted", false).order("created_at").order("id");
+      if (errOggetti) {
+        console.error("[pack-trip] items delle case:", errOggetti.message);
+        return errore(500, "Wardrobe read failed");
+      }
+      for (const c of altre) {
+        const qui = (oggetti ?? []).filter((r: Record<string, any>) => String(r.house_id) === c.house_id);
+        if (qui.length > MAX_CAPI) {
+          console.warn("[pack-trip] casa lungo il viaggio troppo grande, ignorata:", c.house_id);
+          continue;
+        }
+        caseLungo.push({ ...c, capi: caricaArmadio(qui as RigaArmadio[]) });
+      }
+    }
+  }
   // Quante copie ha l'utente di ogni capo: il tetto dell'uscita per l'app.
   const salvate = new Map<string, number | null>(
     righe.map((r: Record<string, any>) => [String(r.id), r.quantity ?? null]),
@@ -137,7 +177,9 @@ Deno.serve(async (req) => {
       jev: chiaveJev ? jevHttp(chiaveJev) : null,
       profiliNoti,
       lingua,
+      case: caseLungo ?? undefined,
     });
+    if (r.prudenza?.length) console.log("[pack-trip] prudenza", JSON.stringify(r.prudenza));
 
     const nuovi = Object.entries(r.jev.profili_nuovi).map(([id, p]) => ({
       item_id: id, user_id: u.id, card: p.scheda, answers: p.risposte, model: MODELLO_JEV,
@@ -164,11 +206,24 @@ Deno.serve(async (req) => {
     // Passo dei kit (dopo il generatore, prima dei posti): senza `kit` nel corpo non cambia nulla.
     let soloKit: Record<string, unknown> = {};
     let posti = postiGen.posti;
+    // Le voci di Cosa manca che una casa copre, prima dei kit: un kit non
+    // riempie da casa quello che c'e' gia' dove si va.
+    const giaLa: RigaGiaLa[] = [...(r.giaLa ?? [])];
+    if (caseLungo) {
+      const chiuse = chiudiPostiConCase(posti, caseLungo, r.usate ?? {});
+      posti = chiuse.posti;
+      giaLa.push(...chiuse.giaLa);
+    }
     if (kit) {
       const esito = kitDelViaggio(kit, uscita.capi, {
         attivita: attivitaGrezze(b.trip), mezzi,
       }, new Set(righe.map((x: Record<string, any>) => String(x.id))));
-      posti = riempiPostiConKit(postiGen.posti, esito.aggiunti, armadioApp, uscita.capi);
+      if (caseLungo) {
+        const kitCase = chiudiKitConCase(esito.aggiunti, caseLungo, armadioApp);
+        esito.aggiunti = kitCase.aggiunti;
+        giaLa.push(...kitCase.giaLa);
+      }
+      posti = riempiPostiConKit(posti, esito.aggiunti, armadioApp, uscita.capi);
       soloKit = { kit: esito };
     }
     risposta = json(200, {
@@ -178,6 +233,7 @@ Deno.serve(async (req) => {
       ...postiGen,
       posti,
       ...soloKit,
+      ...(caseLungo ? { gia_la: giaLa } : {}),
       ...campoVersione(),
     });
   } catch (e) {

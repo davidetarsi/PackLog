@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { caricaArmadio, type RigaArmadio } from "../capo.ts";
-import { type CasaLungo, chiudiPostiConCase } from "../casa_lungo.ts";
+import { type CasaLungo, chiudiKitConCase, chiudiPostiConCase } from "../casa_lungo.ts";
 import type { PostoApp } from "../posti.ts";
 
 const posto = (id: string, tipo: string, copie = 1, categoria: PostoApp["categoria"] = "vestiti"): PostoApp =>
@@ -43,4 +43,15 @@ test("copie insufficienti: la voce resta", () => {
 test("copie gia' usate dalla valigia non contano due volte", () => {
   const r = chiudiPostiConCase([posto("q-ts", "T-Shirt", 1)], [casa(0, [tShirt(2)])], { "h1|capo:T-Shirt": 2 });
   assert.equal(r.posti.length, 1);
+});
+
+test("kit: un oggetto che la casa alla prima tappa ha resta li'; con la casa a meta' viaggio parte", () => {
+  const armadio = caricaArmadio([{ id: "p-giacca", house_id: "h0", ...giacca } as RigaArmadio]);
+  const aggiunti = [{ kit_id: "k-sci", item_id: "p-giacca", copie: 1 }];
+  const r = chiudiKitConCase(aggiunti, [casa(0, [giacca])], armadio);
+  assert.deepEqual(r.aggiunti, []);
+  assert.deepEqual(r.giaLa.map((g) => [g.house_id, g.capo]), [["h1", { item_id: "p-giacca", quantita: 1 }]]);
+  const dopo = chiudiKitConCase(aggiunti, [casa(1, [giacca])], armadio);
+  assert.deepEqual(dopo.aggiunti, aggiunti);
+  assert.deepEqual(dopo.giaLa, []);
 });

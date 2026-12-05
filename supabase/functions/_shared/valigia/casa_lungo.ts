@@ -13,6 +13,7 @@ import { type Capo, radiceSempre } from "./capo.ts";
 import { RADICE_DA_SOTTOCAT, RADICI_MUTANDE, RADICI_NOTTE } from "./quantita.ts";
 import { type TappaRisolta, unisciTappe } from "../clima/meteo.ts";
 import type { PostoApp } from "./posti.ts";
+import type { KitAggiunto } from "./kit.ts";
 
 type Record_ = Record<string, any>;
 
@@ -271,4 +272,35 @@ export function chiudiPostiConCase(posti: PostoApp[], case_: CasaLungo[], usate:
     if (!chiusa) restano.push(p);
   }
   return { posti: restano, giaLa };
+}
+
+/**
+ * Gli oggetti dei kit di partenza che una casa ha gia': restano li' solo se
+ * tutte le case si raggiungono alla prima tappa (prudenza, come per i posti) e
+ * la casa ne ha almeno le copie del kit. Il confronto e' con tutte le copie
+ * della casa, non con quelle libere: kit e valigia chiedono le stesse cose
+ * (le T-shirt del kit "mare" sono le T-shirt della valigia).
+ */
+export function chiudiKitConCase(aggiunti: KitAggiunto[], case_: CasaLungo[], armadio: Capo[]):
+  { aggiunti: KitAggiunto[]; giaLa: RigaGiaLa[] } {
+  if (!case_.length || case_.some((c) => c.dalla_tappa !== 0)) return { aggiunti, giaLa: [] };
+  const perId = new Map(armadio.map((g) => [String(g.id), g]));
+  const conOggetti = case_.map((casa) => ({ casa, oggetti: oggettiPerTipo(casa) }));
+  const restano: KitAggiunto[] = [];
+  const giaLa: RigaGiaLa[] = [];
+  for (const a of aggiunti) {
+    const g = perId.get(String(a.item_id));
+    const tipi = g ? [tipoDiCapo(g), tipoEssenzialeDiCapo(g)].filter((t): t is string => !!t) : [];
+    const dove = conOggetti.map(({ casa, oggetti }) => ({ casa, tipo: tipi.find((t) => (oggetti.get(t)?.copie ?? 0) >= a.copie), oggetti }))
+      .find((x) => x.tipo);
+    if (!dove) {
+      restano.push(a);
+      continue;
+    }
+    giaLa.push({
+      house_id: dove.casa.house_id, nome: dove.casa.nome, tipo: dove.tipo!, copie: a.copie,
+      item_ids_casa: dove.oggetti.get(dove.tipo!)!.ids, capo: { item_id: String(a.item_id), quantita: a.copie },
+    });
+  }
+  return { aggiunti: restano, giaLa };
 }
