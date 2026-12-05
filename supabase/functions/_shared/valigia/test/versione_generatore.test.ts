@@ -12,6 +12,6 @@ test("versione_generatore vale 2026-11-08", () => {
 
 test("pack-trip la mette nella risposta, accanto e non dentro la valigia", () => {
   const src = readFileSync(new URL("../../../pack-trip/index.ts", import.meta.url), "utf8");
-  const corpo = src.slice(src.indexOf("risposta = json(200, {"));
-  assert.match(corpo.slice(0, corpo.indexOf("});")), /\.\.\.campoVersione\(\)/);
+  const corpo = src.slice(src.indexOf("corpoRisposta = {"));
+  assert.match(corpo.slice(0, corpo.indexOf("};")), /\.\.\.campoVersione\(\)/);
 });
