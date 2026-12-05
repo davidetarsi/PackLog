@@ -1,6 +1,6 @@
 # PackLog — passaggio di consegne
 
-Aggiornato: 4 dicembre 2026. Qui c'è solo ciò che è ancora aperto, più come riprendere. Ciò che è chiuso resta nella storia di git e nella memoria. Si aggiorna a ogni lavoro chiuso o decisione presa.
+Aggiornato: 5 dicembre 2026. Qui c'è solo ciò che è ancora aperto, più come riprendere. Ciò che è chiuso resta nella storia di git e nella memoria. Si aggiorna a ogni lavoro chiuso o decisione presa.
 
 ## Per riprendere
 
@@ -16,15 +16,21 @@ In una sessione nuova: "leggi `/srv/claude/workspaces/PackLog-proposte/docs/supe
 
 ### a) Cose di Davide
 
+**a0. Ordine di unione delle 10 PR aperte (5 dic, provato).** Tutte verso develop (o main per il banco), nessuna impilata: link precompilati in scratchpad `pr/tutte/links.txt` (temporaneo; si rigenerano con `pr/tutte/genera.py`). Unione di prova di tutti i rami sopra develop 0d7d9424 nel worktree PackLog-prova-merge: nessun conflitto, test del server verdi tranne `tassonomia_catalogo` (rosso anche su develop).
+1. `feat/operazioni-ai` → 2. `feat/casa-di-arrivo-server` (contiene la 1, conflitto già risolto) → 3. `feat/operazioni-ai-app` → 4. `feat/casa-di-arrivo-app` → 5. `refactor/voce-stati` → 6. `feat/valigia-personalizza` → 7. `perf/test-lenti` → 8. `feat/pulizia-db` (contiene la 1; solo dopo i controlli sul DB, punto a1).
+- Banco: `feat/allinea-app-dicembre` → main, poi `feat/casa-di-arrivo` (la contiene).
+- Deploy: `pack-trip` una volta sola, dopo la migrazione dell'operation ID, con dentro anche la casa di arrivo.
+
 **a1. Operation ID AI e pulizia del DB.** Disegno `specs/2026-12-04-operazioni-ai-e-pulizia-db-design.md`, memoria `operation-id-ai.md`, registro in `PackLog-opid/.superpowers/sdd/2026-12-04-operazioni-ai/progress.md`. Tre rami pushati, revisione finale fatta e corretta, PR da aprire:
 - `feat/operazioni-ai` → develop (81f0730e, worktree PackLog-opid): migrazione `20261204090000_operazioni_ai.sql` (ai_operations, begin/finish/fail, manutenzione cron) e pack-trip e item-metadata con `operation_id`. Davide: migrazione su DEV, deploy di pack-trip e item-metadata su DEV, prova, poi PROD.
-- `feat/pulizia-db` → impilato su `feat/operazioni-ai` (574b5c81, worktree PackLog-pulizia): migrazione `20261204100000_pulizia_schema.sql` e geocode-proxy su usage_counters. Davide: confronto con le tabelle vere di DEV e PROD e le due query del disegno, e dire se `openai-proxy` è ancora deployata. **Prima** il deploy di geocode-proxy, **poi** la migrazione.
+- `feat/pulizia-db` → develop, contiene `feat/operazioni-ai` (574b5c81, worktree PackLog-pulizia): migrazione `20261204100000_pulizia_schema.sql` e geocode-proxy su usage_counters. Davide: confronto con le tabelle vere di DEV e PROD e le due query del disegno, e dire se `openai-proxy` è ancora deployata. **Prima** il deploy di geocode-proxy, **poi** la migrazione.
 - `feat/operazioni-ai-app` → develop (db2b7b2f, worktree PackLog-opid-app): ID nella valigia e nello scan; compatibile col server di oggi.
 - Controllare su Play quante installazioni 1.1.x restano: finché ci sono, le colonne `users.gpt_usage_*` non si possono togliere, perché quelle app le leggono (la migrazione le lascia).
 - Link di confronto: https://github.com/davidetarsi/PackLog/compare/develop...feat/operazioni-ai, https://github.com/davidetarsi/PackLog/compare/feat/operazioni-ai...feat/pulizia-db, https://github.com/davidetarsi/PackLog/compare/develop...feat/operazioni-ai-app (da mandare con titolo e testo precompilati, vedi Riferimenti; quelli già pronti sono in scratchpad `pr/links-opid.txt`, temporaneo).
 
 **a1-bis. Casa di arrivo (5 dic, FATTO, PR da aprire).** Disegno `specs/2026-12-04-casa-di-arrivo-design.md`, piano `plans/2026-12-04-casa-di-arrivo.md`, registro con i Ruling in `PackLog-arrivo/.superpowers/sdd/2026-12-04-casa-di-arrivo/progress.md`. Revisione finale fatta e corretta (critico: "Cosa manca" richiedeva le cose rimaste a casa).
-- `feat/casa-di-arrivo-server` → develop (201dcb17, worktree PackLog-arrivo): `case_lungo` in pack-trip, `_shared/valigia/casa_lungo.ts`, `gia_la`. Davide: deploy di `pack-trip` (DEV, prova, PROD), nessuna migrazione. Con `feat/operazioni-ai` c'è un conflitto in `pack_trip_test.ts`.
+- `feat/casa-di-arrivo-server` → develop (23929297, worktree PackLog-arrivo): `case_lungo` in pack-trip, `_shared/valigia/casa_lungo.ts`, `gia_la`. Contiene `feat/operazioni-ai` con il conflitto risolto (commenti di testa di `pack-trip/index.ts`, test di `pack_trip_test.ts`). Davide: deploy di `pack-trip` (DEV, prova, PROD), nessuna migrazione propria.
+- Il 5 dic su `feat/operazioni-ai` (4ac92a5c) corretto `versione_generatore.test.ts`, che cercava `risposta = json(200, {` diventato `corpoRisposta`.
 - `feat/casa-di-arrivo-app` → develop (92b32120, worktree PackLog-arrivo-app): "Ce l'hai già a [casa]" con "Portalo comunque"; compatibile col server di oggi.
 - Banco `feat/casa-di-arrivo` → `feat/allinea-app-dicembre` (b5d742f, bench-dicembre): `casa_lungo.py`, stessi 10 casi.
 - Minori rimandati (nel registro): oggetto contato sia come capo sia come essenziale, query degli oggetti delle case senza limite, spunta non azzerata aggiungendo copie, etichetta grezza senza nome, suggerimenti dei kit sui capi ridotti.
@@ -33,6 +39,8 @@ In una sessione nuova: "leggi `/srv/claude/workspaces/PackLog-proposte/docs/supe
 **a2. Altre PR da aprire verso develop.**
 - `refactor/voce-stati` (dd448f26, worktree PackLog-voce-fill): voce da riempire con una fase sola, più la correzione della corsa "Accetta il suggerimento" mentre il Rapid Fire crea l'oggetto (approvata da Davide). https://github.com/davidetarsi/PackLog/compare/develop...refactor/voce-stati
 - `feat/valigia-personalizza` (87064a4c, worktree PackLog-aggiungi): rinomina della valigia e "Scegli dal tuo armadio" con Annulla. La #142 è finita per errore dentro `feat/valigia-foglio-voce`, quindi il codice non è in develop: serve questa PR verso develop, che si unisce pulita. Nessuna migrazione né deploy. https://github.com/davidetarsi/PackLog/compare/develop...feat/valigia-personalizza
+- `perf/test-lenti` (c945eb60, worktree PackLog-test-lenti): solo test, suite da 8m05 a 7m27.
+- Banco `feat/allinea-app-dicembre` → main (1a5cf68, bench-dicembre): tipi dal catalogo nei prompt e scan a due casi; confronto app e banco 888/888.
 
 **a3. Maestro sulla build dev** (flussi in `.maestro/`, sul Mac di Davide). Lanciare il nuovo `05_valigia_aggiungi_tutti.yaml` e rilanciare 01, 02 e 03. Il 01 falliva finché la correzione della ripresa non era in develop; ora c'è e deve passare. Il 02 vuole un viaggio con valigia già fatta con AI. Login Google con un account di Davide sull'emulatore; prima di ogni giro guardare il saldo crediti. Il 04 era verde il 18 novembre. Come si usa Maestro: memoria `bug-sync-e-stati-16-nov.md`.
 
@@ -50,11 +58,9 @@ In una sessione nuova: "leggi `/srv/claude/workspaces/PackLog-proposte/docs/supe
 ### b) Lavori aperti
 
 - **Cancellazione dell'account (`hard-delete-account`).** Protocollo a parte, da fare dopo l'operation ID (decisione di Davide, 3 dic): ricordarglielo quando le tre PR sono unite. Spec Codex `docs/superpowers/specs/2026-11-10-backend-operation-state.md` (nel repo PackLog, in develop).
-- **Casa di arrivo nel generatore.** In disegno adesso con Davide. Oggi `pack-trip` riceve solo la casa di partenza (`house_id`) anche se il viaggio ha `destinationHouseId`, quindi gli oggetti già nella casa di arrivo non contano. Idea: non mettere in valigia ciò che c'è già, con una riga visibile e annullabile "Ce l'hai già a [casa]". Serve prima di proporre l'app ai fuorisede. Memorie `posizionamento-target.md`, `punti-aperti-novembre.md`.
 - **Profilo personale, parte 3.** Freddoloso/caloroso: tre voci che spostano tutte le soglie, compresi gli importanti. Definita, aspetta l'approvazione di Davide. Design `specs/2026-11-08-profilo-personale-design.md`, memoria `profilo-modifiche-valigia.md`. Prima di usare nel generatore gli eventi delle modifiche (`valigia_modifiche`) si guardano i dati; il clima si ricava lato server dal viaggio.
 - **Prova di fluidità in modalità profile.** La preparo io: un `integration_test` con `traceAction` sui flussi con animazioni (foglio dei posti, riga del kit, attesa); la lancia Davide sul telefono; si confronta prima e dopo sullo stesso dispositivo. Il VPS non ha KVM, quindi niente emulatore qui; Maestro sul Mac di Davide non dà numeri di fluidità. Memoria `punti-aperti-novembre.md`.
-- **Riallineamento del banco (in corso).** Ramo `feat/allinea-app-dicembre` nel repo del banco, worktree `/srv/claude/workspaces/bench-dicembre` (creato il 4 dic da main, ancora senza commit). Secondo la memoria del 9 nov il banco ha ancora il prompt vecchio della scansione: il nuovo, a due casi, è su `fix/scan-foto` (in develop). Controllo app contro banco: `valuta_con_banco.ts` e `VALUTA_CON_BANCO.md` nel repo PackLog.
-- **Test lenti (in corso).** Ramo locale `perf/test-lenti`, worktree PackLog-test-lenti, sopra develop 0d7d9424.
+- **Test rosso su develop:** `tassonomia_catalogo.test.ts` "di nuovo il catalogo di base: prompt di prima" (Deno, cartella `_shared/valigia/test`).
 
 ### c) Idee in attesa
 
@@ -79,7 +85,7 @@ Non sono riuscito a stabilire se queste cose sono chiuse. Chiedere a Davide o co
 ## Riferimenti
 
 **Worktree in uso** (in `/srv/claude/workspaces/`):
-- Repo PackLog: PackLog-opid, PackLog-pulizia, PackLog-opid-app (operation ID); PackLog-voce-fill (`refactor/voce-stati`); PackLog-aggiungi (`feat/valigia-personalizza`, con i registri `.superpowers/sdd/`); PackLog-test-lenti; PackLog-banco-check (detached su develop 0d7d9424, aperto il 4 dic, presumibilmente per il confronto app e banco).
+- Repo PackLog: PackLog-opid, PackLog-pulizia, PackLog-opid-app (operation ID); PackLog-arrivo, PackLog-arrivo-app (casa di arrivo); PackLog-prova-merge (detached, unione di prova del 5 dic: si può rimuovere); PackLog-voce-fill (`refactor/voce-stati`); PackLog-aggiungi (`feat/valigia-personalizza`, con i registri `.superpowers/sdd/`); PackLog-test-lenti; PackLog-banco-check (detached su develop 0d7d9424, aperto il 4 dic, presumibilmente per il confronto app e banco).
 - PackLog-proposte (`wip/stato-3-novembre`): specs, piani e questo file.
 - Repo del banco (`davidetarsi/checklist-script-packlog`): AI-checklist-test-script (`feat/catalogo`, già in main) e bench-dicembre (`feat/allinea-app-dicembre`).
 - Tutti gli altri worktree PackLog-* puntano a rami già in develop o a lavori di ottobre. Prima di rimuoverne uno: `git merge-base --is-ancestor <ramo> origin/develop` e niente file non committati. PackLog-rf, PackLog-buildtest e PackLog-inglese hanno commit solo locali (punto d), non rimuoverli.
