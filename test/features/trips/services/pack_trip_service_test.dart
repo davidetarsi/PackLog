@@ -461,6 +461,60 @@ void main() {
       'comprato': 'Comprata',
     };
 
+    test('gia_la: capi e voci di Cosa manca in alreadyThere', () {
+      final json = _okResponse()
+        ..['gia_la'] = [
+          {
+            'house_id': 'h1',
+            'nome': 'Casa dei genitori',
+            'tipo': 'capo:T-Shirt',
+            'copie': 2,
+            'item_ids_casa': ['c1'],
+            'capo': {'item_id': 'i1', 'quantita': 2},
+          },
+          {
+            'house_id': 'h1',
+            'nome': 'Casa dei genitori',
+            'tipo': 'capo:Scarf',
+            'copie': 2,
+            'item_ids_casa': ['c2', 'c3'],
+            'posto': posto('s9'),
+          },
+        ];
+
+      final result = parsePackTripResponse(json, houseId: _houseId, now: _now);
+
+      expect(result.alreadyThere, hasLength(2));
+      final capo = result.alreadyThere[0];
+      expect(
+        [
+          capo.houseId,
+          capo.houseName,
+          capo.type,
+          capo.copies,
+          capo.itemId,
+          capo.slot,
+        ],
+        ['h1', 'Casa dei genitori', 'capo:T-Shirt', 2, 'i1', null],
+      );
+      expect(capo.houseItemIds, ['c1']);
+      final voce = result.alreadyThere[1];
+      expect(voce.itemId, isNull);
+      expect(voce.slot?.id, 's9');
+      expect(voce.slot?.remaining, 2);
+    });
+
+    test('senza gia_la: alreadyThere vuota; JSON salvato prima si legge', () {
+      final result = parsePackTripResponse(
+        _okResponse(),
+        houseId: _houseId,
+        now: _now,
+      );
+      expect(result.alreadyThere, isEmpty);
+      final vecchio = result.toJson()..remove('alreadyThere');
+      expect(AiPackingResult.fromJson(vecchio).alreadyThere, isEmpty);
+    });
+
     test('posti letti: remaining == copies, campi mappati', () {
       final json = _okResponse();
       json['posti'] = [

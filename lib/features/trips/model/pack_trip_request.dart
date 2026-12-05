@@ -90,6 +90,7 @@ Map<String, dynamic> packTripBody({
   LuggageModel? luggage,
   List<String> transports = const [],
   List<KitModel> kits = const [],
+  List<Map<String, Object>> caseLungo = const [],
 }) {
   final stops = aiStopsOf(plan);
   final bagaglio = luggageDescription(luggage);
@@ -122,7 +123,35 @@ Map<String, dynamic> packTripBody({
     // I kit della casa: la funzione decide quali entrano e risponde con `kit`.
     if (kits.isNotEmpty)
       'kit': [for (final kit in kits.take(_kMaxKit)) _kit(kit)],
+    // Le case lungo il viaggio: i loro oggetti non partono (`gia_la`).
+    if (caseLungo.isNotEmpty) 'case_lungo': caseLungo,
   };
+}
+
+/// Le case dell'utente lungo il viaggio per `case_lungo`: una voce per casa,
+/// con l'indice della prima tappa in cui ci si arriva. Le tappe sono quelle
+/// che riceve la funzione: con una tappa sola del foglio è la destinazione
+/// (indice 0), altrimenti le fermate del piano nell'ordine. Esclusa la casa da
+/// cui si fa la valigia e le case che non sono in [myHouses] (id → nome).
+List<Map<String, Object>> caseLungo({
+  required TripWeatherRequest plan,
+  required String packingHouseId,
+  required Map<String, String> myHouses,
+}) {
+  final stops = aiStopsOf(plan);
+  final houses = stops.length == 1
+      ? [(0, stops.single.houseId)]
+      : [for (final (i, stop) in plan.stops.indexed) (i, stop.houseId)];
+  final first = <String, int>{};
+  for (final (index, houseId) in houses) {
+    if (houseId == null || houseId == packingHouseId) continue;
+    if (!myHouses.containsKey(houseId)) continue;
+    first.putIfAbsent(houseId, () => index);
+  }
+  return [
+    for (final MapEntry(key: houseId, value: index) in first.entries)
+      {'house_id': houseId, 'nome': myHouses[houseId]!, 'dalla_tappa': index},
+  ];
 }
 
 Map<String, dynamic> _kit(KitModel kit) => {
