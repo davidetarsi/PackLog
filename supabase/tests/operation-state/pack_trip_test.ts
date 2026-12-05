@@ -120,15 +120,24 @@ const conCase = (corpo: Record<string, unknown> = {}) =>
   });
 const rpc = () => state.calls.filter((c: string) => c.startsWith("rpc:")).map((c: string) => c.split(":")[1]);
 
-Deno.test("case_lungo con una casa che non e' dell'utente: 400 prima del credito", async () => {
+Deno.test("case_lungo con una casa sconosciuta (di altri o non ancora sincronizzata): ignorata", async () => {
   state.calls = [];
-  state.failAt = undefined;
   state.queryResults.houses = { data: [], error: null };
-  const response = await handler(conCase({
-    case_lungo: [{ house_id: "6a1f6f3e-1d2b-4c3a-9e8f-0a1b2c3d4e5f", nome: "Casa di altri", dalla_tappa: 0 }],
-  }));
-  assertEquals(response.status, 400);
-  assertEquals(rpc(), []);
+  // Si ferma subito dopo il credito: basta vedere che la valigia va avanti.
+  state.failAt = "select:item_jev_profiles";
+  let status = 0;
+  try {
+    status = (await handler(conCase({
+      case_lungo: [{ house_id: "6a1f6f3e-1d2b-4c3a-9e8f-0a1b2c3d4e5f", nome: "Casa di altri", dalla_tappa: 0 }],
+    }))).status;
+  } catch {
+    // su develop la lettura dei profili fuori dal try fa rigettare l'handler
+  }
+  assertEquals(status === 400, false);
+  assertEquals(rpc().includes("consume_ai_credit"), true);
+  // Nessun oggetto letto per la casa sconosciuta: solo l'armadio di partenza.
+  assertEquals(state.calls.filter((c: string) => c === "select:items").length, 1);
+  state.failAt = undefined;
   delete state.queryResults.houses;
 });
 

@@ -281,14 +281,24 @@ export function chiudiPostiConCase(posti: PostoApp[], case_: CasaLungo[], usate:
  * della casa, non con quelle libere: kit e valigia chiedono le stesse cose
  * (le T-shirt del kit "mare" sono le T-shirt della valigia).
  */
-export function chiudiKitConCase(aggiunti: KitAggiunto[], case_: CasaLungo[], armadio: Capo[]):
+export function chiudiKitConCase(aggiunti: KitAggiunto[], case_: CasaLungo[], armadio: Capo[],
+  valigia: { giaLa: RigaGiaLa[]; capi: { item_id: string }[] }):
   { aggiunti: KitAggiunto[]; giaLa: RigaGiaLa[] } {
   if (!case_.length || case_.some((c) => c.dalla_tappa !== 0)) return { aggiunti, giaLa: [] };
+  // Un oggetto gia' lasciato a casa dalla valigia ha la sua riga: il kit non ne
+  // aggiunge un'altra. Uno che parte comunque (e' fra i capi) resta nel kit.
+  const giaLasciati = new Set(valigia.giaLa.flatMap((g) => (g.capo ? [g.capo.item_id] : [])));
+  const inValigia = new Set(valigia.capi.map((c) => String(c.item_id)));
   const perId = new Map(armadio.map((g) => [String(g.id), g]));
   const conOggetti = case_.map((casa) => ({ casa, oggetti: oggettiPerTipo(casa) }));
   const restano: KitAggiunto[] = [];
   const giaLa: RigaGiaLa[] = [];
   for (const a of aggiunti) {
+    if (giaLasciati.has(String(a.item_id))) continue;
+    if (inValigia.has(String(a.item_id))) {
+      restano.push(a);
+      continue;
+    }
     const g = perId.get(String(a.item_id));
     const tipi = g ? [tipoDiCapo(g), tipoEssenzialeDiCapo(g)].filter((t): t is string => !!t) : [];
     const dove = conOggetti.map(({ casa, oggetti }) => ({ casa, tipo: tipi.find((t) => (oggetti.get(t)?.copie ?? 0) >= a.copie), oggetti }))

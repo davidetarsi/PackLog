@@ -115,8 +115,9 @@ Deno.serve(async (req) => {
   // di soli posti, posti.ts); le versioni vecchie li ignorano, quindi 422 prima del credito.
   if (!righe.length && !armadioVuotoAmmesso(b)) return errore(422, "Wardrobe is empty");
   if (righe.length > MAX_CAPI) return errore(422, `Wardrobe too large (max ${MAX_CAPI} items)`);
-  // Le case lungo il viaggio, tranne quella da cui si parte: devono essere
-  // dell'utente (altrimenti 400, prima del credito); i loro oggetti, come l'armadio.
+  // Le case lungo il viaggio, tranne quella da cui si parte: contano solo quelle
+  // dell'utente gia' sul server. Una casa sconosciuta (di altri, o creata offline e
+  // non ancora sincronizzata) si ignora: la valigia si fa lo stesso, senza di lei.
   let caseLungo: CasaLungo[] | null = null;
   if (caseIn) {
     const altre = caseIn.filter((c) => c.house_id !== String(b.house_id).toLowerCase());
@@ -129,15 +130,20 @@ Deno.serve(async (req) => {
         console.error("[pack-trip] houses:", errCase.message);
         return errore(500, "Houses read failed");
       }
-      if ((mie ?? []).length !== ids.length) return errore(400, "'case_lungo' non valido");
-      const { data: oggetti, error: errOggetti } = await db.from("items")
-        .select("id, name, category, house_id, ai_metadata, quantity")
-        .eq("user_id", u.id).in("house_id", ids).eq("is_deleted", false).order("created_at").order("id");
+      const note = new Set((mie ?? []).map((h: Record<string, any>) => String(h.id).toLowerCase()));
+      const sconosciute = ids.filter((id) => !note.has(id));
+      if (sconosciute.length) console.warn("[pack-trip] case_lungo sconosciute, ignorate:", sconosciute.join(","));
+      const conosciute = ids.filter((id) => note.has(id));
+      const { data: oggetti, error: errOggetti } = conosciute.length
+        ? await db.from("items")
+          .select("id, name, category, house_id, ai_metadata, quantity")
+          .eq("user_id", u.id).in("house_id", conosciute).eq("is_deleted", false).order("created_at").order("id")
+        : { data: [], error: null };
       if (errOggetti) {
         console.error("[pack-trip] items delle case:", errOggetti.message);
         return errore(500, "Wardrobe read failed");
       }
-      for (const c of altre) {
+      for (const c of altre.filter((x) => note.has(x.house_id))) {
         const qui = (oggetti ?? []).filter((r: Record<string, any>) => String(r.house_id) === c.house_id);
         if (qui.length > MAX_CAPI) {
           console.warn("[pack-trip] casa lungo il viaggio troppo grande, ignorata:", c.house_id);
@@ -219,7 +225,7 @@ Deno.serve(async (req) => {
         attivita: attivitaGrezze(b.trip), mezzi,
       }, new Set(righe.map((x: Record<string, any>) => String(x.id))));
       if (caseLungo) {
-        const kitCase = chiudiKitConCase(esito.aggiunti, caseLungo, armadioApp);
+        const kitCase = chiudiKitConCase(esito.aggiunti, caseLungo, armadioApp, { giaLa, capi: uscita.capi });
         esito.aggiunti = kitCase.aggiunti;
         giaLa.push(...kitCase.giaLa);
       }

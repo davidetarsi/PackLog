@@ -48,10 +48,21 @@ test("copie gia' usate dalla valigia non contano due volte", () => {
 test("kit: un oggetto che la casa alla prima tappa ha resta li'; con la casa a meta' viaggio parte", () => {
   const armadio = caricaArmadio([{ id: "p-giacca", house_id: "h0", ...giacca } as RigaArmadio]);
   const aggiunti = [{ kit_id: "k-sci", item_id: "p-giacca", copie: 1 }];
-  const r = chiudiKitConCase(aggiunti, [casa(0, [giacca])], armadio);
+  const r = chiudiKitConCase(aggiunti, [casa(0, [giacca])], armadio, { giaLa: [], capi: [] });
   assert.deepEqual(r.aggiunti, []);
   assert.deepEqual(r.giaLa.map((g) => [g.house_id, g.capo]), [["h1", { item_id: "p-giacca", quantita: 1 }]]);
-  const dopo = chiudiKitConCase(aggiunti, [casa(1, [giacca])], armadio);
+  const dopo = chiudiKitConCase(aggiunti, [casa(1, [giacca])], armadio, { giaLa: [], capi: [] });
   assert.deepEqual(dopo.aggiunti, aggiunti);
   assert.deepEqual(dopo.giaLa, []);
+});
+
+test("kit: un oggetto gia' in gia_la o ancora in valigia non fa una seconda riga", () => {
+  const armadio = caricaArmadio([{ id: "p-giacca", house_id: "h0", ...giacca } as RigaArmadio]);
+  const aggiunti = [{ kit_id: "k-sci", item_id: "p-giacca", copie: 1 }];
+  const riga = { house_id: "h1", nome: "Casa dei genitori", tipo: "capo:Ski Jacket", copie: 1, item_ids_casa: ["c0"],
+    capo: { item_id: "p-giacca", quantita: 1 } };
+  const gia = chiudiKitConCase(aggiunti, [casa(0, [giacca])], armadio, { giaLa: [riga], capi: [] });
+  assert.deepEqual([gia.aggiunti, gia.giaLa], [[], []]);
+  const inValigia = chiudiKitConCase(aggiunti, [casa(0, [giacca])], armadio, { giaLa: [], capi: [{ item_id: "p-giacca" }] });
+  assert.deepEqual([inValigia.aggiunti, inValigia.giaLa], [aggiunti, []]);
 });

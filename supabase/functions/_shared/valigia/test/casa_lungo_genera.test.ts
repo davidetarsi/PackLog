@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { caricaArmadio, type RigaArmadio } from "../capo.ts";
 import { generaValigia } from "../genera.ts";
 import { scenarioFino } from "../casa_lungo.ts";
+import { postiApp } from "../posti.ts";
 
 const casi: any[] = JSON.parse(readFileSync(new URL("./oracolo_celle_campione.json", import.meta.url), "utf8"));
 const righe: Record<string, RigaArmadio[]> = {};
@@ -67,4 +68,58 @@ test("scenarioFino: le prime tappe, giorni sommati; prima tappa = niente; una ta
   assert.equal(una[0].destinazione, "Amman");
   assert.equal(una[0].giorni, scenario.legs[0].giorni);
   assert.equal(una[1].per_tappa, undefined);
+});
+
+/** Le voci di Cosa manca del giro, come in pack-trip. */
+function posti(c: any, r: any): string[] {
+  const { scenario } = c.viaggio;
+  const viaggio = { ...scenario, ...(scenario.legs?.length
+    ? { tappe: scenario.legs.map((l: any) => ({ nome: l.destinazione, giorni: l.giorni, attivita: l.attivita })) }
+    : { destinazione: { nome: scenario.destinazione } }) };
+  const salvate = new Map(righe[c.armadio].map((g) => [String(g.id), (g as any).quantity ?? null]));
+  return postiApp(r.valigia, r.motivi, salvate, {
+    meteo: r.meteo, viaggio, armadio: caricaArmadio(righe[c.armadio]), fabbisogni: r.fabbisogni,
+  }).posti.map((p) => `${p.tipo}×${p.copie}`);
+}
+
+/** Le voci nuove o piu' grandi di [dopo] rispetto a [prima] (stesso tipo con
+ *  meno copie va bene: la casa copre una parte). */
+function inPiu(prima: string[], dopo: string[]): string[] {
+  const copie = (xs: string[]) => {
+    const m = new Map<string, number>();
+    for (const x of xs) {
+      const [t, n] = x.split("×");
+      m.set(t, (m.get(t) ?? 0) + Number(n));
+    }
+    return m;
+  };
+  const p = copie(prima), d = copie(dopo);
+  return [...d].filter(([t, n]) => n > (p.get(t) ?? 0)).map(([t, n]) => `${t}×${n}`);
+}
+
+test("Cosa manca non chiede cio' che e' rimasto a casa (essenziali e igiene)", async () => {
+  const c = casi[0];
+  const prima = await gira(c);
+  // La casa ha tutti gli essenziali della valigia, in abbondanza.
+  const casa = caricaArmadio((prima.valigia.essenziali as any[]).map((e, i) => ({
+    id: `casa-${i}`, name: e.item, house_id: "h1", quantity: 99,
+  }) as RigaArmadio));
+  const r = await gira(c, { case: [{ house_id: "h1", nome: "Casa dei genitori", dalla_tappa: 0, capi: casa }] });
+  assert.ok(r.giaLa!.some((g) => g.tipo.startsWith("ess:")), "gli essenziali restano a casa");
+  assert.deepEqual(inPiu(posti(c, prima), posti(c, r)), [], "nessuna voce nuova in Cosa manca");
+});
+
+test("a tappe, casa alla seconda tappa con tutto: nessuna voce nuova in Cosa manca", async () => {
+  const c = casi[28];
+  const prima = await gira(c);
+  const v = prima.valigia as any;
+  const armadio = new Map(caricaArmadio(righe[c.armadio]).map((g) => [g.id, g]));
+  const casa = caricaArmadio([...v.ideali, ...v.ripieghi, ...v.essenziali].map((x: any, i: number) => {
+    const g = armadio.get(String(x.item_id));
+    return { id: `casa-${i}`, name: x.item, house_id: "h1", quantity: 99,
+      ai_metadata: g?.has_metadata ? { category: g.category, subCategory: g.sub_fine || g.sub_category } : undefined,
+    } as RigaArmadio;
+  }));
+  const r = await gira(c, { case: [{ house_id: "h1", nome: "Casa dei genitori", dalla_tappa: 1, capi: casa }] });
+  assert.deepEqual(inPiu(posti(c, prima), posti(c, r)), []);
 });

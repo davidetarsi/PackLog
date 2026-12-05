@@ -99,6 +99,14 @@ export async function generaValigia(sc: Record_, righe: RigaArmadio[], s: Serviz
     motivi: motivi as { capi: Record_[]; essenziali: Record_[] },
     salvate: new Map(righe.map((g) => [String(g.id), g.quantity ?? null])),
   });
+  if (conCase) {
+    // Cio' che manca all'armadio si guarda sulla valigia intera: quella ridotta
+    // ha i vuoti lasciati dalle case, che Cosa manca chiederebbe di nuovo. Le
+    // copie che mancano restano quelle della valigia che parte.
+    const daIntera = analizzaFabbisogni(intera, caricaArmadio(righe), viaggio, meteo);
+    fabbisogni.mancanti = daIntera.mancanti;
+    fabbisogni.essenzialiMancanti = daIntera.essenzialiMancanti;
+  }
   return {
     valigia, fabbisogni, motivi, perche: percheValigia(v, tag, motivi, s.lingua), geo, meteo,
     jev: { profili_nuovi: jev.profili_nuovi, errori: jev.errori }, uso: risposta.uso,
