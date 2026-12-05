@@ -1,0 +1,86 @@
+// Postgres vero per le prove delle funzioni SQL: ricrea il database
+// `packlog_test`, applica lo stub di Supabase (supabase_stub.sql) e le
+// migrazioni del repo in ordine, poi dà i client. Senza un Postgres
+// raggiungibile (PGHOST/PGPORT, predefinito localhost:54329) le prove si
+// saltano: in CI non c'è.
+//
+// Dalla radice della repo, con un Postgres 17 acceso:
+//   deno test --no-lock --allow-net=localhost:54329 --allow-env --allow-read --allow-sys supabase/tests/db
+import pg from "npm:pg@8.13.1";
+
+const CONFIG = {
+  host: Deno.env.get("PGHOST") ?? "localhost",
+  port: Number(Deno.env.get("PGPORT") ?? 54329),
+  user: Deno.env.get("PGUSER") ?? "postgres",
+};
+const DB = "packlog_test";
+const MIGRAZIONI = new URL("../../migrations/", import.meta.url);
+
+export type Client = pg.Client;
+
+/** C'è un Postgres a cui collegarsi. */
+export async function disponibile(): Promise<boolean> {
+  const c = new pg.Client({ ...CONFIG, database: "postgres" });
+  try {
+    await c.connect();
+    await c.end();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Il database da capo: stub di Supabase e tutte le migrazioni. pg_cron non
+ *  c'è in un Postgres normale: la riga che lo crea si toglie, lo stub ha
+ *  cron.schedule e cron.job. */
+export async function ricrea(): Promise<void> {
+  const admin = new pg.Client({ ...CONFIG, database: "postgres" });
+  await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+  await admin.query(`CREATE DATABASE ${DB}`);
+  await admin.end();
+
+  const c = await client();
+  try {
+    await c.query(await Deno.readTextFile(new URL("./supabase_stub.sql", import.meta.url)));
+    const file = [...Deno.readDirSync(MIGRAZIONI)]
+      .map((f) => f.name).filter((n) => n.endsWith(".sql")).sort();
+    for (const nome of file) {
+      const sql = (await Deno.readTextFile(new URL(nome, MIGRAZIONI)))
+        .replace(/^CREATE EXTENSION IF NOT EXISTS pg_cron.*$/m, "");
+      try {
+        await c.query(sql);
+      } catch (e) {
+        throw new Error(`${nome}: ${(e as Error).message}`);
+      }
+    }
+  } finally {
+    await c.end();
+  }
+}
+
+export async function client(): Promise<Client> {
+  const c = new pg.Client({ ...CONFIG, database: DB });
+  await c.connect();
+  return c;
+}
+
+/** Un utente nuovo (auth.users; il trigger crea la riga di public.users). */
+export async function nuovoUtente(c: Client): Promise<string> {
+  const { rows } = await c.query(
+    "INSERT INTO auth.users (email) VALUES ('prova@packlog.invalid') RETURNING id",
+  );
+  return rows[0].id;
+}
+
+/** Il primo valore della prima riga. */
+export async function valore<T = unknown>(c: Client, sql: string, params: unknown[] = []): Promise<T> {
+  const { rows } = await c.query(sql, params);
+  return Object.values(rows[0] ?? {})[0] as T;
+}
+
+export function uguali(attuale: unknown, atteso: unknown, cosa = "") {
+  if (JSON.stringify(attuale) !== JSON.stringify(atteso)) {
+    throw new Error(`${cosa ? cosa + ": " : ""}atteso ${JSON.stringify(atteso)}, ricevuto ${JSON.stringify(attuale)}`);
+  }
+}
