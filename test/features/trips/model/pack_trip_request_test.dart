@@ -483,6 +483,19 @@ void main() {
       );
     });
 
+    test('il nome della casa si taglia come i nomi delle tappe', () {
+      final lungo = 'Casa ' * 30;
+      final plan = TripWeatherRequest([
+        _stop(kMainStopKey, 'Genitori', d, 10, houseId: genitori),
+      ]);
+      final case_ = caseLungo(
+        plan: plan,
+        packingHouseId: milano,
+        myHouses: {genitori: lungo},
+      );
+      expect((case_.single['nome']! as String).length, lessThanOrEqualTo(80));
+    });
+
     test('packTripBody: case_lungo solo se ci sono case', () {
       final senza = packTripBody(
         plan: _onePlacePlan,

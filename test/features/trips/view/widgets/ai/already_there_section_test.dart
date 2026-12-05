@@ -40,7 +40,10 @@ void main() {
     await EasyLocalization.ensureInitialized();
   });
 
-  Future<List<AiAlreadyThere>> pump(WidgetTester tester) async {
+  Future<List<AiAlreadyThere>> pump(
+    WidgetTester tester, {
+    List<AiAlreadyThere> entries = const [_maglie, _giacca],
+  }) async {
     final presi = <AiAlreadyThere>[];
     await tester.pumpWidget(
       EasyLocalization(
@@ -59,8 +62,8 @@ void main() {
             home: Scaffold(
               body: SingleChildScrollView(
                 child: AlreadyThereSection(
-                  entries: const [_maglie, _giacca],
-                  names: const {'i1': 'T-shirt bianca'},
+                  entries: entries,
+                  names: const {'i1': 'T-shirt bianca', 'i2': 'T-shirt nera'},
                   onBringAnyway: (e) async => presi.add(e),
                 ),
               ),
@@ -93,5 +96,20 @@ void main() {
     await tester.tap(bottone);
     await tester.pump(AppMotion.tapCooldown);
     expect(presi, [_maglie]);
+  });
+
+  testWidgets('due T-shirt diverse nella stessa casa: due righe', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      entries: [
+        _maglie,
+        _maglie.copyWith(itemId: 'i2', copies: 1),
+      ],
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('T-shirt bianca ×2'), findsOneWidget);
+    expect(find.text('T-shirt nera'), findsOneWidget);
   });
 }

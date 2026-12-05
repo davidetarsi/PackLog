@@ -368,31 +368,33 @@ class TripNotifier extends _$TripNotifier with SyncedCrudNotifier<TripModel> {
     _emitSuitcaseEvents(trip, updatedTrip);
   }
 
-  /// Mette in valigia gli oggetti nati dai suggerimenti, ognuno nella sua
-  /// voce ([withAcceptedSuggestions]): [all] per "Aggiungi tutti", altrimenti
-  /// "Accetta il suggerimento" di una voce sola.
-  ///
-  /// Come [fillAiSlot]: una sola scrittura, stato pubblicato dopo il
-  /// salvataggio, un errore sale al chiamante. Viaggio, risultato senza posti
-  /// o nessuna voce conosciuta: nessuna scrittura.
-  ///
-  /// A differenza di [fillAiSlot] non registra modifiche alla valigia né
-  /// `ai_suitcase_changed`: accettare la proposta non è cambiarla, e gli
-  /// oggetti nati dai suggerimenti finirebbero fra quelli aggiunti
-  /// dall'utente. L'accettazione la misurano i suoi due eventi.
   /// "Portalo comunque": la riga di "Ce l'hai già a [casa]" torna in valigia
-  /// ([withBroughtAnyway]), con una scrittura sola.
-  Future<void> bringAnyway(
-    String tripId,
-    AiAlreadyThere entry, {
-    TripItem? item,
-  }) async {
+  /// ([withBroughtAnyway]), con una scrittura sola. L'oggetto si cerca nella
+  /// casa di partenza (caricandola se serve) e non supera i pezzi che ne hai;
+  /// se non c'è più, la riga sparisce e basta.
+  Future<void> bringAnyway(String tripId, AiAlreadyThere entry) async {
+    final String? houseId = _tripInState(tripId)?.aiResult?.houseId;
+    final String? itemId = entry.itemId;
+    ItemModel? source;
+    if (houseId != null && itemId != null) {
+      final items = await ref.read(itemNotifierProvider(houseId).future);
+      source = items.where((item) => item.id == itemId).firstOrNull;
+    }
     final TripModel? trip = _tripInState(tripId);
     if (trip == null) return;
     final TripModel updatedTrip = withBroughtAnyway(
       trip,
       entry,
-      item: item,
+      item: source == null
+          ? null
+          : TripItem(
+              id: source.id,
+              name: source.name,
+              category: source.category,
+              quantity: entry.copies,
+              originHouseId: source.houseId,
+            ),
+      maxCopies: source == null ? null : (source.quantity ?? 1),
       now: DateTime.now(),
     );
     if (identical(updatedTrip, trip)) return;
@@ -408,6 +410,18 @@ class TripNotifier extends _$TripNotifier with SyncedCrudNotifier<TripModel> {
     _analytics.trackAlreadyThereBringAnyway(type: entry.type);
   }
 
+  /// Mette in valigia gli oggetti nati dai suggerimenti, ognuno nella sua
+  /// voce ([withAcceptedSuggestions]): [all] per "Aggiungi tutti", altrimenti
+  /// "Accetta il suggerimento" di una voce sola.
+  ///
+  /// Come [fillAiSlot]: una sola scrittura, stato pubblicato dopo il
+  /// salvataggio, un errore sale al chiamante. Viaggio, risultato senza posti
+  /// o nessuna voce conosciuta: nessuna scrittura.
+  ///
+  /// A differenza di [fillAiSlot] non registra modifiche alla valigia né
+  /// `ai_suitcase_changed`: accettare la proposta non è cambiarla, e gli
+  /// oggetti nati dai suggerimenti finirebbero fra quelli aggiunti
+  /// dall'utente. L'accettazione la misurano i suoi due eventi.
   Future<void> acceptAiSlots(
     String tripId,
     Map<String, TripItem> itemsBySlotId, {

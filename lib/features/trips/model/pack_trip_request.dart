@@ -7,6 +7,12 @@ import 'trip_weather.dart';
 /// funzione).
 const _kMaxBagText = 80;
 
+/// I testi liberi che la funzione accetta (`MAX_TESTO`): oltre, si tagliano.
+const _kMaxText = 80;
+
+String _clip(String text) =>
+    text.length <= _kMaxText ? text : text.substring(0, _kMaxText).trim();
+
 /// Copie massime di un oggetto del kit: il massimo che la funzione accetta.
 const _kMaxCopie = 99;
 
@@ -150,7 +156,11 @@ List<Map<String, Object>> caseLungo({
   }
   return [
     for (final MapEntry(key: houseId, value: index) in first.entries)
-      {'house_id': houseId, 'nome': myHouses[houseId]!, 'dalla_tappa': index},
+      {
+        'house_id': houseId,
+        'nome': _clip(myHouses[houseId]!),
+        'dalla_tappa': index,
+      },
   ];
 }
 

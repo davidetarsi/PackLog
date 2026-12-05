@@ -1610,7 +1610,9 @@ void main() {
       originHouseId: 'h1',
     );
 
-    Future<void> load({List<TripItem> items = const []}) async {
+    /// Il viaggio con le due righe, e la T-shirt nella casa di partenza con
+    /// [owned] pezzi (null = quantità non salvata, cioè 1).
+    Future<void> load({List<TripItem> items = const [], int? owned = 9}) async {
       when(() => mockRepository.getAllTrips()).thenAnswer(
         (_) async => [
           TripModel(
@@ -1630,6 +1632,22 @@ void main() {
         ],
       );
       when(() => mockRepository.updateTrip(any())).thenAnswer((_) async {});
+      when(
+        () => (container.read(itemRepositoryProvider) as MockItemRepository)
+            .getItemsByHouseId('h1'),
+      ).thenAnswer(
+        (_) async => [
+          ItemModel(
+            id: 'i1',
+            houseId: 'h1',
+            name: 'T-shirt bianca',
+            category: ItemCategory.vestiti,
+            quantity: owned,
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+        ],
+      );
       await container.read(tripNotifierProvider.future);
     }
 
@@ -1642,7 +1660,7 @@ void main() {
 
         await container
             .read(tripNotifierProvider.notifier)
-            .bringAnyway('t1', capo, item: tShirt(2));
+            .bringAnyway('t1', capo);
 
         verify(() => mockRepository.updateTrip(any())).called(1);
         expect(current().items.single.quantity, 5);
@@ -1654,14 +1672,35 @@ void main() {
       },
     );
 
-    test('oggetto non in valigia: entra con le copie', () async {
-      await load();
+    test(
+      'oggetto non in valigia: entra con le copie, dalla casa di partenza',
+      () async {
+        await load();
+
+        await container
+            .read(tripNotifierProvider.notifier)
+            .bringAnyway('t1', capo);
+
+        expect(
+          current().items.map(
+            (i) => (i.id, i.name, i.quantity, i.originHouseId),
+          ),
+          [('i1', 'T-shirt bianca', 2, 'h1')],
+        );
+      },
+    );
+
+    test('mai piu\' dei pezzi che hai: si ferma alla quantità', () async {
+      // Due copie rimaste a casa, ma di questa T-shirt ne hai una sola
+      // (quantità non salvata).
+      await load(owned: null);
 
       await container
           .read(tripNotifierProvider.notifier)
-          .bringAnyway('t1', capo, item: tShirt(2));
+          .bringAnyway('t1', capo);
 
-      expect(current().items.map((i) => (i.id, i.quantity)), [('i1', 2)]);
+      expect(current().items.single.quantity, 1);
+      expect(current().aiResult!.alreadyThere, [voce]);
     });
 
     test('voce di Cosa manca: torna aperta', () async {

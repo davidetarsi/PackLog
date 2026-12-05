@@ -41,9 +41,14 @@ class AlreadyThereSection extends StatelessWidget {
           ),
           DsSettingsGroup(
             children: [
-              for (final entry in house)
+              for (final (index, entry) in house.indexed)
                 DsSettingsRow(
-                  key: Key('already_there_${entry.houseId}_${entry.type}'),
+                  // Una riga per oggetto di partenza o voce: il tipo da solo
+                  // si ripete (tre T-shirt diverse).
+                  key: Key(
+                    'already_there_${entry.houseId}_'
+                    '${entry.itemId ?? entry.slot?.id ?? entry.type}_$index',
+                  ),
                   label: _label(entry),
                   trailing: DsTextButton(
                     label: 'trips.already_there.bring'.tr(),

@@ -180,37 +180,8 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
   /// della casa di partenza torna in valigia, o la voce in "Cosa manca".
   Future<void> _bringAnyway(AiAlreadyThere entry) async {
     final notifier = _container.read(tripNotifierProvider.notifier);
-    final houseId = _container
-        .read(tripNotifierProvider)
-        .valueOrNull
-        ?.where((trip) => trip.id == tripId)
-        .firstOrNull
-        ?.aiResult
-        ?.houseId;
-    final itemId = entry.itemId;
-    final source = itemId == null || houseId == null
-        ? null
-        : _container
-              .read(itemNotifierProvider(houseId))
-              .valueOrNull
-              ?.where((item) => item.id == itemId)
-              .firstOrNull;
     try {
-      await runSuitcaseMutation(
-        () => notifier.bringAnyway(
-          tripId,
-          entry,
-          item: source == null
-              ? null
-              : TripItem(
-                  id: source.id,
-                  name: source.name,
-                  category: source.category,
-                  quantity: entry.copies,
-                  originHouseId: source.houseId,
-                ),
-        ),
-      );
+      await runSuitcaseMutation(() => notifier.bringAnyway(tripId, entry));
     } catch (_) {
       if (mounted) AppSnackBar.showError(context, 'errors.save_error'.tr());
     }
