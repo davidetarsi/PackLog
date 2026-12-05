@@ -5,6 +5,7 @@ import '../../../../../shared/widgets/ds_group_header.dart';
 import '../../../../../shared/widgets/ds_settings.dart';
 import '../../../../../shared/widgets/ds_text_button.dart';
 import '../../../model/ai_packing.dart';
+import '../../../model/already_there.dart';
 
 /// "Ce l'hai già a [casa]": ciò che la valigia AI ha lasciato nelle case
 /// lungo il viaggio, un gruppo per casa, con "Portalo comunque" su ogni riga.
@@ -63,7 +64,10 @@ class AlreadyThereSection extends StatelessWidget {
   }
 
   String _label(AiAlreadyThere entry) {
-    final name = entry.slot?.name ?? names[entry.itemId] ?? entry.type;
+    final name =
+        entry.slot?.name ??
+        names[entry.itemId] ??
+        alreadyThereTypeLabel(entry.type);
     return entry.copies > 1 ? '$name ×${entry.copies}' : name;
   }
 }

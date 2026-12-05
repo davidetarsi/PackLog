@@ -1,5 +1,18 @@
+import '../../items/model/clothing_labels.dart';
 import 'ai_packing.dart';
 import 'trip_model.dart';
+
+/// Il nome di una riga di "Ce l'hai già a [casa]" che non ne ha uno suo: la
+/// chiave del tipo ("capo:T-Shirt", "ess:igiene") in parole. I capi con
+/// l'etichetta del catalogo nella lingua attiva; il resto, e i capi che il
+/// catalogo non conosce, con la parte dopo i due punti.
+String alreadyThereTypeLabel(String type) {
+  final separator = type.indexOf(':');
+  final key = separator == -1 ? '' : type.substring(separator + 1);
+  if (key.isEmpty) return type;
+  if (type.startsWith('capo:')) return clothingTypeLabel(key);
+  return '${key[0].toUpperCase()}${key.substring(1)}';
+}
 
 /// "Portalo comunque" su una riga di "Ce l'hai già a [casa]": la riga esce da
 /// [AiPackingResult.alreadyThere] e torna in valigia. Con [item] (l'oggetto
