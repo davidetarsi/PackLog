@@ -1,6 +1,6 @@
 # PackLog — passaggio di consegne
 
-Aggiornato: 5 dicembre 2026. Qui c'è solo ciò che è ancora aperto, più come riprendere. Ciò che è chiuso resta nella storia di git e nella memoria. Si aggiorna a ogni lavoro chiuso o decisione presa.
+Aggiornato: 6 dicembre 2026. Qui c'è solo ciò che è ancora aperto, più come riprendere. Ciò che è chiuso resta nella storia di git e nella memoria. Si aggiorna a ogni lavoro chiuso o decisione presa.
 
 ## Per riprendere
 
@@ -16,10 +16,11 @@ In una sessione nuova: "leggi `/srv/claude/workspaces/PackLog-proposte/docs/supe
 
 ### a) Cose di Davide
 
-**a0. Ordine di unione delle 10 PR aperte (5 dic, provato).** Tutte verso develop (o main per il banco), nessuna impilata: link precompilati in scratchpad `pr/tutte/links.txt` (temporaneo; si rigenerano con `pr/tutte/genera.py`). Unione di prova di tutti i rami sopra develop 0d7d9424 nel worktree PackLog-prova-merge: nessun conflitto, analyzer pulito, app 2872 test verdi, test del server verdi tranne `tassonomia_catalogo` (rosso anche su develop). La CI non fa deploy di Supabase: unire in develop avvia solo la build DEV dell'APK.
+**a0. Ordine di unione delle PR aperte (5 dic, provato).** Tutte verso develop (o main per il banco), nessuna impilata: link precompilati in scratchpad `pr/tutte/links.txt` (temporaneo; si rigenerano con `pr/tutte/genera.py`). Unione di prova di tutti i rami sopra develop 0d7d9424 nel worktree PackLog-prova-merge: nessun conflitto, analyzer pulito, app 2872 test verdi, test del server verdi tranne `tassonomia_catalogo` (rosso anche su develop). La CI non fa deploy di Supabase: unire in develop avvia solo la build DEV dell'APK.
 1. `feat/operazioni-ai` → 2. `feat/casa-di-arrivo-server` (contiene la 1, conflitto già risolto) → 3. `feat/operazioni-ai-app` → 4. `feat/casa-di-arrivo-app` → 5. `refactor/voce-stati` → 6. `feat/valigia-personalizza` → 7. `perf/test-lenti` → 8. `feat/pulizia-db` (contiene la 1; solo dopo i controlli sul DB, punto a1).
 - Banco: `feat/allinea-app-dicembre` → main, poi `feat/casa-di-arrivo` (la contiene).
 - Deploy: `pack-trip` una volta sola, dopo la migrazione dell'operation ID, con dentro anche la casa di arrivo.
+- Dal 6 dic, in qualsiasi ordine: `fix/test-tassonomia-catalogo` (d8a6d3b9, worktree PackLog-tassonomia; il test rosso su develop) e `test/prova-fluidita` (9f969491, worktree PackLog-fluidita; vedi b). Link in scratchpad `minori/link.txt` e `fluidita/link.txt`.
 
 **a1. Operation ID AI e pulizia del DB.** Disegno `specs/2026-12-04-operazioni-ai-e-pulizia-db-design.md`, memoria `operation-id-ai.md`, registro in `PackLog-opid/.superpowers/sdd/2026-12-04-operazioni-ai/progress.md`. Tre rami pushati, revisione finale fatta e corretta, PR da aprire:
 - `feat/operazioni-ai` → develop (81f0730e, worktree PackLog-opid): migrazione `20261204090000_operazioni_ai.sql` (ai_operations, begin/finish/fail, manutenzione cron) e pack-trip e item-metadata con `operation_id`. Davide: migrazione su DEV, deploy di pack-trip e item-metadata su DEV, prova, poi PROD.
@@ -33,7 +34,8 @@ In una sessione nuova: "leggi `/srv/claude/workspaces/PackLog-proposte/docs/supe
 - Il 5 dic su `feat/operazioni-ai` (4ac92a5c) corretto `versione_generatore.test.ts`, che cercava `risposta = json(200, {` diventato `corpoRisposta`.
 - `feat/casa-di-arrivo-app` → develop (92b32120, worktree PackLog-arrivo-app): "Ce l'hai già a [casa]" con "Portalo comunque"; compatibile col server di oggi.
 - Banco `feat/casa-di-arrivo` → `feat/allinea-app-dicembre` (b5d742f, bench-dicembre): `casa_lungo.py`, stessi 10 casi.
-- Minori rimandati (nel registro): oggetto contato sia come capo sia come essenziale, query degli oggetti delle case senza limite, spunta non azzerata aggiungendo copie, etichetta grezza senza nome, suggerimenti dei kit sui capi ridotti.
+- Minori corretti il 6 dic sugli stessi rami (le PR li prendono da sole): oggetti delle case letti per casa con `.limit(MAX_CAPI + 1)` (server d4c76788), spunta tolta alla riga che riceve copie (app 27f2f507), nome del capo dal catalogo al posto di "capo:T-Shirt" (app 1c09ba1d; gli essenziali mostrano la radice con la maiuscola, es. "Igiene").
+- Minori ancora aperti, scelte di Davide: un oggetto della casa vale sia come capo sia come essenziale (calzini da sci anche come calzini); i suggerimenti dei kit lavorano sui capi ridotti e possono proporre ciò che è rimasto a casa.
 - Link precompilati in scratchpad `pr/links-arrivo.txt` (temporaneo).
 
 **a2. Altre PR da aprire verso develop.**
@@ -57,10 +59,9 @@ In una sessione nuova: "leggi `/srv/claude/workspaces/PackLog-proposte/docs/supe
 
 ### b) Lavori aperti
 
-- **Cancellazione dell'account (`hard-delete-account`).** Protocollo a parte, da fare dopo l'operation ID (decisione di Davide, 3 dic): ricordarglielo quando le tre PR sono unite. Spec Codex `docs/superpowers/specs/2026-11-10-backend-operation-state.md` (nel repo PackLog, in develop).
+- **Cancellazione dell'account (`hard-delete-account`).** In discussione dal 6 dic (brainstorming). Trovato: la funzione cancella tabella per tabella e l'account per ultimo (un errore a metà lascia dati tolti e account vivo); tutte le 14 tabelle hanno `REFERENCES auth.users ON DELETE CASCADE`, quindi `auth.admin.deleteUser` da solo toglierebbe tutto in un colpo (da provare in locale e su DEV); dopo una risposta persa il retry prende 401 e l'app non sa l'esito. Domanda aperta a Davide: togliere anche i dati su Amplitude (`setUserId`) e Sentry (`SentryUser`)? Spec Codex `docs/superpowers/specs/2026-11-10-backend-operation-state.md` (nel repo PackLog, in develop).
 - **Profilo personale, parte 3.** Freddoloso/caloroso: tre voci che spostano tutte le soglie, compresi gli importanti. Definita, aspetta l'approvazione di Davide. Design `specs/2026-11-08-profilo-personale-design.md`, memoria `profilo-modifiche-valigia.md`. Prima di usare nel generatore gli eventi delle modifiche (`valigia_modifiche`) si guardano i dati; il clima si ricava lato server dal viaggio.
-- **Prova di fluidità in modalità profile.** La preparo io: un `integration_test` con `traceAction` sui flussi con animazioni (foglio dei posti, riga del kit, attesa); la lancia Davide sul telefono; si confronta prima e dopo sullo stesso dispositivo. Il VPS non ha KVM, quindi niente emulatore qui; Maestro sul Mac di Davide non dà numeri di fluidità. Memoria `punti-aperti-novembre.md`.
-- **Test rosso su develop:** `tassonomia_catalogo.test.ts` "di nuovo il catalogo di base: prompt di prima" (Deno, cartella `_shared/valigia/test`).
+- **Prova di fluidità in modalità profile (pronta il 6 dic, la lancia Davide).** Ramo `test/prova-fluidita` (9f969491, worktree PackLog-fluidita): `integration_test/fluidita_test.dart` con tre `traceAction` (`foglio_posti`, `kit`, `attesa_valigia_ai`), app vera con Drift in memoria e servizi finti (niente rete), driver `test_driver/perf_driver.dart` che scrive `build/fluidita/<data-ora>/riassunto.tsv`; istruzioni in `integration_test/README_fluidita.md`. Comando: `flutter drive --profile --flavor dev --driver=test_driver/perf_driver.dart --target=integration_test/fluidita_test.dart -d <id>`. Attenzione: sostituisce la PackLog Dev sul telefono e, con firma diversa, la disinstalla (dati locali persi). Verificato qui: flussi verdi come test di widget e col binding di integration_test sul flutter-tester, APK profile compila; mai girata su un telefono. Da guardare: overflow di 11 px nel flusso dei posti a 360×640. Memoria `punti-aperti-novembre.md`.
 
 ### c) Idee in attesa
 
