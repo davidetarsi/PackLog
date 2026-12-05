@@ -118,6 +118,122 @@ void main() {
     expect(after.items.single.isChecked, isFalse);
   });
 
+  test('isSuggestedItem vale per gli id segnati in una voce', () {
+    final trip = _trip([
+      _slot('s1').copyWith(suggestedItemIds: ['i1']),
+      _slot('s2'),
+    ]);
+
+    expect(isSuggestedItem(trip.aiResult, 'i1'), isTrue);
+    expect(isSuggestedItem(trip.aiResult, 'i2'), isFalse);
+    expect(isSuggestedItem(null, 'i1'), isFalse);
+  });
+
+  test('withRenamedItem cambia il nome in valigia e toglie il segno', () {
+    final trip = _trip(
+      [
+        _slot(
+          's1',
+          remaining: 0,
+        ).copyWith(addedItems: {'i1': 2}, suggestedItemIds: ['i1']),
+      ],
+      items: [_item('i1', 2), _item('i2', 1)],
+    );
+
+    final after = withRenamedItem(trip, 'i1', 'Calzini neri', now: _now);
+
+    expect(after.items.map((i) => i.name), ['Calzini neri', 'Calzini']);
+    expect(after.aiResult!.slots!.single.suggestedItemIds, isEmpty);
+    expect(after.aiResult!.slots!.single.addedItems, {'i1': 2});
+    expect(after.updatedAt, _now);
+  });
+
+  group('withSwappedItem', () {
+    TripItem other(String id) => TripItem(
+      id: id,
+      name: id,
+      category: ItemCategory.vestiti,
+      quantity: 1,
+      originHouseId: 'casa-1',
+    );
+
+    TripModel swapTrip({int generic = 1}) => _trip(
+      [
+        _slot(
+          's1',
+          copies: generic,
+          remaining: 0,
+        ).copyWith(addedItems: {'g1': generic}, suggestedItemIds: ['g1']),
+      ],
+      items: [other('a'), _item('g1', generic, checked: true), other('b')],
+    );
+
+    TripItem kway(int available) => TripItem(
+      id: 'w1',
+      name: 'K-Way blu',
+      category: ItemCategory.vestiti,
+      quantity: available,
+      originHouseId: 'casa-1',
+    );
+
+    test('withSwappedItem tiene posto e copie della voce', () {
+      final after = withSwappedItem(
+        swapTrip(),
+        genericId: 'g1',
+        replacement: kway(4),
+        now: _now,
+      );
+
+      expect(after.items.map((i) => i.id), ['a', 'w1', 'b']);
+      expect(after.items[1].quantity, 1);
+      expect(after.items[1].isChecked, isFalse);
+      final slot = after.aiResult!.slots!.single;
+      expect(slot.addedItems, {'w1': 1});
+      expect(slot.suggestedItemIds, isEmpty);
+      expect(slot.remaining, 0);
+      expect(after.updatedAt, _now);
+    });
+
+    test('withSwapUndone rimette il generico e tiene il resto', () {
+      final before = swapTrip();
+      final swapped = withSwappedItem(
+        before,
+        genericId: 'g1',
+        replacement: kway(4),
+        now: _now,
+      );
+      final meanwhile = swapped.copyWith(items: [...swapped.items, other('c')]);
+
+      final after = withSwapUndone(
+        meanwhile,
+        before: before,
+        genericId: 'g1',
+        replacementId: 'w1',
+        now: _now,
+      );
+
+      expect(after.items.map((i) => i.id), ['a', 'g1', 'b', 'c']);
+      expect(after.items[1].isChecked, isTrue);
+      final slot = after.aiResult!.slots!.single;
+      expect(slot.addedItems, {'g1': 1});
+      expect(slot.suggestedItemIds, ['g1']);
+      expect(after.updatedAt, _now);
+    });
+
+    test('withSwappedItem non dà più pezzi di quanti ne hai', () {
+      final after = withSwappedItem(
+        swapTrip(generic: 3),
+        genericId: 'g1',
+        replacement: kway(2),
+        now: _now,
+      );
+
+      expect(after.items[1].quantity, 2);
+      expect(after.aiResult!.slots!.single.addedItems, {'w1': 2});
+      expect(after.aiResult!.slots!.single.remaining, 0);
+    });
+  });
+
   test('withAcceptedSuggestions ignora le voci che non conosce', () {
     final trip = _trip([_slot('s1')]);
 
