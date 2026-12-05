@@ -16,6 +16,7 @@ import '../../items/model/item_model.dart';
 import '../../items/providers/item_provider.dart';
 import '../../items/repositories/item_repository.dart';
 import '../model/ai_packing.dart';
+import '../model/already_there.dart';
 import '../model/suggestion_accept.dart';
 import '../model/suitcase_edit.dart';
 import '../model/trip_model.dart';
@@ -379,6 +380,34 @@ class TripNotifier extends _$TripNotifier with SyncedCrudNotifier<TripModel> {
   /// `ai_suitcase_changed`: accettare la proposta non è cambiarla, e gli
   /// oggetti nati dai suggerimenti finirebbero fra quelli aggiunti
   /// dall'utente. L'accettazione la misurano i suoi due eventi.
+  /// "Portalo comunque": la riga di "Ce l'hai già a [casa]" torna in valigia
+  /// ([withBroughtAnyway]), con una scrittura sola.
+  Future<void> bringAnyway(
+    String tripId,
+    AiAlreadyThere entry, {
+    TripItem? item,
+  }) async {
+    final TripModel? trip = _tripInState(tripId);
+    if (trip == null) return;
+    final TripModel updatedTrip = withBroughtAnyway(
+      trip,
+      entry,
+      item: item,
+      now: DateTime.now(),
+    );
+    if (identical(updatedTrip, trip)) return;
+    await _repo.updateTrip(updatedTrip);
+    final List<TripModel>? current = state.valueOrNull;
+    if (current != null) {
+      state = AsyncData([
+        for (final currentTrip in current)
+          currentTrip.id == tripId ? updatedTrip : currentTrip,
+      ]);
+    }
+    ref.read(syncOrchestratorProvider).requestSync();
+    _analytics.trackAlreadyThereBringAnyway(type: entry.type);
+  }
+
   Future<void> acceptAiSlots(
     String tripId,
     Map<String, TripItem> itemsBySlotId, {

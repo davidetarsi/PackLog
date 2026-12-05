@@ -298,6 +298,7 @@ class AiPackingRun extends _$AiPackingRun {
           'days_to_departure': ?days,
           if (result != null) 'proposal_items': result.proposal.length,
           if (result != null) 'slots_count': result.slots?.length ?? 0,
+          if (result != null) 'already_there': result.alreadyThere.length,
           ...wardrobeStats(items ?? const []),
           ...tripContext(trip, luggage: request.luggage, weather: weather),
         },
