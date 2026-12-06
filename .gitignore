@@ -11,6 +11,11 @@
 .svn/
 .swiftpm/
 *.md
+# Documenti per chi contribuisce: devono essere nel repo.
+!CONTRIBUTING.md
+!CODE_OF_CONDUCT.md
+!SECURITY.md
+!.github/**/*.md
 migrate_working_dir/
 
 # IntelliJ related
@@ -70,3 +75,6 @@ ios/Runner/GoogleService-Info.plist
 # Stato locale della CLI Supabase: cambia a ogni `supabase link`,
 # non è configurazione di progetto.
 supabase/.temp/
+
+# Chiavi locali per --dart-define-from-file (vedi dart_defines.example.json)
+dart_defines.json

@@ -89,40 +89,20 @@ Since Drift performs lazy migrations, an incompatible imported database could le
 
 ## 🚀 Getting Started
 
-### 📋 Prerequisites
-* Flutter SDK 3.10+
-* Dart 3.10.4+
-* A [Geoapify](https://www.geoapify.com/) API Key.
+You need Flutter 3.38.5 and a Supabase project of your own (hosted or local
+with the Supabase CLI).
 
-### 🛠 Quick Start
+```bash
+git clone https://github.com/davidetarsi/PackLog.git
+cd PackLog
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+cp dart_defines.example.json dart_defines.json   # then fill in your keys
+flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=dart_defines.json
+```
 
-1.  **Clone the repository**
-    ```bash
-    git clone [https://github.com/your-username/packlog.git](https://github.com/your-username/packlog.git)
-    cd packlog
-    ```
-
-2.  **Install dependencies**
-    ```bash
-    flutter pub get
-    ```
-
-3.  **Environment Configuration**
-    Create a `.env` file in the root directory:
-    ```env
-    GEOAPIFY_KEY=your_api_key_here
-    ```
-
-4.  **Code Generation**
-    *Crucial for generating Drift tables, Freezed models, and Riverpod providers.*
-    ```bash
-    dart run build_runner build --delete-conflicting-outputs
-    ```
-
-5.  **Run the application**
-    ```bash
-    flutter run
-    ```
+The full setup (database, Google sign-in, edge functions) is in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -134,5 +114,22 @@ A `DataIntegrityService` runs health checks at startup to detect and repair orph
 
 ---
 
+## 🤝 Contributing
+
+Bug reports, ideas and pull requests are welcome: start from
+[CONTRIBUTING.md](CONTRIBUTING.md). Issues labelled
+[`good first issue`](https://github.com/davidetarsi/PackLog/labels/good%20first%20issue)
+are a good place to begin.
+
+---
+
 ## 📄 License
-Distributed under the MIT License. See `LICENSE` for more information.
+
+The code is released under the [Mozilla Public License 2.0](LICENSE): you may
+use, study and change it, keeping the copyright notice, and the files you
+modify stay open under the same licence.
+
+The name **PackLog** and its logo are not covered by the licence: please
+don't use them for your own apps.
+
+© 2026 Davide Tarsi
