@@ -121,22 +121,9 @@ class SupabaseAuthRepository implements AuthRepository {
     try {
       await _client.auth.refreshSession().timeout(const Duration(seconds: 15));
       return SessionCheck.valid;
-    } on sb.AuthRetryableFetchException {
-      return SessionCheck.offline;
-    } on sb.AuthException catch (e) {
-      // Utente cancellato, sessione revocata o assente: il server non la
-      // rinnoverà più. Un 5xx di Auth invece non dice niente.
-      if ((int.tryParse(e.statusCode ?? '') ?? 0) >= 500) {
-        return SessionCheck.offline;
-      }
-      debugPrint('[Auth] refreshSession rifiutato: ${e.code} ${e.message}');
-      return SessionCheck.gone;
-    } on TimeoutException {
-      return SessionCheck.offline;
     } catch (e) {
-      // SocketException, ClientException: rete.
-      debugPrint('[Auth] refreshSession senza rete: $e');
-      return SessionCheck.offline;
+      debugPrint('[Auth] refreshSession: $e');
+      return sessionCheckFor(e);
     }
   }
 
@@ -159,4 +146,32 @@ class SupabaseAuthRepository implements AuthRepository {
       return DeleteCall.offline;
     }
   }
+}
+
+/// L'esito di un rinnovo della sessione fallito con [error], per
+/// [AuthRepository.refreshSession].
+@visibleForTesting
+///
+/// `gone` solo quando Auth dice che la sessione o l'utente non ci sono più (o
+/// sul telefono non c'è una sessione): è ciò che succede dopo una
+/// cancellazione riuscita, perché la cascata toglie anche i refresh token.
+/// Tutto il resto (rete, limiti di richieste, errori del server, codici
+/// sconosciuti) è `offline`: non dice niente sull'account, e scambiarlo per
+/// "cancellato" farebbe credere all'utente di aver chiuso un account vivo.
+SessionCheck sessionCheckFor(Object error) {
+  if (error is sb.AuthSessionMissingException) return SessionCheck.gone;
+  if (error is sb.AuthRetryableFetchException) return SessionCheck.offline;
+  if (error is sb.AuthException) {
+    const goneCodes = {
+      'refresh_token_not_found',
+      'session_not_found',
+      'user_not_found',
+    };
+    if (goneCodes.contains(error.code)) return SessionCheck.gone;
+    if (error.code == null &&
+        error.message.toLowerCase().contains('refresh token not found')) {
+      return SessionCheck.gone;
+    }
+  }
+  return SessionCheck.offline;
 }

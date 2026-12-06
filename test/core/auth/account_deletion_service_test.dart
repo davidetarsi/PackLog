@@ -34,8 +34,13 @@ class _FakeRepo implements AuthRepository {
     if (signOutThrows) throw StateError('sessione già chiusa');
   }
 
+  AuthState auth = const AuthState.authenticated(
+    userId: 'user-1',
+    email: 'a@packlog.invalid',
+  );
+
   @override
-  AuthState get currentAuthState => const AuthState.unauthenticated();
+  AuthState get currentAuthState => auth;
 
   @override
   Stream<AuthState> get authStateChanges => const Stream.empty();
@@ -49,8 +54,9 @@ void main() {
   late int wipes;
   late AccountDeletionService service;
 
-  Future<bool?> pending() async => (await SharedPreferences.getInstance())
-      .getBool(kAccountDeletionPendingKey);
+  Future<String?> marker() async => (await SharedPreferences.getInstance())
+      .getString(kAccountDeletionPendingKey);
+  Future<bool> pending() async => await marker() != null;
 
   void build(_FakeRepo r) {
     repo = r;
@@ -87,7 +93,8 @@ void main() {
 
     test('rete caduta due volte: esito ignoto, segno lasciato', () async {
       build(_FakeRepo(calls: [DeleteCall.offline, DeleteCall.offline]));
-      expect(await service.delete(), AccountDeletionOutcome.failed);
+      expect(await service.delete(), AccountDeletionOutcome.unknown);
+      expect(await marker(), 'user-1');
       expect(repo.log.where((e) => e == 'call').length, 2);
       expect(wipes, 0);
       expect(await pending(), isTrue);
@@ -133,7 +140,7 @@ void main() {
           calls: [DeleteCall.unauthorized],
         ),
       );
-      expect(await service.delete(), AccountDeletionOutcome.failed);
+      expect(await service.delete(), AccountDeletionOutcome.unknown);
       expect(wipes, 0);
       expect(await pending(), isTrue);
     });
@@ -148,11 +155,16 @@ void main() {
       },
     );
 
-    test('sessione iniziale già sparita: si finisce e si svuota', () async {
-      build(_FakeRepo(sessions: [SessionCheck.gone]));
-      expect(await service.delete(), AccountDeletionOutcome.deleted);
-      expect(repo.log, ['refresh', 'signOut', 'wipe']);
-    });
+    test(
+      'sessione rifiutata prima della chiamata: niente detto come cancellato',
+      () async {
+        build(_FakeRepo(sessions: [SessionCheck.gone]));
+        expect(await service.delete(), AccountDeletionOutcome.needsLogin);
+        expect(repo.log, ['refresh']);
+        expect(wipes, 0);
+        expect(await pending(), isFalse);
+      },
+    );
 
     test('signOut che lancia: il telefono si svuota lo stesso', () async {
       build(_FakeRepo()..signOutThrows = true);
@@ -176,6 +188,31 @@ void main() {
   });
 
   group('resumeIfPending', () {
+    test('segno di un altro account: tolto, niente cancellato', () async {
+      SharedPreferences.setMockInitialValues({
+        kAccountDeletionPendingKey: 'user-A',
+      });
+      build(_FakeRepo());
+      expect(await service.resumeIfPending(), isNull);
+      expect(repo.log, isEmpty);
+      expect(wipes, 0);
+      expect(await pending(), isFalse);
+    });
+
+    test(
+      'segno e nessuna sessione (uscito prima di svuotare): svuota',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          kAccountDeletionPendingKey: 'user-1',
+        });
+        build(_FakeRepo(sessions: [SessionCheck.gone]));
+        repo.auth = const AuthState.unauthenticated();
+        expect(await service.resumeIfPending(), AccountDeletionOutcome.deleted);
+        expect(wipes, 1);
+        expect(await pending(), isFalse);
+      },
+    );
+
     test('senza segno: null e nessuna chiamata', () async {
       expect(await service.resumeIfPending(), isNull);
       expect(repo.log, isEmpty);
@@ -183,7 +220,7 @@ void main() {
 
     test('segno e sessione sparita: svuota e toglie il segno', () async {
       SharedPreferences.setMockInitialValues({
-        kAccountDeletionPendingKey: true,
+        kAccountDeletionPendingKey: 'user-1',
       });
       build(_FakeRepo(sessions: [SessionCheck.gone]));
       expect(await service.resumeIfPending(), AccountDeletionOutcome.deleted);
@@ -193,7 +230,7 @@ void main() {
 
     test('segno e sessione valida: rifà la cancellazione', () async {
       SharedPreferences.setMockInitialValues({
-        kAccountDeletionPendingKey: true,
+        kAccountDeletionPendingKey: 'user-1',
       });
       build(_FakeRepo());
       expect(await service.resumeIfPending(), AccountDeletionOutcome.deleted);
@@ -203,10 +240,10 @@ void main() {
 
     test('segno e niente rete: resta per il prossimo avvio', () async {
       SharedPreferences.setMockInitialValues({
-        kAccountDeletionPendingKey: true,
+        kAccountDeletionPendingKey: 'user-1',
       });
       build(_FakeRepo(sessions: [SessionCheck.offline]));
-      expect(await service.resumeIfPending(), AccountDeletionOutcome.failed);
+      expect(await service.resumeIfPending(), AccountDeletionOutcome.unknown);
       expect(wipes, 0);
       expect(await pending(), isTrue);
     });
@@ -221,6 +258,10 @@ void main() {
     expect(
       accountDeletionMessageKey(AccountDeletionOutcome.needsLogin),
       'profile.delete_account_needs_login',
+    );
+    expect(
+      accountDeletionMessageKey(AccountDeletionOutcome.unknown),
+      'profile.delete_account_unknown',
     );
   });
 }

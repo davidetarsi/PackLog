@@ -647,7 +647,8 @@
     "delete_account_confirm_prompt": "To confirm, type your email below ({}):",
     "delete_account_button": "Delete permanently",
     "delete_account_failed": "Deletion failed. Try again or contact support.",
-    "delete_account_needs_login": "Sign in again and retry deleting your account."
+    "delete_account_needs_login": "Sign in again and retry deleting your account.",
+    "delete_account_unknown": "We couldn't confirm your account was deleted because the connection dropped. We'll check next time you open the app."
   },
   "settings": {
     "title": "Profile",

@@ -77,7 +77,12 @@ export function createClient() {
     from: (table: string) => new Query(table),
     auth: {
       getUser: async (token: string) =>
-        token === "valid" && state().userId && !state().authDeleted
+        state().failAt === "auth:getUser:missing"
+          ? {
+            data: { user: null },
+            error: { status: 403, code: "user_not_found", message: "User from sub claim in JWT does not exist" },
+          }
+          : token === "valid" && state().userId && !state().authDeleted
           ? { data: { user: { id: state().userId } }, error: null }
           : { data: { user: null }, error: { message: "invalid" } },
       admin: {

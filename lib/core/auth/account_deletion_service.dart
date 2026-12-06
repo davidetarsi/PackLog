@@ -6,24 +6,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../sync/sync_provider.dart';
 import 'auth_provider.dart';
 import 'auth_repository.dart';
+import 'auth_state.dart';
 
 part 'account_deletion_service.g.dart';
 
-/// Segno "cancellazione in corso": scritto prima di chiamare il server, tolto
-/// solo quando il telefono è svuotato o si sa che non è stato cancellato
-/// niente. Sta nelle preferenze e non nel database Drift, che viene svuotato.
+/// Segno "cancellazione in corso": l'ID dell'account da cancellare, scritto
+/// prima di chiamare il server e tolto solo quando il telefono è svuotato o
+/// si sa che non è stato cancellato niente. Porta l'ID perché un altro account
+/// entrato dopo non venga mai cancellato al suo posto. Sta nelle preferenze e
+/// non nel database Drift, che viene svuotato.
 const kAccountDeletionPendingKey = 'account_deletion_pending';
 
 enum AccountDeletionOutcome {
   /// Account cancellato (o già sparito): sessione chiusa, telefono svuotato.
   deleted,
 
-  /// Non cancellato, oppure esito ignoto (rete): in quel caso il segno resta
-  /// e il prossimo avvio finisce il lavoro.
+  /// Non cancellato: account e dati intatti.
   failed,
 
   /// Il server rifiuta la sessione anche dopo il rinnovo: rientrare e riprovare.
   needsLogin,
+
+  /// Esito ignoto (rete caduta dopo la chiamata): il segno resta e il
+  /// prossimo avvio dell'app finisce il lavoro.
+  unknown,
 }
 
 /// "Elimina account" (GDPR art. 17) dal lato dell'app.
@@ -45,14 +51,18 @@ class AccountDeletionService {
   final Future<SharedPreferences> Function() _preferences;
 
   Future<AccountDeletionOutcome> delete() async {
-    await _setPending(true);
+    final userId = _currentUserId();
+    if (userId == null) return AccountDeletionOutcome.needsLogin;
+    await _setPending(userId);
     // Token fresco: un 401 da token scaduto non va scambiato per "cancellato".
     switch (await _repo.refreshSession()) {
       case SessionCheck.offline:
-        await _setPending(false);
+        await _setPending(null);
         return AccountDeletionOutcome.failed;
       case SessionCheck.gone:
-        return _finish();
+        // Nessuna chiamata è partita: non si può dire che sia cancellato.
+        await _setPending(null);
+        return AccountDeletionOutcome.needsLogin;
       case SessionCheck.valid:
         break;
     }
@@ -63,26 +73,36 @@ class AccountDeletionService {
       case DeleteCall.ok:
         return _finish();
       case DeleteCall.serverError:
-        await _setPending(false);
+        await _setPending(null);
         return AccountDeletionOutcome.failed;
       case DeleteCall.offline:
         // La risposta può essersi persa dopo la cancellazione: il segno resta.
-        return AccountDeletionOutcome.failed;
+        return AccountDeletionOutcome.unknown;
       case DeleteCall.unauthorized:
         return _afterUnauthorized();
     }
   }
 
-  /// All'avvio: finisce una cancellazione interrotta. `null` senza il segno.
+  /// All'avvio: finisce una cancellazione interrotta. `null` senza il segno, o
+  /// con il segno di un account diverso da quello entrato adesso.
   Future<AccountDeletionOutcome?> resumeIfPending() async {
     final prefs = await _preferences();
-    if (prefs.getBool(kAccountDeletionPendingKey) != true) return null;
+    final pending = prefs.getString(kAccountDeletionPendingKey);
+    if (pending == null) return null;
+    final current = _currentUserId();
+    if (current != null && current != pending) {
+      debugPrint('[AccountDeletion] segno di un altro account: lo tolgo');
+      await _setPending(null);
+      return null;
+    }
     debugPrint('[AccountDeletion] cancellazione interrotta: la riprendo');
+    // Senza sessione: l'uscita era già avvenuta, manca solo lo svuotamento.
+    if (current == null) return _finish();
     switch (await _repo.refreshSession()) {
       case SessionCheck.gone:
         return _finish();
       case SessionCheck.offline:
-        return AccountDeletionOutcome.failed;
+        return AccountDeletionOutcome.unknown;
       case SessionCheck.valid:
         return delete();
     }
@@ -94,13 +114,27 @@ class AccountDeletionService {
       case SessionCheck.gone:
         return _finish();
       case SessionCheck.offline:
-        return AccountDeletionOutcome.failed;
+        return AccountDeletionOutcome.unknown;
       case SessionCheck.valid:
-        if (await _repo.callHardDelete() == DeleteCall.ok) return _finish();
-        await _setPending(false);
-        return AccountDeletionOutcome.needsLogin;
+        switch (await _repo.callHardDelete()) {
+          case DeleteCall.ok:
+            return _finish();
+          case DeleteCall.offline:
+            return AccountDeletionOutcome.unknown;
+          case DeleteCall.serverError:
+            await _setPending(null);
+            return AccountDeletionOutcome.failed;
+          case DeleteCall.unauthorized:
+            await _setPending(null);
+            return AccountDeletionOutcome.needsLogin;
+        }
     }
   }
+
+  String? _currentUserId() => switch (_repo.currentAuthState) {
+    Authenticated(:final userId) => userId,
+    Unauthenticated() => null,
+  };
 
   /// Esce (ferma anche la sincronizzazione col cambio di sessione), svuota il
   /// telefono, poi toglie il segno: se l'app muore prima, il segno resta e il
@@ -112,14 +146,14 @@ class AccountDeletionService {
       debugPrint('[AccountDeletion] signOut fallito, si prosegue: $e');
     }
     await _wipeLocalData();
-    await _setPending(false);
+    await _setPending(null);
     return AccountDeletionOutcome.deleted;
   }
 
-  Future<void> _setPending(bool value) async {
+  Future<void> _setPending(String? userId) async {
     final prefs = await _preferences();
-    if (value) {
-      await prefs.setBool(kAccountDeletionPendingKey, true);
+    if (userId != null) {
+      await prefs.setString(kAccountDeletionPendingKey, userId);
     } else {
       await prefs.remove(kAccountDeletionPendingKey);
     }
@@ -133,6 +167,7 @@ String? accountDeletionMessageKey(AccountDeletionOutcome outcome) =>
       AccountDeletionOutcome.deleted => null,
       AccountDeletionOutcome.failed => 'profile.delete_account_failed',
       AccountDeletionOutcome.needsLogin => 'profile.delete_account_needs_login',
+      AccountDeletionOutcome.unknown => 'profile.delete_account_unknown',
     };
 
 @Riverpod(keepAlive: true)

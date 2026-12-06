@@ -121,3 +121,11 @@ Deno.test("utente già cancellato in Auth: 200", async () => {
   const response = await handler(post());
   assertEquals(response.status, 200);
 });
+
+Deno.test("risposta persa: al nuovo tentativo l'utente non esiste più in Auth, 200", async () => {
+  daCapo({ failAt: "auth:getUser:missing" });
+  const response = await handler(post());
+  assertEquals(response.status, 200);
+  assertEquals(await response.json(), { deleted: true });
+  assertEquals(state.calls.some((c) => c.startsWith("auth:delete") || c.startsWith("tgram:")), false);
+});

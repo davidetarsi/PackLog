@@ -64,6 +64,15 @@ Deno.serve(async (req) => {
   } = await supabaseAdmin.auth.getUser(
     authHeader.startsWith("Bearer ") ? authHeader.slice(7) : authHeader,
   );
+  // Risposta persa: il token è ancora firmato bene ma l'utente non c'è più,
+  // quindi la cancellazione di prima è andata a buon fine.
+  if (authError && utenteInesistente(authError)) {
+    console.log("[hard-delete] user already deleted");
+    return new Response(JSON.stringify({ deleted: true }), {
+      status: 200,
+      headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    });
+  }
   if (authError || !user) return errorResponse(401, "Invalid token");
 
   const userId = user.id;
@@ -103,5 +112,6 @@ Deno.serve(async (req) => {
 
 /** Un tentativo precedente ha già cancellato l'account (risposta persa). */
 function utenteInesistente(e: { status?: number; code?: string; message?: string }): boolean {
-  return e.code === "user_not_found" || e.status === 404 || /user not found/i.test(e.message ?? "");
+  return e.code === "user_not_found" || e.status === 404 ||
+    /user not found|user from sub claim in jwt does not exist/i.test(e.message ?? "");
 }
