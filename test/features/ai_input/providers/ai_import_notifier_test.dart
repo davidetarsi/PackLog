@@ -76,6 +76,7 @@ void _stubServiceSuccess(
     () => service.processClothingItem(
       any(),
       isStillValid: any(named: 'isStillValid'),
+      operationId: any(named: 'operationId'),
     ),
   ).thenAnswer((_) async => results);
 }
@@ -229,6 +230,7 @@ void main() {
           () => service.processClothingItem(
             any(),
             isStillValid: any(named: 'isStillValid'),
+            operationId: any(named: 'operationId'),
           ),
         ).thenThrow(const GptLimitExceededException('Monthly limit reached'));
 
@@ -256,6 +258,7 @@ void main() {
           () => service.processClothingItem(
             any(),
             isStillValid: any(named: 'isStillValid'),
+            operationId: any(named: 'operationId'),
           ),
         ).thenThrow(const VisionAnalysisException('Vision failed'));
 
@@ -284,6 +287,7 @@ void main() {
           () => service.processClothingItem(
             any(),
             isStillValid: any(named: 'isStillValid'),
+            operationId: any(named: 'operationId'),
           ),
         ).thenAnswer((_) async {
           callCount++;
@@ -315,6 +319,7 @@ void main() {
           () => service.processClothingItem(
             any(),
             isStillValid: any(named: 'isStillValid'),
+            operationId: any(named: 'operationId'),
           ),
         ).thenThrow(Exception('Unexpected DB error'));
 
@@ -342,6 +347,7 @@ void main() {
           () => service.processClothingItem(
             any(),
             isStillValid: any(named: 'isStillValid'),
+            operationId: any(named: 'operationId'),
           ),
         ).thenAnswer((_) => completer.future);
 
@@ -363,6 +369,7 @@ void main() {
           () => service.processClothingItem(
             any(),
             isStillValid: any(named: 'isStillValid'),
+            operationId: any(named: 'operationId'),
           ),
         ).called(1);
 
@@ -381,6 +388,7 @@ void main() {
         () => service.processClothingItem(
           any(),
           isStillValid: any(named: 'isStillValid'),
+          operationId: any(named: 'operationId'),
         ),
       ).thenAnswer((_) => pending.future);
       final notifier = container.read(aiImportNotifierProvider.notifier);
@@ -401,6 +409,7 @@ void main() {
         () => service.processClothingItem(
           any(),
           isStillValid: any(named: 'isStillValid'),
+          operationId: any(named: 'operationId'),
         ),
       ).thenAnswer((_) {
         calls++;
@@ -514,6 +523,7 @@ void main() {
         () => service.processClothingItem(
           any(),
           isStillValid: any(named: 'isStillValid'),
+          operationId: any(named: 'operationId'),
         ),
       ).thenAnswer((_) {
         calls++;
@@ -559,6 +569,7 @@ void main() {
         () => service.processClothingItem(
           any(),
           isStillValid: any(named: 'isStillValid'),
+          operationId: any(named: 'operationId'),
         ),
       );
       expect(container.read(aiImportNotifierProvider).isLoading, isFalse);
@@ -568,6 +579,74 @@ void main() {
   // ── retryFailed() ──────────────────────────────────────────────────────────
 
   group('retryFailed()', () {
+    test(
+      'un operation id che non vale più: Riprova ne usa uno nuovo',
+      () async {
+        final service = MockAiClothingAnalyzerService();
+        final container = _makeContainer(service: service);
+        addTearDown(container.dispose);
+        final file = File('${Directory.systemTemp.path}/op_stale.png')
+          ..writeAsBytesSync(Uint8List.fromList([4]));
+        final ids = <String?>[];
+        when(
+          () => service.processClothingItem(
+            any(),
+            isStillValid: any(named: 'isStillValid'),
+            operationId: any(named: 'operationId'),
+          ),
+        ).thenAnswer((invocation) async {
+          ids.add(invocation.namedArguments[#operationId] as String?);
+          if (ids.length == 1) {
+            throw const AnalysisStaleOperationException('scaduta');
+          }
+          return [_fakeResult(name: 'A')];
+        });
+
+        final notifier = container.read(aiImportNotifierProvider.notifier);
+        await notifier.processFiles([file]);
+        await notifier.retryFailed();
+
+        expect(ids, hasLength(2));
+        expect(ids[1], isNot(ids[0]));
+      },
+    );
+
+    test(
+      'la stessa foto riprovata ha lo stesso operation id; dopo reset è nuovo',
+      () async {
+        final service = MockAiClothingAnalyzerService();
+        final container = _makeContainer(service: service);
+        addTearDown(container.dispose);
+        final file = File('${Directory.systemTemp.path}/op_id.png')
+          ..writeAsBytesSync(Uint8List.fromList([3]));
+        final ids = <String?>[];
+        var fails = true;
+        when(
+          () => service.processClothingItem(
+            any(),
+            isStillValid: any(named: 'isStillValid'),
+            operationId: any(named: 'operationId'),
+          ),
+        ).thenAnswer((invocation) async {
+          ids.add(invocation.namedArguments[#operationId] as String?);
+          if (fails) throw const AnalysisNetworkException('down');
+          return [_fakeResult(name: 'A')];
+        });
+
+        final notifier = container.read(aiImportNotifierProvider.notifier);
+        await notifier.processFiles([file]);
+        fails = false;
+        await notifier.retryFailed();
+        notifier.reset();
+        await notifier.processFiles([file]);
+
+        expect(ids, hasLength(3));
+        expect(ids[0], isNotNull);
+        expect(ids[1], ids[0]);
+        expect(ids[2], isNot(ids[0]));
+      },
+    );
+
     test(
       'riprocessa solo le foto non riuscite, senza duplicare i gruppi',
       () async {
@@ -586,6 +665,7 @@ void main() {
           () => service.processClothingItem(
             any(),
             isStillValid: any(named: 'isStillValid'),
+            operationId: any(named: 'operationId'),
           ),
         ).thenAnswer((_) async {
           call++;
@@ -610,6 +690,7 @@ void main() {
           () => service.processClothingItem(
             any(),
             isStillValid: any(named: 'isStillValid'),
+            operationId: any(named: 'operationId'),
           ),
         ).thenAnswer((_) async => [_fakeResult(name: 'B')]);
         await notifier.retryFailed();
@@ -635,6 +716,7 @@ void main() {
         () => service.processClothingItem(
           any(),
           isStillValid: any(named: 'isStillValid'),
+          operationId: any(named: 'operationId'),
         ),
       );
     });
@@ -1250,6 +1332,7 @@ void main() {
         () => service.processClothingItem(
           any(),
           isStillValid: any(named: 'isStillValid'),
+          operationId: any(named: 'operationId'),
         ),
       ).called(1);
 
@@ -1272,6 +1355,7 @@ void main() {
         () => service.processClothingItem(
           any(),
           isStillValid: any(named: 'isStillValid'),
+          operationId: any(named: 'operationId'),
         ),
       ).thenAnswer((_) => analysis.future);
       final processing = notifier.processFiles([_fakeFile()]);

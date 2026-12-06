@@ -17,8 +17,12 @@ class MemoryAssetLoader extends AssetLoader {
       translations[locale.toString()] ?? translations['en_US']!;
 }
 
-/// Dizionari it-IT e en-US letti da `assets/translations`.
-Map<String, Map<String, dynamic>> readAppTranslations() => {
+Map<String, Map<String, dynamic>>? _traduzioni;
+
+/// Dizionari it-IT e en-US letti da `assets/translations`: una volta sola per
+/// file di test (circa 2 ms a lettura, e molti test la chiamano a ogni caso).
+/// Solo lettura: nessun test li modifica.
+Map<String, Map<String, dynamic>> readAppTranslations() => _traduzioni ??= {
   'it_IT':
       jsonDecode(File('assets/translations/it-IT.json').readAsStringSync())
           as Map<String, dynamic>,

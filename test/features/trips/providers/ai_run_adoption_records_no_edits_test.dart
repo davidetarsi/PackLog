@@ -24,6 +24,7 @@ import 'package:pack_log/features/trips/services/pack_trip_service.dart';
 import 'package:sentry_flutter/sentry_flutter.dart' show SentryLevel;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/attendi.dart';
 import '../../../helpers/test_database_setup.dart';
 
 /// La valigia AI salvata da `aiPackingRunProvider` con il TripNotifier vero e
@@ -56,6 +57,7 @@ class _Service extends PackTripService {
   Future<AiPackingResult> generate(
     Map<String, dynamic> body, {
     required String houseId,
+    String? operationId,
   }) async => result;
 }
 
@@ -182,13 +184,14 @@ void main() {
   Future<void> runAndWait(AiPackingRequest request) async {
     await container.read(tripNotifierProvider.future);
     container.read(aiPackingRunProvider.notifier).start(request);
-    for (var i = 0; i < 100; i++) {
-      if (container.read(aiPackingRunProvider) is AiRunDone) break;
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
+    await attendiFinche(
+      () async => container.read(aiPackingRunProvider) is AiRunDone,
+    );
     expect(container.read(aiPackingRunProvider), isA<AiRunDone>());
-    // La coda si scrive in background: si lascia il tempo di farlo.
-    await Future<void>.delayed(const Duration(milliseconds: 150));
+    // La coda si scrive in background: il controllo in fondo mostra che una
+    // modifica arriva nel DB entro un giro del ciclo di eventi. Se ne
+    // lasciano passare cento, senza orologio, prima di dire che non c'è.
+    await pumpEventQueue(times: 100);
   }
 
   test('ai_run_adoption_records_no_edits: viaggio nuovo (addTrip)', () async {
@@ -249,10 +252,9 @@ void main() {
           .read(tripNotifierProvider.notifier)
           .updateTrip(adopted.copyWith(items: const []));
 
-      for (var i = 0; i < 100; i++) {
-        if ((await db.suitcaseEditsDao.pending()).isNotEmpty) break;
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
+      await attendiFinche(
+        () async => (await db.suitcaseEditsDao.pending()).isNotEmpty,
+      );
       expect(await db.suitcaseEditsDao.pending(), hasLength(1));
     },
   );

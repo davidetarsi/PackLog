@@ -29,14 +29,17 @@ class _Analytics extends Mock implements CoreAnalyticsService {}
 class _FakeService extends PackTripService {
   _FakeService() : super(token: () => 'jwt');
   var calls = 0;
+  final operationIds = <String?>[];
   Completer<AiPackingResult> pending = Completer();
 
   @override
   Future<AiPackingResult> generate(
     Map<String, dynamic> body, {
     required String houseId,
+    String? operationId,
   }) {
     calls++;
+    operationIds.add(operationId);
     pending = Completer();
     return pending.future;
   }
@@ -188,8 +191,9 @@ void main() {
   AiPackingRun run() => container.read(aiPackingRunProvider.notifier);
   AiPackingRunState state() => container.read(aiPackingRunProvider);
 
-  Future<void> settle() =>
-      Future<void>.delayed(const Duration(milliseconds: 20));
+  /// Il lavoro è fatto di future senza timer: cinquanta giri del ciclo di
+  /// eventi lo portano a fondo, senza aspettare l'orologio.
+  Future<void> settle() => pumpEventQueue(times: 50);
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -280,6 +284,42 @@ void main() {
     service.pending.complete(_result());
     await retried;
     expect(state(), isA<AiRunDone>());
+  });
+
+  test('retry_reuses_the_operation_id', () async {
+    build();
+    run().start(_request(_trip('t1'), isNew: true));
+    service.pending.completeError(const PackTripNetworkException('rete'));
+    await settle();
+    final retried = run().retry();
+    await settle();
+    expect(service.operationIds, hasLength(2));
+    expect(service.operationIds.first, isNotNull);
+    expect(service.operationIds.last, service.operationIds.first);
+    service.pending.complete(_result());
+    await retried;
+  });
+
+  test('a_new_start_has_a_new_operation_id', () async {
+    build();
+    run().start(_request(_trip('t1'), isNew: true));
+    service.pending.completeError(const PackTripException('boom'));
+    await settle();
+    run().start(_request(_trip('t1'), isNew: true));
+    await settle();
+    expect(service.operationIds, hasLength(2));
+    expect(service.operationIds.last, isNot(service.operationIds.first));
+  });
+
+  test('stale_operation_retries_with_a_new_id', () async {
+    build();
+    run().start(_request(_trip('t1'), isNew: true));
+    service.pending.completeError(const PackTripStaleOperationException());
+    await settle();
+    unawaited(run().retry());
+    await settle();
+    expect(service.operationIds, hasLength(2));
+    expect(service.operationIds.last, isNot(service.operationIds.first));
   });
 
   test('regenerate_applies_to_current_trip', () async {
@@ -487,6 +527,26 @@ void main() {
     await settle();
 
     expect([for (final e in finished()) e.$2['left_wait']], [false, true]);
+  });
+
+  test('finished_counts_already_there', () async {
+    build();
+    run().start(_request(_trip('t1'), isNew: true));
+    service.pending.complete(
+      _result().copyWith(
+        alreadyThere: const [
+          AiAlreadyThere(
+            houseId: 'hg',
+            houseName: 'Casa dei genitori',
+            type: 'capo:T-Shirt',
+            copies: 2,
+            itemId: 'i1',
+          ),
+        ],
+      ),
+    );
+    await settle();
+    expect(finished().last.$2['already_there'], 1);
   });
 
   test('finished_save_failed_and_retry_save', () async {

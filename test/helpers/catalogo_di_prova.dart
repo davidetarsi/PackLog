@@ -6,7 +6,10 @@ import 'package:pack_log/core/catalog/catalog_store.dart';
 
 /// Il catalogo del repo: lo stesso file che è l'asset dell'app e la copia del
 /// server (supabase/functions/_shared/catalogo/catalogo.json).
-Catalog catalogoDelRepo() => Catalog.fromJson(
+///
+/// Letto una volta sola per file di test: il [Catalog] è immutabile e
+/// `caricaCatalogoDelRepo` lo chiama nel `setUp` di molti test.
+Catalog catalogoDelRepo() => _catalogoDelRepo ??= Catalog.fromJson(
   jsonDecode(
         File(
           'supabase/functions/_shared/catalogo/catalogo.json',
@@ -15,6 +18,8 @@ Catalog catalogoDelRepo() => Catalog.fromJson(
       as Map<String, dynamic>,
   version: 1,
 );
+
+Catalog? _catalogoDelRepo;
 
 /// Mette il catalogo del repo nello store, nella lingua data. Da chiamare in
 /// `setUp`: lo store è globale.

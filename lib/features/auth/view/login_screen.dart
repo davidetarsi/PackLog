@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../bootstrap.dart' show initConsentedAnalytics;
+import '../../../core/analytics/analytics_service.dart';
 import '../../../core/analytics/core_analytics_service.dart';
 import '../../../core/auth/auth_exceptions.dart';
 import '../../../core/auth/auth_provider.dart';
@@ -60,6 +61,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     await initConsentedAnalytics();
 
     if (!mounted) return;
+    ref.read(analyticsServiceProvider).onTgramReady();
     ref
         .read(coreAnalyticsServiceProvider)
         .trackConsentGiven(policyVersion: AppConfig.policyVersion);
