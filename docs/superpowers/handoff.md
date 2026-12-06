@@ -39,7 +39,7 @@ In una sessione nuova: "leggi `/srv/claude/workspaces/PackLog-proposte/docs/supe
 - `feat/casa-di-arrivo-app` → develop (92b32120, worktree PackLog-arrivo-app): "Ce l'hai già a [casa]" con "Portalo comunque"; compatibile col server di oggi.
 - Banco `feat/casa-di-arrivo` → `feat/allinea-app-dicembre` (b5d742f, bench-dicembre): `casa_lungo.py`, stessi 10 casi.
 - Minori corretti il 6 dic sugli stessi rami (le PR li prendono da sole): oggetti delle case letti per casa con `.limit(MAX_CAPI + 1)` (server d4c76788), spunta tolta alla riga che riceve copie (app 27f2f507), nome del capo dal catalogo al posto di "capo:T-Shirt" (app 1c09ba1d; gli essenziali mostrano la radice con la maiuscola, es. "Igiene").
-- Minori ancora aperti, scelte di Davide: un oggetto della casa vale sia come capo sia come essenziale (calzini da sci anche come calzini); i suggerimenti dei kit lavorano sui capi ridotti e possono proporre ciò che è rimasto a casa.
+- I due minori rimasti (oggetto contato due volte, kit che propongono ciò che la casa ha) corretti il 6 dic: app `fix/casa-di-arrivo-minori` (ab5d4bc3, worktree PackLog-arrivo) e banco `fix/casa-di-arrivo-minori` (b9b9be5). Nomi inglesi del generatore: app `feat/nomi-inglesi-generatore` (e61ce087, worktree PackLog-inglese, versione 2026-12-06), banco `feat/nomi-inglesi`. Un solo deploy di `pack-trip` per casa di arrivo, minori e nomi inglesi. Ordine nel banco: allinea-app-dicembre → casa-di-arrivo → nomi-inglesi → casa-di-arrivo-minori. Link in scratchpad `inglese/link.txt` e `casa-minori/link.txt`.
 - Link precompilati in scratchpad `pr/links-arrivo.txt` (temporaneo).
 
 **a2. Altre PR da aprire verso develop.**
