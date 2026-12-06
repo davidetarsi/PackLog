@@ -286,6 +286,10 @@
       "title": "To buy",
       "empty": "Nothing to buy"
     },
+    "already_there": {
+      "title": "Already at {}",
+      "bring": "Bring it anyway"
+    },
     "slots": {
       "important": "Important",
       "to_buy": "To buy",

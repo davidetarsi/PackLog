@@ -16,6 +16,7 @@ import '../../items/model/item_model.dart';
 import '../../items/providers/item_provider.dart';
 import '../../items/repositories/item_repository.dart';
 import '../model/ai_packing.dart';
+import '../model/already_there.dart';
 import '../model/suggestion_accept.dart';
 import '../model/suitcase_edit.dart';
 import '../model/trip_model.dart';
@@ -365,6 +366,48 @@ class TripNotifier extends _$TripNotifier with SyncedCrudNotifier<TripModel> {
     // Dopo il salvataggio: si misurano i fatti, non le intenzioni.
     _analytics.trackSlotFilled(level: level.name, copies: item.quantity);
     _emitSuitcaseEvents(trip, updatedTrip);
+  }
+
+  /// "Portalo comunque": la riga di "Ce l'hai già a [casa]" torna in valigia
+  /// ([withBroughtAnyway]), con una scrittura sola. L'oggetto si cerca nella
+  /// casa di partenza (caricandola se serve) e non supera i pezzi che ne hai;
+  /// se non c'è più, la riga sparisce e basta.
+  Future<void> bringAnyway(String tripId, AiAlreadyThere entry) async {
+    final String? houseId = _tripInState(tripId)?.aiResult?.houseId;
+    final String? itemId = entry.itemId;
+    ItemModel? source;
+    if (houseId != null && itemId != null) {
+      final items = await ref.read(itemNotifierProvider(houseId).future);
+      source = items.where((item) => item.id == itemId).firstOrNull;
+    }
+    final TripModel? trip = _tripInState(tripId);
+    if (trip == null) return;
+    final TripModel updatedTrip = withBroughtAnyway(
+      trip,
+      entry,
+      item: source == null
+          ? null
+          : TripItem(
+              id: source.id,
+              name: source.name,
+              category: source.category,
+              quantity: entry.copies,
+              originHouseId: source.houseId,
+            ),
+      maxCopies: source == null ? null : (source.quantity ?? 1),
+      now: DateTime.now(),
+    );
+    if (identical(updatedTrip, trip)) return;
+    await _repo.updateTrip(updatedTrip);
+    final List<TripModel>? current = state.valueOrNull;
+    if (current != null) {
+      state = AsyncData([
+        for (final currentTrip in current)
+          currentTrip.id == tripId ? updatedTrip : currentTrip,
+      ]);
+    }
+    ref.read(syncOrchestratorProvider).requestSync();
+    _analytics.trackAlreadyThereBringAnyway(type: entry.type);
   }
 
   /// Mette in valigia gli oggetti nati dai suggerimenti, ognuno nella sua

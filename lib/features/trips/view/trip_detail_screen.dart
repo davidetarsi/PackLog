@@ -27,6 +27,7 @@ import '../model/trip_model.dart';
 import '../services/ai_packing_launcher.dart';
 import '../services/suitcase_analytics.dart';
 import '../services/suitcase_outdated.dart';
+import 'widgets/ai/already_there_section.dart';
 import 'widgets/trip_changed_notice.dart';
 import '../providers/trip_provider.dart';
 import 'widgets/pack/pack_luggage_selector.dart';
@@ -170,6 +171,17 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
           ),
         );
       });
+    } catch (_) {
+      if (mounted) AppSnackBar.showError(context, 'errors.save_error'.tr());
+    }
+  }
+
+  /// "Portalo comunque" su una riga di "Ce l'hai già a [casa]": l'oggetto
+  /// della casa di partenza torna in valigia, o la voce in "Cosa manca".
+  Future<void> _bringAnyway(AiAlreadyThere entry) async {
+    final notifier = _container.read(tripNotifierProvider.notifier);
+    try {
+      await runSuitcaseMutation(() => notifier.bringAnyway(tripId, entry));
     } catch (_) {
       if (mounted) AppSnackBar.showError(context, 'errors.save_error'.tr());
     }
@@ -367,6 +379,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
           showNeeds: widget.showNeeds || widget.initialSlotId != null,
           firstReview: widget.firstReview,
           onAddInventory: _addInventoryItem,
+          onBringAnyway: _bringAnyway,
           onOpenItem: (item) => unawaited(_openTripItem(item)),
           onToggleLuggage: _toggleTripLuggage,
           onCreatedLuggages: _reconcileTripLuggages,
@@ -419,6 +432,7 @@ class _TripDetail extends ConsumerWidget {
   final bool showNeeds;
   final bool firstReview;
   final Future<void> Function(ItemModel item, int copies) onAddInventory;
+  final Future<void> Function(AiAlreadyThere entry) onBringAnyway;
   final ValueChanged<TripItem> onOpenItem;
   final ValueChanged<LuggageModel> onToggleLuggage;
   final ValueChanged<List<LuggageModel>> onCreatedLuggages;
@@ -429,6 +443,7 @@ class _TripDetail extends ConsumerWidget {
     required this.showNeeds,
     required this.firstReview,
     required this.onAddInventory,
+    required this.onBringAnyway,
     required this.onOpenItem,
     required this.onToggleLuggage,
     required this.onCreatedLuggages,
@@ -599,6 +614,23 @@ class _TripDetail extends ConsumerWidget {
                 rowKey: slotActions.rowKey,
                 flying: slotActions.flying,
               ),
+              if (hasSlots && trip.aiResult!.alreadyThere.isNotEmpty) ...[
+                SizedBox(height: context.spacingMd),
+                AlreadyThereSection(
+                  entries: trip.aiResult!.alreadyThere,
+                  names: {
+                    for (final item
+                        in ref
+                                .watch(
+                                  itemNotifierProvider(trip.aiResult!.houseId),
+                                )
+                                .valueOrNull ??
+                            const <ItemModel>[])
+                      item.id: item.name,
+                  },
+                  onBringAnyway: onBringAnyway,
+                ),
+              ],
             ],
           ],
         ),

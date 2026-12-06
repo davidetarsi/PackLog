@@ -12,6 +12,7 @@ WeatherStopRequest _stop(
   int days, {
   double lat = 38.7,
   double lon = -9.1,
+  String? houseId,
 }) => WeatherStopRequest(
   stopKey: key,
   name: name,
@@ -20,6 +21,7 @@ WeatherStopRequest _stop(
   lon: lon,
   from: from,
   days: days,
+  houseId: houseId,
 );
 
 final _onePlacePlan = TripWeatherRequest([
@@ -411,6 +413,108 @@ void main() {
 
     test('senza bagaglio: null', () {
       expect(luggageDescription(null), isNull);
+    });
+  });
+
+  group('caseLungo', () {
+    const genitori = 'h-genitori', milano = 'h-milano';
+    const mie = {genitori: 'Casa dei genitori', milano: 'Milano'};
+    final d = DateTime(2026, 12, 20);
+
+    test('viaggio verso i genitori: la casa dalla prima tappa', () {
+      final plan = TripWeatherRequest([
+        _stop(kMainStopKey, 'Genitori', d, 10, houseId: genitori),
+      ]);
+      expect(caseLungo(plan: plan, packingHouseId: milano, myHouses: mie), [
+        {'house_id': genitori, 'nome': 'Casa dei genitori', 'dalla_tappa': 0},
+      ]);
+    });
+
+    test('si parte dai genitori: la casa di partenza non conta', () {
+      final plan = TripWeatherRequest([
+        _stop(kMainStopKey, 'Genitori', d, 10, houseId: genitori),
+      ]);
+      expect(
+        caseLungo(plan: plan, packingHouseId: genitori, myHouses: mie),
+        isEmpty,
+      );
+    });
+
+    test('Roma e poi genitori: dalla tappa 1', () {
+      final plan = TripWeatherRequest([
+        _stop(kMainStopKey, 'Roma', d, 2),
+        _stop(
+          'leg1',
+          'Genitori',
+          d.add(const Duration(days: 2)),
+          8,
+          houseId: genitori,
+        ),
+      ]);
+      expect(caseLungo(plan: plan, packingHouseId: milano, myHouses: mie), [
+        {'house_id': genitori, 'nome': 'Casa dei genitori', 'dalla_tappa': 1},
+      ]);
+    });
+
+    test('genitori, montagna, genitori: una voce sola, dalla prima tappa', () {
+      final plan = TripWeatherRequest([
+        _stop(kMainStopKey, 'Genitori', d, 5, houseId: genitori),
+        _stop('leg1', 'Cortina', d.add(const Duration(days: 5)), 3),
+        _stop(
+          kMainStopKey,
+          'Genitori',
+          d.add(const Duration(days: 8)),
+          4,
+          houseId: genitori,
+        ),
+      ]);
+      expect(caseLungo(plan: plan, packingHouseId: milano, myHouses: mie), [
+        {'house_id': genitori, 'nome': 'Casa dei genitori', 'dalla_tappa': 0},
+      ]);
+    });
+
+    test('una casa che non e\' tra le mie non conta', () {
+      final plan = TripWeatherRequest([
+        _stop(kMainStopKey, 'Amici', d, 3, houseId: 'h-altri'),
+      ]);
+      expect(
+        caseLungo(plan: plan, packingHouseId: milano, myHouses: mie),
+        isEmpty,
+      );
+    });
+
+    test('il nome della casa si taglia come i nomi delle tappe', () {
+      final lungo = 'Casa ' * 30;
+      final plan = TripWeatherRequest([
+        _stop(kMainStopKey, 'Genitori', d, 10, houseId: genitori),
+      ]);
+      final case_ = caseLungo(
+        plan: plan,
+        packingHouseId: milano,
+        myHouses: {genitori: lungo},
+      );
+      expect((case_.single['nome']! as String).length, lessThanOrEqualTo(80));
+    });
+
+    test('packTripBody: case_lungo solo se ci sono case', () {
+      final senza = packTripBody(
+        plan: _onePlacePlan,
+        setup: const AiPackingSetup(),
+        houseId: milano,
+        language: 'it',
+      );
+      expect(senza.containsKey('case_lungo'), isFalse);
+      final case_ = [
+        {'house_id': genitori, 'nome': 'Casa dei genitori', 'dalla_tappa': 0},
+      ];
+      final con = packTripBody(
+        plan: _onePlacePlan,
+        setup: const AiPackingSetup(),
+        houseId: milano,
+        language: 'it',
+        caseLungo: case_,
+      );
+      expect(con['case_lungo'], case_);
     });
   });
 }
