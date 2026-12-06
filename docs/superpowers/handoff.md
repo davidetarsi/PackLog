@@ -16,6 +16,8 @@ In una sessione nuova: "leggi `/srv/claude/workspaces/PackLog-proposte/docs/supe
 
 ### a) Cose di Davide
 
+**Scaletta per il computer (6 dic):** `scaletta-computer-dicembre.md` mette in ordine PR, segreti, Vault, migrazioni, deploy, prove DEV, fluidità, Maestro e PROD, con comandi ed esiti attesi. Bozza di privacy e Data Safety: `privacy-dicembre-bozza.md` (si pubblica con la release). PR nuova `fix/cartolina-schermi-piccoli` (worktree PackLog-cartolina): la cartolina del viaggio scorre se l'altezza non basta (overflow a 360×640 trovato dalla prova di fluidità).
+
 **a0. Ordine di unione delle PR aperte (5 dic, provato).** Tutte verso develop (o main per il banco), nessuna impilata: link precompilati in scratchpad `pr/tutte/links.txt` (temporaneo; si rigenerano con `pr/tutte/genera.py`). Unione di prova di tutti i rami sopra develop 0d7d9424 nel worktree PackLog-prova-merge: nessun conflitto, analyzer pulito, app 2872 test verdi, test del server verdi tranne `tassonomia_catalogo` (rosso anche su develop). La CI non fa deploy di Supabase: unire in develop avvia solo la build DEV dell'APK.
 1. `feat/operazioni-ai` → 2. `feat/casa-di-arrivo-server` (contiene la 1, conflitto già risolto) → 3. `feat/operazioni-ai-app` → 4. `feat/casa-di-arrivo-app` → 5. `refactor/voce-stati` → 6. `feat/valigia-personalizza` → 7. `perf/test-lenti` → 8. `feat/pulizia-db` (contiene la 1; solo dopo i controlli sul DB, punto a1).
 - Banco: `feat/allinea-app-dicembre` → main, poi `feat/casa-di-arrivo` (la contiene).
