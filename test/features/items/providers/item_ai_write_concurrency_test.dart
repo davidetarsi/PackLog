@@ -19,6 +19,7 @@ import 'package:pack_log/features/items/services/item_metadata_service.dart';
 import '../../../helpers/prepared_sync_orchestrator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/attendi.dart';
 import '../../../helpers/test_database_setup.dart';
 
 class MockCoreAnalyticsService extends Mock implements CoreAnalyticsService {}
@@ -64,13 +65,6 @@ const _answer = ItemMetadataResult(
   metadata: {'name': 'pile blu', 'category': 'Upper Body', 'warmth': 3},
   category: ItemCategory.vestiti,
 );
-
-/// Aspetta che le scritture in background finiscano.
-Future<void> _settle() async {
-  for (var i = 0; i < 20; i++) {
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-}
 
 void main() {
   late AppDatabase database;
@@ -145,7 +139,12 @@ void main() {
 
     dao.afterRead = sheetSave;
     service.release();
-    await _settle();
+    // La scrittura dell'AI è in background: si aspetta che arrivi. Si legge
+    // con il DAO del database, non con quello che fa scattare `afterRead`.
+    await attendiFinche(() async {
+      final riga = await database.itemsDao.getItemById('item-1');
+      return riga?.aiMetadata != null && riga?.category == ItemCategory.vestiti;
+    });
 
     final row = (await dao.getItemById('item-1'))!;
     expect(row.description, 'nota');
