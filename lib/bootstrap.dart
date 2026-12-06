@@ -193,11 +193,12 @@ Future<void> initConsentedAnalytics() async {
   if (_consentedAnalyticsStarted) return;
   _consentedAnalyticsStarted = true;
 
-  final bool amplitudeEnabled =
-      AppConfig.amplitudeApiKey.isNotEmpty &&
-      AppConfig.amplitudeApiKey != 'MISSING_AMPLITUDE_API_KEY';
-
-  if (amplitudeEnabled) {
+  // Amplitude è spento di default (vedi [AppConfig.amplitudeEnabled]): da
+  // spento non si inizializza, quindi non apre sessioni né raccoglie nulla.
+  if (shouldInitAmplitude(
+    enabled: AppConfig.amplitudeEnabled,
+    apiKey: AppConfig.amplitudeApiKey,
+  )) {
     await _guardedInit(
       'Amplitude',
       () => Amplitude.getInstance().init(AppConfig.amplitudeApiKey),
@@ -229,6 +230,12 @@ Future<void> initConsentedAnalytics() async {
     );
   }
 }
+
+/// `true` se Amplitude va inizializzato: interruttore acceso **e** chiave
+/// presente.
+@visibleForTesting
+bool shouldInitAmplitude({required bool enabled, required String apiKey}) =>
+    enabled && apiKey.isNotEmpty && apiKey != 'MISSING_AMPLITUDE_API_KEY';
 
 /// Guardia di idempotenza per [initConsentedAnalytics].
 bool _consentedAnalyticsStarted = false;
