@@ -167,6 +167,9 @@ final appBootstrapProvider = FutureProvider<void>((ref) async {
         } catch (e) {
           debugPrint('[Bootstrap] versione app non leggibile: $e');
         }
+        // Il login può essere arrivato prima di tgram: l'identità in attesa
+        // va applicata prima del primo evento.
+        analytics.onTgramReady();
         CoreAnalyticsService(analytics).trackAppOpened(trigger: 'cold_start');
       },
     ),

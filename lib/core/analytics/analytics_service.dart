@@ -141,10 +141,29 @@ class AppAnalyticsService {
         debugPrint('[Analytics] identifyUser failed: $e');
       }
     }
+    if (_tgramSessionId != null && !TGA.isInitialized) {
+      _pendingTgramUserId = userId;
+      return;
+    }
     _tgram(
       (sessionId) =>
           TGA.identify(sessionId, {'user_id': userId, ..._sessionContext}),
     );
+  }
+
+  /// L'utente identificato prima che tgram partisse: un avvio con la sessione
+  /// già salvata risolve il login prima di `TGA.init` (che aspetta il
+  /// consenso). Senza ricordarlo, gli eventi di quella sessione resterebbero
+  /// senza `user_id` e la cancellazione dell'account su tgram non li
+  /// troverebbe.
+  String? _pendingTgramUserId;
+
+  /// Da chiamare appena `TGA.init` è riuscito: applica l'identità rimasta in
+  /// attesa.
+  void onTgramReady() {
+    final userId = _pendingTgramUserId;
+    _pendingTgramUserId = null;
+    if (userId != null) identifyUser(userId);
   }
 
   /// Deliberatamente **non** protetto dal gate: dissociare l'identità è
@@ -152,6 +171,7 @@ class AppAnalyticsService {
   /// lasciare attaccata un'identità stale, cioè il contrario di ciò che il
   /// gate vuole ottenere.
   void clearUser() {
+    _pendingTgramUserId = null;
     final amp = _amplitude;
     if (amp != null) {
       try {
