@@ -234,6 +234,8 @@ class PackTripFinto extends PackTripService {
   Future<AiPackingResult> generate(
     Map<String, dynamic> body, {
     required String houseId,
+    // Lo chiede l'operation ID dell'app (feat/operazioni-ai-app); qui non serve.
+    String? operationId,
   }) async {
     await Future<void>.delayed(ritardo);
     AiSlot slot(String type, String name, AiSlotLevel level, int copies) =>
