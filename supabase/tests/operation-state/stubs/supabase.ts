@@ -42,7 +42,16 @@ class Query implements PromiseLike<any> {
     this.filters.push((row) => row[column] === undefined || values.includes(row[column]));
     return this;
   }
-  upsert() {
+  upsert(values?: unknown) {
+    if (values !== undefined) {
+      this.action = "upsert";
+      state().calls.push(`values:${this.table}:${JSON.stringify(values)}`);
+    }
+    return this;
+  }
+  update(values: unknown) {
+    this.action = "update";
+    state().calls.push(`values:${this.table}:${JSON.stringify(values)}`);
     return this;
   }
   delete() {
@@ -87,7 +96,12 @@ export function createClient() {
     from: (table: string) => new Query(table),
     auth: {
       getUser: async (token: string) =>
-        token === "valid" && state().userId && !state().authDeleted
+        state().failAt === "auth:getUser:missing"
+          ? {
+            data: { user: null },
+            error: { status: 403, code: "user_not_found", message: "User from sub claim in JWT does not exist" },
+          }
+          : token === "valid" && state().userId && !state().authDeleted
           ? { data: { user: { id: state().userId } }, error: null }
           : { data: { user: null }, error: { message: "invalid" } },
       admin: {
@@ -96,6 +110,11 @@ export function createClient() {
           if (state().failAt === "auth:delete") {
             return {
               error: { message: "simulated failure" },
+            };
+          }
+          if (state().failAt === "auth:delete:missing") {
+            return {
+              error: { message: "User not found", status: 404, code: "user_not_found" },
             };
           }
           state().authDeleted = true;

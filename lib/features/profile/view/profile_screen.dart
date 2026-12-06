@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/analytics/analytics_service.dart';
 import '../../../core/analytics/core_analytics_service.dart';
 import '../../../core/consent/consent_provider.dart';
+import '../../../core/auth/account_deletion_service.dart';
 import '../../../core/auth/auth_exceptions.dart';
 import '../../../core/auth/auth_provider.dart';
 import '../../../core/auth/auth_state.dart';
@@ -155,7 +156,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     // dal logout, quindi lo snackbar d'errore passa da qui e non dal context.
     final messenger = ScaffoldMessenger.of(context);
 
-    // Loading dialog: l'operazione tocca rete + più DELETE Postgres → può
+    // Loading dialog: l'operazione tocca la rete e la cancellazione sul server → può
     // impiegare qualche secondo. `useRootNavigator: true` mette il dialog
     // sul root navigator, così la sua chiusura è indipendente dal branch
     // shell route della tab Profilo.
@@ -166,27 +167,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       builder: (_) => const Center(child: CircularProgressIndicator()),
     );
 
-    try {
-      await ref.read(authRepositoryProvider).deleteAccount();
-      // Wipe del DB locale: senza questo, il prossimo login (anche con
-      // altro utente) vedrebbe transitoriamente i dati di chi è stato
-      // appena cancellato finché il fullPull non sostituisce tutto.
-      await ref.read(syncServiceProvider).wipeAllUserData();
-
-      // Niente check `context.mounted` qui: è già false (l'auth gate ha
-      // rediretto a /login). Il rootNav è ancora valido.
-      if (rootNav.canPop()) rootNav.pop();
-      // Niente snackbar di successo: l'utente sta venendo rediretto a
-      // /login, lo stato "operazione completata" è implicito nel redirect.
-      // Una snackbar mostrata su /login sarebbe out-of-context.
-    } on DeleteAccountFailedException catch (e) {
-      debugPrint('[ProfileScreen] Delete account failed: $e');
-      // Sul path di errore l'utente è ANCORA loggato (deleteAccount
-      // throws prima di signOut) → ProfileScreen ancora mounted →
-      // messenger riferimento valido.
-      if (rootNav.canPop()) rootNav.pop();
-      AppSnackBar.showErrorOn(messenger, 'profile.delete_account_failed'.tr());
-    }
+    // Il servizio esce, svuota il telefono e, se l'esito è ignoto (rete),
+    // lascia il segno che il prossimo avvio chiude (AuthNotifier).
+    final outcome = await ref.read(accountDeletionServiceProvider).delete();
+    // Niente check `context.mounted`: dopo l'uscita è già false (l'auth gate
+    // ha rediretto a /login). Il rootNav è ancora valido.
+    if (rootNav.canPop()) rootNav.pop();
+    final message = accountDeletionMessageKey(outcome);
+    if (message != null) AppSnackBar.showErrorOn(messenger, message.tr());
   }
 
   // -------------------------------------------------------------------------

@@ -16,6 +16,7 @@ import '../../features/items/providers/item_provider.dart';
 import '../../features/promo/providers/promo_code_provider.dart';
 import '../sync/sync_provider.dart';
 import '../sync/sync_session.dart';
+import 'account_deletion_service.dart';
 import 'auth_repository.dart';
 import 'auth_state.dart';
 import 'supabase_auth_repository.dart';
@@ -35,6 +36,7 @@ class AuthNotifier extends _$AuthNotifier {
 
     final initial = repo.currentAuthState;
     _resolveIdentity(initial);
+    unawaited(_resumeAccountDeletion());
     ref.listen(syncTriggerProvider, (_, _) {
       final current = state;
       if (current case Authenticated(:final userId)) {
@@ -56,6 +58,16 @@ class AuthNotifier extends _$AuthNotifier {
     ref.onDispose(subscription.cancel);
 
     return initial;
+  }
+
+  /// Una cancellazione dell'account interrotta (app chiusa, risposta persa)
+  /// si chiude all'avvio: se l'account non c'è più il telefono si svuota.
+  Future<void> _resumeAccountDeletion() async {
+    try {
+      await ref.read(accountDeletionServiceProvider).resumeIfPending();
+    } catch (e) {
+      debugPrint('[Auth] ripresa della cancellazione fallita: $e');
+    }
   }
 
   /// Aggiorna l'identità utente in Sentry e Amplitude a ogni cambio di stato auth.

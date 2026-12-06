@@ -30,9 +30,9 @@ export async function disponibile(): Promise<boolean> {
   }
 }
 
-/** Il database da capo: stub di Supabase e tutte le migrazioni. pg_cron non
- *  c'è in un Postgres normale: la riga che lo crea si toglie, lo stub ha
- *  cron.schedule e cron.job. */
+/** Il database da capo: stub di Supabase e tutte le migrazioni. pg_cron e
+ *  pg_net non ci sono in un Postgres normale: le righe che li creano si
+ *  tolgono, lo stub ha cron.schedule, cron.job e net.http_post. */
 export async function ricrea(): Promise<void> {
   const admin = new pg.Client({ ...CONFIG, database: "postgres" });
   await admin.connect();
@@ -47,7 +47,8 @@ export async function ricrea(): Promise<void> {
       .map((f) => f.name).filter((n) => n.endsWith(".sql")).sort();
     for (const nome of file) {
       const sql = (await Deno.readTextFile(new URL(nome, MIGRAZIONI)))
-        .replace(/^CREATE EXTENSION IF NOT EXISTS pg_cron.*$/m, "");
+        .replace(/^CREATE EXTENSION IF NOT EXISTS pg_cron.*$/m, "")
+        .replace(/^CREATE EXTENSION IF NOT EXISTS pg_net.*$/m, "");
       try {
         await c.query(sql);
       } catch (e) {
