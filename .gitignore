@@ -78,3 +78,5 @@ supabase/.temp/
 
 # Chiavi locali per --dart-define-from-file (vedi dart_defines.example.json)
 dart_defines.json
+# Segreti locali delle edge function (supabase functions serve)
+supabase/functions/.env

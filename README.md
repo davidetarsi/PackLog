@@ -78,7 +78,7 @@ Since Drift performs lazy migrations, an incompatible imported database could le
 
 ## 💻 Tech Stack (The "How")
 
-* **Core:** Flutter 3.10+, Dart 3.10.4
+* **Core:** Flutter 3.38, Dart 3.10
 * **State Management:** Riverpod 2.5 (Code generation via `riverpod_annotation` for isolated, auto-dispose providers).
 * **Database:** Drift 2.22.1 (SQLite ORM).
 * **Routing:** GoRouter 14.2 (Declarative routing with `StatefulShellRoute` support).
@@ -127,9 +127,9 @@ are a good place to begin.
 
 The code is released under the [Mozilla Public License 2.0](LICENSE): you may
 use, study and change it, keeping the copyright notice, and the files you
-modify stay open under the same licence.
+modify stay open under the same license.
 
-The name **PackLog** and its logo are not covered by the licence: please
+The name **PackLog** and its logo are not covered by the license: please
 don't use them for your own apps.
 
 © 2026 Davide Tarsi

@@ -32,22 +32,28 @@ PackLog syncs through [Supabase](https://supabase.com) and signs users in with
 Google, so the app needs a Supabase project of your own. The maintainer's keys
 are not shared.
 
-1. **Database.** Either create a free project on supabase.com, or run one
-   locally with the [Supabase CLI](https://supabase.com/docs/guides/cli):
-   ```bash
-   supabase start      # local stack, needs Docker
-   supabase db reset   # applies supabase/migrations
-   ```
-   From the Android emulator the local API is at `http://10.0.2.2:54321`.
-2. **Google sign-in.** Create an OAuth client of type *Web application* in
-   Google Cloud, enable the Google provider in your Supabase project with it,
-   and register an Android OAuth client for `com.davidetarsi.packlog.dev` with
-   the SHA-1 of your debug key (`cd android && ./gradlew signingReport`).
-3. **Edge functions** (optional: AI scan, weather, place search, packing
-   suggestions). Serve them with `supabase functions serve`. They read these
-   secrets: `ANTHROPIC_API_KEY`, `OPENAI_KEY`, `GEOAPIFY_KEY`,
-   `OPEN_METEO_API_KEY`, `TYPESAFE_API_KEY`. Without them those features
-   fail, the rest of the app works.
+The simplest path is a free project on supabase.com. Running Supabase locally
+works too, with a few extra steps noted below.
+
+1. **Database.** Apply the schema in `supabase/migrations` with the
+   [Supabase CLI](https://supabase.com/docs/guides/cli):
+   `supabase link` then `supabase db push` for a hosted project, or
+   `supabase start` then `supabase db reset` for a local one (needs Docker).
+   From the Android emulator a local API is at `http://10.0.2.2:54321`.
+2. **Google sign-in.** In Google Cloud create an OAuth client of type
+   *Web application*, plus an *Android* client for
+   `com.davidetarsi.packlog.dev` with the SHA-1 of your debug key
+   (`cd android && ./gradlew signingReport`). Then enable the Google provider
+   with the Web client: from the dashboard on a hosted project, or with an
+   `[auth.external.google]` section in `supabase/config.toml` locally
+   (with `skip_nonce_check = true`, required for local Google sign-in).
+3. **Edge functions** (optional). The AI scan, weather, place search and
+   packing suggestions call them. They need these secrets:
+   `ANTHROPIC_API_KEY`, `OPENAI_KEY`, `GEOAPIFY_KEY`, `OPEN_METEO_API_KEY`,
+   `TYPESAFE_API_KEY`. Put them in `supabase/functions/.env` (ignored by git)
+   and run `supabase functions serve`, or set them with `supabase secrets set`
+   and `supabase functions deploy` on a hosted project. Without them the
+   features that call those functions don't work.
 
 ### Keys
 
@@ -74,7 +80,8 @@ flutter analyze
 flutter test
 ```
 
-Generated files (`*.g.dart`, `*.freezed.dart`) are not committed.
+Generated files (`*.g.dart`, `*.freezed.dart`) are ignored by git: don't
+commit them.
 
 ## How the code is organised
 
@@ -92,7 +99,8 @@ the essentials:
   migration.
 - Trips store immutable snapshots of items (`TripItem`): never turn them into
   references to the original item.
-- Every user-facing text goes in both the Italian and the English translation.
+- Every user-facing text goes in both `assets/translations/it-IT.json` and
+  `assets/translations/en-US.json`.
 - Never commit secrets or signing keys.
 
 ## Branches and pull requests
