@@ -286,6 +286,10 @@
       "title": "Da comprare",
       "empty": "Niente da comprare"
     },
+    "already_there": {
+      "title": "Ce l'hai già a {}",
+      "bring": "Portalo comunque"
+    },
     "slots": {
       "important": "Importante",
       "to_buy": "Da comprare",

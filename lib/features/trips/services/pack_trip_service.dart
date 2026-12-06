@@ -260,6 +260,10 @@ AiPackingResult parsePackTripResponse(
       for (final raw in _lista(kit?['suggeriti']))
         _kitSuggerito(raw as Map<String, dynamic>),
     ];
+    final alreadyThere = [
+      for (final raw in _lista(json['gia_la']))
+        _giaLa(raw as Map<String, dynamic>),
+    ];
     return AiPackingResult(
       generatedAt: now,
       houseId: houseId,
@@ -271,6 +275,7 @@ AiPackingResult parsePackTripResponse(
       kitAdded: kitAdded,
       kitSuggestions: kitSuggestions,
       generatorVersion: json['versione_generatore'] as String?,
+      alreadyThere: alreadyThere,
     );
   } on PackTripException {
     rethrow;
@@ -361,6 +366,22 @@ AiKitSuggestion _kitSuggerito(Map<String, dynamic> json) => AiKitSuggestion(
       ),
   ],
 );
+
+/// Una riga di `gia_la`: una voce di "Cosa manca" con livello o categoria
+/// sconosciuti si legge senza la voce (resta il nome della casa e il tipo).
+AiAlreadyThere _giaLa(Map<String, dynamic> json) {
+  final capo = json['capo'] as Map<String, dynamic>?;
+  final posto = json['posto'] as Map<String, dynamic>?;
+  return AiAlreadyThere(
+    houseId: json['house_id'] as String,
+    houseName: json['nome'] as String,
+    type: json['tipo'] as String,
+    copies: (json['copie'] as num).toInt(),
+    houseItemIds: _stringhe(json['item_ids_casa']),
+    itemId: capo?['item_id'] as String?,
+    slot: posto != null && _postoNoto(posto) ? _posto(posto) : null,
+  );
+}
 
 AiTripNote _informazione(Map<String, dynamic> json) => AiTripNote(
   code: json['codice'] as String,

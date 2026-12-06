@@ -1579,6 +1579,168 @@ void main() {
     });
   });
 
+  group('TripNotifier - bringAnyway', () {
+    const capo = AiAlreadyThere(
+      houseId: 'hg',
+      houseName: 'Casa dei genitori',
+      type: 'capo:T-Shirt',
+      copies: 2,
+      itemId: 'i1',
+    );
+    const voce = AiAlreadyThere(
+      houseId: 'hg',
+      houseName: 'Casa dei genitori',
+      type: 'capo:Ski Jacket',
+      copies: 1,
+      slot: AiSlot(
+        id: 'u-giacca',
+        type: 'Ski Jacket',
+        category: ItemCategory.vestiti,
+        level: AiSlotLevel.useful,
+        name: 'Giacca da sci',
+        copies: 1,
+        remaining: 1,
+        addLabel: 'Aggiungi',
+      ),
+    );
+    TripItem tShirt(int quantity) => TripItem(
+      id: 'i1',
+      name: 'T-shirt bianca',
+      category: ItemCategory.vestiti,
+      quantity: quantity,
+      originHouseId: 'h1',
+    );
+
+    /// Il viaggio con le due righe, e la T-shirt nella casa di partenza con
+    /// [owned] pezzi (null = quantità non salvata, cioè 1).
+    Future<void> load({List<TripItem> items = const [], int? owned = 9}) async {
+      when(() => mockRepository.getAllTrips()).thenAnswer(
+        (_) async => [
+          TripModel(
+            id: 't1',
+            name: 'Natale',
+            luggages: const [],
+            items: items,
+            aiResult: AiPackingResult(
+              generatedAt: DateTime(2026, 12),
+              houseId: 'h1',
+              slots: const [],
+              alreadyThere: const [capo, voce],
+            ),
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+        ],
+      );
+      when(() => mockRepository.updateTrip(any())).thenAnswer((_) async {});
+      when(
+        () => (container.read(itemRepositoryProvider) as MockItemRepository)
+            .getItemsByHouseId('h1'),
+      ).thenAnswer(
+        (_) async => [
+          ItemModel(
+            id: 'i1',
+            houseId: 'h1',
+            name: 'T-shirt bianca',
+            category: ItemCategory.vestiti,
+            quantity: owned,
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+        ],
+      );
+      await container.read(tripNotifierProvider.future);
+    }
+
+    TripModel current() => container.read(tripNotifierProvider).value!.single;
+
+    test(
+      "oggetto gia' in valigia: le copie si aggiungono e la riga sparisce",
+      () async {
+        await load(items: [tShirt(3)]);
+
+        await container
+            .read(tripNotifierProvider.notifier)
+            .bringAnyway('t1', capo);
+
+        verify(() => mockRepository.updateTrip(any())).called(1);
+        expect(current().items.single.quantity, 5);
+        expect(current().aiResult!.alreadyThere, [voce]);
+        verify(
+          () =>
+              mockAnalytics.trackAlreadyThereBringAnyway(type: 'capo:T-Shirt'),
+        ).called(1);
+      },
+    );
+
+    test("riga gia' spuntata: con le copie in piu' non lo e' piu'", () async {
+      // Le due copie nuove non sono ancora in valigia: spuntata resterebbe
+      // un "ho messo tutto" falso.
+      await load(items: [tShirt(2).copyWith(isChecked: true)]);
+
+      await container
+          .read(tripNotifierProvider.notifier)
+          .bringAnyway('t1', capo);
+
+      expect(current().items.single.quantity, 4);
+      expect(current().items.single.isChecked, isFalse);
+    });
+
+    test("riga spuntata gia' ai pezzi che hai: nessuna copia in piu', resta "
+        'spuntata', () async {
+      await load(items: [tShirt(1).copyWith(isChecked: true)], owned: null);
+
+      await container
+          .read(tripNotifierProvider.notifier)
+          .bringAnyway('t1', capo);
+
+      expect(current().items.single.quantity, 1);
+      expect(current().items.single.isChecked, isTrue);
+    });
+
+    test(
+      'oggetto non in valigia: entra con le copie, dalla casa di partenza',
+      () async {
+        await load();
+
+        await container
+            .read(tripNotifierProvider.notifier)
+            .bringAnyway('t1', capo);
+
+        expect(
+          current().items.map(
+            (i) => (i.id, i.name, i.quantity, i.originHouseId),
+          ),
+          [('i1', 'T-shirt bianca', 2, 'h1')],
+        );
+      },
+    );
+
+    test('mai piu\' dei pezzi che hai: si ferma alla quantità', () async {
+      // Due copie rimaste a casa, ma di questa T-shirt ne hai una sola
+      // (quantità non salvata).
+      await load(owned: null);
+
+      await container
+          .read(tripNotifierProvider.notifier)
+          .bringAnyway('t1', capo);
+
+      expect(current().items.single.quantity, 1);
+      expect(current().aiResult!.alreadyThere, [voce]);
+    });
+
+    test('voce di Cosa manca: torna aperta', () async {
+      await load();
+
+      await container
+          .read(tripNotifierProvider.notifier)
+          .bringAnyway('t1', voce);
+
+      expect(current().aiResult!.slots!.map((s) => s.id), ['u-giacca']);
+      expect(current().aiResult!.alreadyThere, [capo]);
+    });
+  });
+
   group('TripNotifier - acceptAiSlots', () {
     AiSlot slot(String id, AiSlotLevel level, int copies) => AiSlot(
       id: id,

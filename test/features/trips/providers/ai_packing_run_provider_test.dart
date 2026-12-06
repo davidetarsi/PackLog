@@ -529,6 +529,26 @@ void main() {
     expect([for (final e in finished()) e.$2['left_wait']], [false, true]);
   });
 
+  test('finished_counts_already_there', () async {
+    build();
+    run().start(_request(_trip('t1'), isNew: true));
+    service.pending.complete(
+      _result().copyWith(
+        alreadyThere: const [
+          AiAlreadyThere(
+            houseId: 'hg',
+            houseName: 'Casa dei genitori',
+            type: 'capo:T-Shirt',
+            copies: 2,
+            itemId: 'i1',
+          ),
+        ],
+      ),
+    );
+    await settle();
+    expect(finished().last.$2['already_there'], 1);
+  });
+
   test('finished_save_failed_and_retry_save', () async {
     build();
     trips.writeError = StateError('disco');
