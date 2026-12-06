@@ -25,21 +25,15 @@ l'esito scritto, ci si ferma e si guarda insieme.
 Ordine provato il 5 dicembre (nessun conflitto). Dopo ogni unione la CI
 fa solo la build DEV dell'APK, non tocca Supabase.
 
-1. `feat/operazioni-ai`
-2. `feat/casa-di-arrivo-server` (contiene la 1)
-3. `feat/operazioni-ai-app`
-4. `feat/casa-di-arrivo-app`
-5. `refactor/voce-stati`
-6. `feat/valigia-personalizza`
-7. `perf/test-lenti`
-8. `fix/test-tassonomia-catalogo`
-9. `test/prova-fluidita`
-10. `feat/amplitude-spento`
-11. `feat/cancellazione-account` (contiene la 1)
-12. `fix/cancellazione-minori` (contiene la 11)
-13. `fix/cartolina-schermi-piccoli`
+Ordine provato la sera del 6 dicembre (unione di tutte senza conflitti, test
+verdi). Titolo del commit con ` [skip ci]` per tutte tranne l'ultima.
 
-Non ancora: `feat/pulizia-db` (aspetta i controlli del passo 2.7).
+#156 → #154 → #157 → #148 → #151 → #158 → #160 → #150 → #152 → #147 →
+#153 → #159 → #161 → #163 → #162 → #164 (senza `[skip ci]`).
+
+#149 si chiude senza unire (doppione di #155).
+
+Non ancora: #155 `feat/pulizia-db` (aspetta i controlli del passo 2.7).
 Banco (`checklist-script-packlog`): `feat/allinea-app-dicembre` → main, poi
 `feat/casa-di-arrivo`.
 
