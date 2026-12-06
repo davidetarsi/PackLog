@@ -22,10 +22,12 @@ class Query implements PromiseLike<any> {
   maybeSingle() {
     return Promise.resolve({ data: null, error: null });
   }
-  order() {
+  order(column?: string) {
+    if (this.table === "tgram_cancellazioni_da_finire") state().calls.push(`order:${this.table}:${column}`);
     return this;
   }
-  limit() {
+  limit(n?: number) {
+    if (this.table === "tgram_cancellazioni_da_finire") state().calls.push(`limit:${this.table}:${n}`);
     return this;
   }
   in() {
@@ -77,7 +79,9 @@ export function createClient() {
     from: (table: string) => new Query(table),
     auth: {
       getUser: async (token: string) =>
-        state().failAt === "auth:getUser:missing"
+        state().failAt === "auth:getUser:down"
+          ? { data: { user: null }, error: { status: 503, message: "upstream unavailable" } }
+          : state().failAt === "auth:getUser:missing"
           ? {
             data: { user: null },
             error: { status: 403, code: "user_not_found", message: "User from sub claim in JWT does not exist" },

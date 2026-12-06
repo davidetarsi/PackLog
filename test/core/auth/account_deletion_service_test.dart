@@ -77,6 +77,16 @@ void main() {
   });
 
   group('delete', () {
+    test('svuotamento che lancia: esito ignoto, il segno resta', () async {
+      service = AccountDeletionService(
+        repo,
+        wipeLocalData: () async => throw StateError('disco pieno'),
+        preferences: SharedPreferences.getInstance,
+      );
+      expect(await service.delete(), AccountDeletionOutcome.unknown);
+      expect(await marker(), 'user-1');
+    });
+
     test('ok: esce, svuota il telefono e toglie il segno', () async {
       expect(await service.delete(), AccountDeletionOutcome.deleted);
       expect(repo.log, ['refresh', 'call', 'signOut', 'wipe']);
@@ -188,6 +198,16 @@ void main() {
   });
 
   group('resumeIfPending', () {
+    test('ripresa con il rinnovo che poi cade: il segno resta', () async {
+      SharedPreferences.setMockInitialValues({
+        kAccountDeletionPendingKey: 'user-1',
+      });
+      build(_FakeRepo(sessions: [SessionCheck.valid, SessionCheck.offline]));
+      expect(await service.resumeIfPending(), AccountDeletionOutcome.unknown);
+      expect(await marker(), 'user-1');
+      expect(wipes, 0);
+    });
+
     test('segno di un altro account: tolto, niente cancellato', () async {
       SharedPreferences.setMockInitialValues({
         kAccountDeletionPendingKey: 'user-A',

@@ -129,3 +129,10 @@ Deno.test("risposta persa: al nuovo tentativo l'utente non esiste più in Auth, 
   assertEquals(await response.json(), { deleted: true });
   assertEquals(state.calls.some((c) => c.startsWith("auth:delete") || c.startsWith("tgram:")), false);
 });
+
+Deno.test("Auth che non risponde: 503, così l'app riprova invece di credere al token", async () => {
+  daCapo({ failAt: "auth:getUser:down" });
+  const response = await handler(post());
+  assertEquals(response.status, 503);
+  assertEquals(state.calls.some((c) => c.startsWith("auth:delete") || c.startsWith("tgram:")), false);
+});

@@ -10,7 +10,9 @@ import { cancellaUtenteTgram } from "../_shared/tgram.ts";
 // logga ogni giorno, per un controllo a mano (di solito la chiave è sbagliata).
 
 const MAX_TENTATIVI = 30;
-const BLOCCO = 100;
+// 20 righe da al massimo 5 s ciascuna stanno nei 150 s di una Edge Function;
+// le altre il giorno dopo.
+const BLOCCO = 20;
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -32,6 +34,9 @@ Deno.serve(async (req) => {
   const { data: righe, error } = await db
     .from("tgram_cancellazioni_da_finire")
     .select("user_id, tentativi")
+    // Prima le righe nuove: quelle bloccate da molti tentativi (di solito
+    // una chiave sbagliata) non devono tenere fuori le altre.
+    .order("tentativi")
     .order("creata_il")
     .limit(BLOCCO);
   if (error) {
@@ -42,7 +47,7 @@ Deno.serve(async (req) => {
   let fatte = 0;
   let rimaste = 0;
   for (const riga of (righe ?? []) as { user_id: string; tentativi: number }[]) {
-    const esito = await cancellaUtenteTgram(riga.user_id, { timeoutMs: 10_000 });
+    const esito = await cancellaUtenteTgram(riga.user_id);
     if (esito.ok) {
       const { error: e } = await db.from("tgram_cancellazioni_da_finire").delete().eq("user_id", riga.user_id);
       if (e) console.error("[tgram-cancellazioni] riga non tolta:", riga.user_id, e.message);

@@ -73,6 +73,11 @@ Deno.serve(async (req) => {
       headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
     });
   }
+  // Auth giù o lento: non è un token sbagliato, l'app deve riprovare.
+  if (authError && (authError.status ?? 0) >= 500) {
+    console.error("[hard-delete] auth unavailable:", authError.message);
+    return errorResponse(503, "Auth unavailable");
+  }
   if (authError || !user) return errorResponse(401, "Invalid token");
 
   const userId = user.id;

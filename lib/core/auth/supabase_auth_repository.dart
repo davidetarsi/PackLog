@@ -108,8 +108,14 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    // Google per primo ma senza bloccare: la sessione che conta è quella di
+    // Supabase, che chiude l'accesso e ferma la sincronizzazione.
     try {
       await _googleSignIn.signOut();
+    } catch (e) {
+      debugPrint('[Auth] uscita da Google fallita, si prosegue: $e');
+    }
+    try {
       await _client.auth.signOut();
     } on sb.AuthException catch (e, st) {
       throw SignOutFailedException(e.message, originalError: e, stackTrace: st);
@@ -136,14 +142,9 @@ class SupabaseAuthRepository implements AuthRepository {
           .invoke('hard-delete-account', method: sb.HttpMethod.post)
           .timeout(const Duration(seconds: 30));
       return DeleteCall.ok;
-    } on sb.FunctionException catch (e) {
-      debugPrint('[Auth] hard-delete-account: HTTP ${e.status} ${e.details}');
-      return e.status == 401 ? DeleteCall.unauthorized : DeleteCall.serverError;
-    } on TimeoutException {
-      return DeleteCall.offline;
     } catch (e) {
-      debugPrint('[Auth] hard-delete-account senza rete: $e');
-      return DeleteCall.offline;
+      debugPrint('[Auth] hard-delete-account: $e');
+      return deleteCallFor(e);
     }
   }
 }
@@ -174,4 +175,19 @@ SessionCheck sessionCheckFor(Object error) {
     }
   }
   return SessionCheck.offline;
+}
+
+/// L'esito di una chiamata a `hard-delete-account` fallita con [error], per
+/// [AuthRepository.callHardDelete]. Una risposta HTTP dice che il server ha
+/// deciso (401: sessione rifiutata; il resto: niente cancellato); un'eccezione
+/// di rete o un tempo scaduto non dicono niente, perché la risposta può
+/// essersi persa dopo la cancellazione.
+@visibleForTesting
+DeleteCall deleteCallFor(Object error) {
+  if (error is sb.FunctionException) {
+    return error.status == 401
+        ? DeleteCall.unauthorized
+        : DeleteCall.serverError;
+  }
+  return DeleteCall.offline;
 }
