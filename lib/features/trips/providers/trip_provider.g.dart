@@ -6,7 +6,7 @@ part of 'trip_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$tripNotifierHash() => r'ccc5fd2fc8076f26fe451c4ec5cfe88c6004b532';
+String _$tripNotifierHash() => r'010b840065a8c4b94a88493753c14bc543199ebf';
 
 /// See also [TripNotifier].
 @ProviderFor(TripNotifier)
