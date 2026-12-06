@@ -29,14 +29,17 @@ class _Analytics extends Mock implements CoreAnalyticsService {}
 class _FakeService extends PackTripService {
   _FakeService() : super(token: () => 'jwt');
   var calls = 0;
+  final operationIds = <String?>[];
   Completer<AiPackingResult> pending = Completer();
 
   @override
   Future<AiPackingResult> generate(
     Map<String, dynamic> body, {
     required String houseId,
+    String? operationId,
   }) {
     calls++;
+    operationIds.add(operationId);
     pending = Completer();
     return pending.future;
   }
@@ -281,6 +284,42 @@ void main() {
     service.pending.complete(_result());
     await retried;
     expect(state(), isA<AiRunDone>());
+  });
+
+  test('retry_reuses_the_operation_id', () async {
+    build();
+    run().start(_request(_trip('t1'), isNew: true));
+    service.pending.completeError(const PackTripNetworkException('rete'));
+    await settle();
+    final retried = run().retry();
+    await settle();
+    expect(service.operationIds, hasLength(2));
+    expect(service.operationIds.first, isNotNull);
+    expect(service.operationIds.last, service.operationIds.first);
+    service.pending.complete(_result());
+    await retried;
+  });
+
+  test('a_new_start_has_a_new_operation_id', () async {
+    build();
+    run().start(_request(_trip('t1'), isNew: true));
+    service.pending.completeError(const PackTripException('boom'));
+    await settle();
+    run().start(_request(_trip('t1'), isNew: true));
+    await settle();
+    expect(service.operationIds, hasLength(2));
+    expect(service.operationIds.last, isNot(service.operationIds.first));
+  });
+
+  test('stale_operation_retries_with_a_new_id', () async {
+    build();
+    run().start(_request(_trip('t1'), isNew: true));
+    service.pending.completeError(const PackTripStaleOperationException());
+    await settle();
+    unawaited(run().retry());
+    await settle();
+    expect(service.operationIds, hasLength(2));
+    expect(service.operationIds.last, isNot(service.operationIds.first));
   });
 
   test('regenerate_applies_to_current_trip', () async {

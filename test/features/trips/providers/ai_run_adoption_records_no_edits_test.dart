@@ -57,6 +57,7 @@ class _Service extends PackTripService {
   Future<AiPackingResult> generate(
     Map<String, dynamic> body, {
     required String houseId,
+    String? operationId,
   }) async => result;
 }
 
