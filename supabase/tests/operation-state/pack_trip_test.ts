@@ -1,3 +1,5 @@
+import { impronta } from "../../functions/_shared/servizi.ts";
+import { ricevuteFinte, rpcChiamate } from "./ricevute.ts";
 import { assertEquals } from "./support.ts";
 
 const state: any = {
@@ -60,41 +62,74 @@ Deno.test("trip non valido viene rifiutato prima del consumo", async () => {
   );
 });
 
-Deno.test("query profili Jev che fallisce dopo consume fa rigettare handler senza refund", async () => {
-  state.calls = [];
-  state.creditsConsumed = 0;
-  state.failAt = "select:item_jev_profiles";
-  const request = new Request("http://local/pack-trip", {
+// Una data che resta nel futuro: un viaggio passato e' rifiutato con 400.
+const fraUnaSettimana = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+const viaggio = {
+  data_inizio: fraUnaSettimana,
+  giorni: 1,
+  destinazione: { nome: "Roma", paese: "Italia", lat: 41.9, lon: 12.5 },
+  attivita: [],
+  bagaglio: "zaino",
+  alloggio: "hotel",
+  lavatrice: false,
+};
+const richiesta = (corpo: Record<string, unknown> = {}) =>
+  new Request("http://local/pack-trip", {
     method: "POST",
-    headers: {
-      Authorization: "Bearer valid",
-      "Content-Type": "application/json",
-    },
+    headers: { Authorization: "Bearer valid", "Content-Type": "application/json" },
     body: JSON.stringify({
       house_id: "00000000-0000-0000-0000-000000000001",
       lang: "it",
-      trip: {
-        data_inizio: "2026-11-11",
-        giorni: 1,
-        destinazione: { nome: "Roma", paese: "Italia", lat: 41.9, lon: 12.5 },
-        attivita: [],
-        bagaglio: "zaino",
-        alloggio: "hotel",
-        lavatrice: false,
-      },
+      trip: viaggio,
+      ...corpo,
     }),
   });
-  let rejected = false;
-  try {
-    await handler(request);
-  } catch {
-    rejected = true;
-  }
-  assertEquals(rejected, true);
-  assertEquals(state.creditsConsumed, 1);
-  assertEquals(
-    state.calls.some((call: string) => call.includes("refund_ai_credit")),
-    false,
-  );
+
+Deno.test("query profili Jev che fallisce dopo il consumo: 502 e credito restituito", async () => {
+  state.calls = [];
+  state.creditsConsumed = 0;
+  state.failAt = "select:item_jev_profiles";
+  const response = await handler(richiesta());
+  assertEquals(response.status, 502);
+  assertEquals(state.creditsConsumed, 0);
+  assertEquals(rpcChiamate(state), ["consume_ai_credit", "refund_ai_credit"]);
   state.failAt = undefined;
+});
+
+// ── Con operation_id (app nuove) ────────────────────────────────────────────
+
+Deno.test("con operation_id: un errore dopo la presa in carico chiude con il rimborso", async () => {
+  state.calls = [];
+  state.creditsConsumed = 0;
+  ricevuteFinte(state);
+  state.failAt = "select:item_jev_profiles";
+  const response = await handler(richiesta({ operation_id: crypto.randomUUID() }));
+  assertEquals(response.status, 502);
+  assertEquals(rpcChiamate(state), ["ai_operation_begin", "ai_operation_fail"]);
+  assertEquals(state.creditsConsumed, 0);
+  state.failAt = undefined;
+});
+
+Deno.test("con operation_id: valigia gia' fatta, il retry ha la stessa risposta senza modello", async () => {
+  state.calls = [];
+  const op = crypto.randomUUID();
+  const ricevute = ricevuteFinte(state);
+  // La prima chiamata ha generato la valigia; la risposta si e' persa.
+  const corpo = { house_id: "00000000-0000-0000-0000-000000000001", lang: "it", trip: viaggio };
+  const salvata = { valigia: { ideali: [] }, capi: [], posti: [] };
+  ricevute.set(op, { hash: await impronta(corpo), kind: "pack_trip", status: "succeeded", attempt: 1, result: salvata });
+  const response = await handler(richiesta({ operation_id: op }));
+  assertEquals(response.status, 200);
+  assertEquals(await response.json(), salvata);
+  assertEquals(rpcChiamate(state), ["ai_operation_begin"]);
+  assertEquals(state.calls.some((c: string) => c.includes("item_jev_profiles")), false);
+});
+
+Deno.test("con operation_id: un altro viaggio con lo stesso ID e' un conflitto", async () => {
+  state.calls = [];
+  const op = crypto.randomUUID();
+  const ricevute = ricevuteFinte(state);
+  ricevute.set(op, { hash: "altro", kind: "pack_trip", status: "succeeded", attempt: 1, result: {} });
+  const response = await handler(richiesta({ operation_id: op }));
+  assertEquals(response.status, 422);
 });
