@@ -15,7 +15,7 @@ export const USI_PER_PEZZO: Record<string, number> = {
   "pigiama": 4, "pyjama": 4, "pajama": 4, "camicia da notte": 4,
 };
 export const RADICI_NOTTE = new Set(["pigiama", "pyjama", "pajama", "camicia da notte"]);
-const RADICI_MUTANDE = new Set(["mutand", "slip", "boxer", "perizoma", "intim", "underwear", "brief"]);
+export const RADICI_MUTANDE = new Set(["mutand", "slip", "boxer", "perizoma", "intim", "underwear", "brief"]);
 export const RADICE_DA_SOTTOCAT: Record<string, string> = { Underwear: "underwear", Socks: "sock", Pajamas: "pigiama" };
 
 export interface Essenziale {
