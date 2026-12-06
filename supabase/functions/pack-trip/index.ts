@@ -245,7 +245,8 @@ Deno.serve(async (req) => {
     if (kit) {
       const esito = kitDelViaggio(kit, uscita.capi, {
         attivita: attivitaGrezze(b.trip), mezzi,
-      }, new Set(righe.map((x: Record<string, any>) => String(x.id))));
+      }, new Set(righe.map((x: Record<string, any>) => String(x.id))),
+      new Set(giaLa.flatMap((g) => (g.capo ? [g.capo.item_id] : []))));
       if (caseLungo) {
         const kitCase = chiudiKitConCase(esito.aggiunti, caseLungo, armadioApp, { giaLa, capi: uscita.capi });
         esito.aggiunti = kitCase.aggiunti;
