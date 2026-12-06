@@ -86,3 +86,148 @@ TripModel withAcceptedSuggestions(
     updatedAt: now,
   );
 }
+
+/// Vero se [itemId] è nato da un suggerimento e ha ancora il nome della voce.
+bool isSuggestedItem(AiPackingResult? result, String itemId) =>
+    result?.slots?.any((slot) => slot.suggestedItemIds.contains(itemId)) ??
+    false;
+
+/// Il viaggio con l'oggetto [itemId] rinominato in [name]: resta nella sua
+/// voce, ma non è più un suggerito (è roba dell'utente).
+TripModel withRenamedItem(
+  TripModel trip,
+  String itemId,
+  String name, {
+  required DateTime now,
+}) {
+  final result = trip.aiResult;
+  final slots = result?.slots;
+  return trip.copyWith(
+    items: [
+      for (final item in trip.items)
+        item.id == itemId ? item.copyWith(name: name) : item,
+    ],
+    aiResult: slots == null
+        ? result
+        : result!.copyWith(
+            slots: [
+              for (final slot in slots)
+                slot.suggestedItemIds.contains(itemId)
+                    ? slot.copyWith(
+                        suggestedItemIds: [
+                          for (final id in slot.suggestedItemIds)
+                            if (id != itemId) id,
+                        ],
+                      )
+                    : slot,
+            ],
+          ),
+    updatedAt: now,
+  );
+}
+
+/// Il viaggio con l'oggetto dell'armadio [replacement] al posto del generico
+/// [genericId], nella stessa riga e nella stessa voce. [replacement] porta le
+/// copie libere nell'armadio: in valigia ne vanno al massimo quante ne aveva
+/// il generico. Le copie rimaste della voce non cambiano.
+TripModel withSwappedItem(
+  TripModel trip, {
+  required String genericId,
+  required TripItem replacement,
+  required DateTime now,
+}) {
+  final generic = trip.items.where((i) => i.id == genericId).firstOrNull;
+  if (generic == null) return trip;
+  final quantity = min(replacement.quantity, generic.quantity);
+  final result = trip.aiResult;
+  final slots = result?.slots;
+  return trip.copyWith(
+    items: [
+      for (final item in trip.items)
+        item.id == genericId
+            ? replacement.copyWith(quantity: quantity, isChecked: false)
+            : item,
+    ],
+    aiResult: slots == null
+        ? result
+        : result!.copyWith(
+            slots: [
+              for (final slot in slots)
+                slot.addedItems.containsKey(genericId)
+                    ? slot.copyWith(
+                        addedItems: {
+                          for (final entry in slot.addedItems.entries)
+                            if (entry.key != genericId) entry.key: entry.value,
+                          replacement.id: quantity,
+                        },
+                        suggestedItemIds: [
+                          for (final id in slot.suggestedItemIds)
+                            if (id != genericId) id,
+                        ],
+                      )
+                    : slot,
+            ],
+          ),
+    updatedAt: now,
+  );
+}
+
+/// Annulla di [withSwappedItem] sul viaggio di adesso ([trip]), non sulla
+/// fotografia [before]: la riga del generico torna al posto del sostituto (o
+/// dov'era), la voce lo ricorda di nuovo fra i suggeriti; il resto del
+/// viaggio resta com'è.
+TripModel withSwapUndone(
+  TripModel trip, {
+  required TripModel before,
+  required String genericId,
+  required String replacementId,
+  required DateTime now,
+}) {
+  final genericIndex = before.items.indexWhere((i) => i.id == genericId);
+  if (genericIndex < 0) return trip;
+  final generic = before.items[genericIndex];
+
+  var items = trip.items;
+  if (items.any((i) => i.id == replacementId)) {
+    items = [
+      for (final item in items)
+        if (item.id == replacementId) generic else item,
+    ];
+  } else if (!items.any((i) => i.id == genericId)) {
+    items = [...items]
+      ..insert(genericIndex.clamp(0, items.length).toInt(), generic);
+  }
+
+  final beforeSlots = {
+    for (final slot in before.aiResult?.slots ?? const <AiSlot>[])
+      slot.id: slot,
+  };
+  final result = trip.aiResult;
+  final slots = result?.slots;
+  return trip.copyWith(
+    items: items,
+    aiResult: slots == null
+        ? result
+        : result!.copyWith(
+            slots: [
+              for (final slot in slots)
+                if (beforeSlots[slot.id] case final old?
+                    when old.addedItems.containsKey(genericId))
+                  slot.copyWith(
+                    addedItems: {
+                      for (final entry in slot.addedItems.entries)
+                        if (entry.key != replacementId) entry.key: entry.value,
+                      genericId: old.addedItems[genericId]!,
+                    },
+                    suggestedItemIds: [
+                      ...slot.suggestedItemIds.where((id) => id != genericId),
+                      if (old.suggestedItemIds.contains(genericId)) genericId,
+                    ],
+                  )
+                else
+                  slot,
+            ],
+          ),
+    updatedAt: now,
+  );
+}

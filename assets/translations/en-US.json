@@ -327,7 +327,13 @@
       "fill_hint": "Got something similar? Type it here: we'll save it in your home and in this trip.",
       "from_wardrobe": "From your wardrobe",
       "accept": "Accept the suggestion",
-      "mark_to_buy": "Mark to buy"
+      "mark_to_buy": "Mark to buy",
+      "suggested_badge": "Suggested by PackLog",
+      "rename_label": "Name",
+      "rename_hint": "Same item, in your home and your suitcase.",
+      "choose_wardrobe": "Choose from your wardrobe",
+      "use_this": "Use this",
+      "swapped_removed": "You removed {} from your home"
     },
     "pack": {
       "title": "Pack your suitcase",
