@@ -50,13 +50,32 @@ class AccountDeletionService {
   final Future<void> Function() _wipeLocalData;
   final Future<SharedPreferences> Function() _preferences;
 
-  Future<AccountDeletionOutcome> delete() async {
+  /// Non lancia mai: un errore imprevisto (per esempio lo svuotamento del
+  /// telefono) vale come esito ignoto, col segno lasciato per il prossimo avvio.
+  Future<AccountDeletionOutcome> delete() => _delete(resuming: false);
+
+  Future<AccountDeletionOutcome> _delete({required bool resuming}) async {
+    try {
+      return await _run(resuming: resuming);
+    } catch (e) {
+      debugPrint('[AccountDeletion] errore imprevisto: $e');
+      final prefs = await _preferences();
+      return prefs.getString(kAccountDeletionPendingKey) != null
+          ? AccountDeletionOutcome.unknown
+          : AccountDeletionOutcome.failed;
+    }
+  }
+
+  Future<AccountDeletionOutcome> _run({required bool resuming}) async {
     final userId = _currentUserId();
     if (userId == null) return AccountDeletionOutcome.needsLogin;
     await _setPending(userId);
     // Token fresco: un 401 da token scaduto non va scambiato per "cancellato".
     switch (await _repo.refreshSession()) {
       case SessionCheck.offline:
+        // In una ripresa una chiamata era già partita prima: l'esito resta
+        // ignoto e il segno pure.
+        if (resuming) return AccountDeletionOutcome.unknown;
         await _setPending(null);
         return AccountDeletionOutcome.failed;
       case SessionCheck.gone:
@@ -104,7 +123,7 @@ class AccountDeletionService {
       case SessionCheck.offline:
         return AccountDeletionOutcome.unknown;
       case SessionCheck.valid:
-        return delete();
+        return _delete(resuming: true);
     }
   }
 

@@ -147,7 +147,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (confirmed != true || !context.mounted) return;
 
     // Cattura riferimenti stabili PRIMA degli await: appena `signOut()`
-    // (interno a deleteAccount) fa scattare l'auth gate del router,
+    // (dentro AccountDeletionService.delete) fa scattare l'auth gate del router,
     // ProfileScreen viene disposta e `context.mounted` diventa false →
     // il pop del loader non scatterebbe più. `rootNavigator` invece punta
     // al Navigator dentro MaterialApp, che sopravvive alle navigazioni.

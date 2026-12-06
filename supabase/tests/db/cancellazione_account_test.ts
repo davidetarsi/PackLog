@@ -24,30 +24,52 @@ function prova(nome: string, fn: (c: Client) => Promise<void>) {
   });
 }
 
-/** Una casa con un oggetto, un contatore e una ricevuta AI per l'utente. */
+/** Una riga in ogni tabella con dati dell'utente, compresi i collegamenti che
+ *  la cancellazione di una casa o di uno spazio azzera (ON DELETE SET NULL):
+ *  oggetto → spazio, viaggio → casa di arrivo, bagaglio → casa. */
 async function datiDi(c: Client, u: string): Promise<void> {
-  const casa = await valore<string>(c,
-    "INSERT INTO public.houses (id, user_id, name) VALUES (gen_random_uuid(), $1, 'Casa') RETURNING id", [u]);
-  await c.query(
-    "INSERT INTO public.items (id, user_id, house_id, name, category) VALUES (gen_random_uuid(), $1, $2, 'Maglia', 'vestiti')",
-    [u, casa]);
-  await c.query(
-    "INSERT INTO public.usage_counters (user_id, kind, window_started_at, count) VALUES ($1, 'ai', now(), 1)", [u]);
-  await c.query(
+  const id = () => crypto.randomUUID();
+  const casa = id(), spazio = id(), oggetto = id(), kit = id(), viaggio = id();
+  const q = (sql: string, p: unknown[]) => c.query(sql, p);
+  await q("INSERT INTO public.houses (id, user_id, name) VALUES ($1, $2, 'Casa')", [casa, u]);
+  await q("INSERT INTO public.spaces (id, user_id, house_id, name) VALUES ($1, $2, $3, 'Armadio')", [spazio, u, casa]);
+  await q("INSERT INTO public.luggages (id, user_id, house_id, name, size_type) VALUES ($1, $2, $3, 'Zaino', 'cabin')", [id(), u, casa]);
+  await q("INSERT INTO public.items (id, user_id, house_id, space_id, name, category) VALUES ($1, $2, $3, $4, 'Maglia', 'vestiti')",
+    [oggetto, u, casa, spazio]);
+  await q("INSERT INTO public.trips (id, user_id, name, destination_house_id) VALUES ($1, $2, 'Roma', $3)", [viaggio, u, casa]);
+  await q("INSERT INTO public.kits (id, user_id, house_id, name) VALUES ($1, $2, $3, 'Mare')", [kit, u, casa]);
+  await q("INSERT INTO public.kit_items (id, user_id, kit_id, item_id) VALUES ($1, $2, $3, $4)", [id(), u, kit, oggetto]);
+  await q(`INSERT INTO public.valigia_modifiche (id, user_id, trip_id, chiave_oggetto, creato_il, azione, origine, analisi_consentita)
+           VALUES ($1, $2, $3, 'k', now(), 'aggiunto', 'utente', true)`, [id(), u, viaggio]);
+  await q("INSERT INTO public.item_jev_profiles (item_id, user_id, card, answers) VALUES ($1, $2, 'c', '{}')", [oggetto, u]);
+  await q("INSERT INTO public.usage_counters (user_id, kind, window_started_at, count) VALUES ($1, 'ai', now(), 1)", [u]);
+  await q("INSERT INTO public.ai_credit_grants (user_id, credits, reason, expires_at) VALUES ($1, 1, 'prova', now() + interval '1 day')", [u]);
+  await q("INSERT INTO public.promo_codes (code, channel, credits, valid_days) VALUES ($1, 'prova', 1, 1) ON CONFLICT DO NOTHING", ["PROVA_CANC"]);
+  await q("INSERT INTO public.promo_redemptions (user_id, code) VALUES ($1, 'PROVA_CANC')", [u]);
+  await q(
     `INSERT INTO public.ai_operations (user_id, operation_id, kind, request_hash, status, attempt, lease_until)
      VALUES ($1, gen_random_uuid(), 'pack_trip', 'h', 'running', 1, now())`, [u]);
 }
 
-const TABELLE = ["users", "houses", "items", "usage_counters", "ai_operations"];
-
+/** Le righe dell'utente in ogni tabella di public con user_id (più users). */
 async function righeDi(c: Client, u: string): Promise<Record<string, number>> {
-  const conti: Record<string, number> = {};
-  for (const t of TABELLE) {
-    const col = t === "users" ? "id" : "user_id";
-    conti[t] = Number(await valore(c, `SELECT count(*) FROM public.${t} WHERE ${col} = $1`, [u]));
+  const { rows } = await c.query(`
+    SELECT c.table_name FROM information_schema.columns c
+    JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+    WHERE c.table_schema = 'public' AND c.column_name = 'user_id' AND t.table_type = 'BASE TABLE'
+      AND c.table_name <> 'tgram_cancellazioni_da_finire'
+    ORDER BY 1`);
+  const conti: Record<string, number> = {
+    users: Number(await valore(c, "SELECT count(*) FROM public.users WHERE id = $1", [u])),
+  };
+  for (const { table_name: t } of rows as { table_name: string }[]) {
+    conti[t] = Number(await valore(c, `SELECT count(*) FROM public.${t} WHERE user_id = $1`, [u]));
   }
   return conti;
 }
+
+const tutte = (conti: Record<string, number>, n: number) =>
+  Object.fromEntries(Object.keys(conti).map((t) => [t, n]));
 
 prova("ogni tabella di public con user_id ha la cascata su auth.users", async (c) => {
   const { rows } = await c.query(`
@@ -76,8 +98,11 @@ prova("cancellare auth.users toglie le righe dell'utente e solo quelle", async (
   await datiDi(c, u);
   await datiDi(c, altro);
   await c.query("DELETE FROM auth.users WHERE id = $1", [u]);
-  uguali(await righeDi(c, u), { users: 0, houses: 0, items: 0, usage_counters: 0, ai_operations: 0 });
-  uguali(await righeDi(c, altro), { users: 1, houses: 1, items: 1, usage_counters: 1, ai_operations: 1 });
+  const dopo = await righeDi(c, u);
+  if (Object.keys(dopo).length < 14) throw new Error(`tabelle contate: ${Object.keys(dopo)}`);
+  uguali(dopo, tutte(dopo, 0));
+  const altre = await righeDi(c, altro);
+  uguali(altre, tutte(altre, 1));
 });
 
 prova("un errore in una cascata non toglie niente", async (c) => {
@@ -95,7 +120,8 @@ prova("un errore in una cascata non toglie niente", async (c) => {
       fallita = true;
     }
     uguali(fallita, true, "delete fallita");
-    uguali(await righeDi(c, u), { users: 1, houses: 1, items: 1, usage_counters: 1, ai_operations: 1 });
+    const righe = await righeDi(c, u);
+    uguali(righe, tutte(righe, 1));
     uguali(Number(await valore(c, "SELECT count(*) FROM auth.users WHERE id = $1", [u])), 1, "auth.users");
   } finally {
     await c.query("DROP TRIGGER _prova_blocca ON public.items; DROP FUNCTION public._prova_blocca();");
@@ -133,7 +159,7 @@ prova("la coda delle cancellazioni tgram non si legge né si scrive da authentic
 prova("il cron delle cancellazioni tgram gira una volta al giorno", async (c) => {
   const job = (await c.query("SELECT schedule, command FROM cron.job WHERE jobname = 'tgram-cancellazioni'")).rows[0];
   uguali(job?.schedule, "30 3 * * *");
-  for (const pezzo of ["net.http_post", "/functions/v1/tgram-cancellazioni", "x-cron-secret", "tgram_cron_secret", "project_url"]) {
+  for (const pezzo of ["net.http_post", "/functions/v1/tgram-cancellazioni", "x-cron-secret", "tgram_cron_secret", "project_url", "timeout_milliseconds := 150000"]) {
     if (!String(job.command).includes(pezzo)) throw new Error(`comando senza ${pezzo}: ${job.command}`);
   }
 });

@@ -87,3 +87,11 @@ Deno.test("al trentesimo tentativo fallito: errore nel log con l'ID", async () =
   }
   assertEquals(errori.some((e) => e.includes("vecchio")), true);
 });
+
+Deno.test("prima le righe con meno tentativi, a blocchi che stanno nel tempo di una funzione", async () => {
+  daCapo([]);
+  await handler(post("segreto-cron"));
+  const ordini = state.calls.filter((c: string) => c.startsWith("order:"));
+  assertEquals(ordini[0], "order:tgram_cancellazioni_da_finire:tentativi");
+  assertEquals(state.calls.includes("limit:tgram_cancellazioni_da_finire:20"), true);
+});
