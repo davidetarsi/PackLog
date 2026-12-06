@@ -1,5 +1,6 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "@supabase/supabase-js";
+import { cancellaUtenteTgram } from "../_shared/tgram.ts";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -28,25 +29,23 @@ function errorResponse(status: number, message: string): Response {
 /**
  * GDPR Article 17 — Right to Erasure
  *
- * Cancella HARD (DELETE fisico, non soft-delete) tutti i dati dell'utente
- * autenticato e l'account stesso. Effetto irreversibile.
+ * Cancella l'account dell'utente autenticato e tutti i suoi dati. Effetto
+ * irreversibile. Disegno: docs/superpowers/specs/2026-12-06-cancellazione-account-design.md.
  *
- * Differenza con la soft-delete normale:
- *   - Soft-delete (`isDeleted = true`): viaggia via sync e viene purgata
- *     dopo `tombstone_retention_days` (default 15g) → troppo lento per GDPR.
- *   - Hard-delete (questo endpoint): DELETE immediato + cancellazione
- *     `auth.users` → cascade su tutto via FK. Tempo di completamento: secondi.
+ * 1. tgram-analytics per primo: se non risponde, l'ID va in
+ *    `tgram_cancellazioni_da_finire` e il cron `tgram-cancellazioni` lo
+ *    riprova ogni giorno. Un errore di tgram non blocca mai la cancellazione.
+ * 2. Una sola `auth.admin.deleteUser`: ogni tabella con `user_id` ha
+ *    `REFERENCES auth.users ON DELETE CASCADE`, e la DELETE su auth.users con
+ *    le sue cascate è un'unica istruzione Postgres: o va via tutto o niente
+ *    (provato in supabase/tests/db/cancellazione_account_test.ts). Niente
+ *    DELETE tabella per tabella: un errore a metà lasciava dati tolti e
+ *    account vivo.
  *
- * Sicurezza:
- *   - JWT verificato esplicitamente (oltre al gateway). Lo `user.id` per
- *     la cancellazione viene dal JWT decoded server-side, MAI da body o
- *     params: un client malizioso non può cancellare account altrui.
- *   - `SERVICE_ROLE_KEY` necessaria solo perché DELETE su `auth.users`
- *     richiede privilegi admin; le tabelle dati sarebbero accessibili
- *     anche al ruolo `authenticated` via RLS, ma usiamo service_role per
- *     uniformità e per registrare un audit chiaro.
+ * Si può ripetere: tgram è idempotente e un utente già cancellato in Auth
+ * risponde 200. Lo `user.id` viene dal JWT, MAI da body o params.
  *
- * Returns: { deleted: { houses, items, spaces, luggages, valigia_modifiche, trips, users } }
+ * Returns: { deleted: true }
  */
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -56,7 +55,6 @@ Deno.serve(async (req) => {
     return errorResponse(405, "Method not allowed");
   }
 
-  // 1. Verify JWT esplicitamente
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) return errorResponse(401, "Missing authorization");
 
@@ -71,84 +69,39 @@ Deno.serve(async (req) => {
   const userId = user.id;
   console.log("[hard-delete] starting deletion for user_id:", userId);
 
-  // 2. DELETE su tabelle dati. Ordine reverse-FK: figli prima dei padri.
-  //    items dipende da houses+spaces; spaces+luggages+trips dipendono da
-  //    houses. Quindi: items → spaces → luggages → trips → houses.
-  //    `valigia_modifiche` non ha FK verso trips (l'evento sopravvive al
-  //    viaggio) ma si cancella con l'account: sta prima di trips.
-  //    Per ogni tabella usiamo `.select('id', { head: true, count: 'exact' })`
-  //    DOPO la delete per ottenere la conta (utile per audit/debug).
-  //
-  //    Nota: usiamo service_role → RLS bypassata. Affidiamo l'isolamento
-  //    user_id al filtro `.eq('user_id', userId)`, NON a RLS. Questo è
-  //    intenzionale: con RLS attiva e service_role bypass, dobbiamo
-  //    duplicare il check per evitare wipe accidentali cross-tenant.
-  const deleted: Record<string, number> = {};
-
-  for (
-    const table of [
-      "items",
-      "spaces",
-      "luggages",
-      "valigia_modifiche",
-      "trips",
-      "houses",
-    ]
-  ) {
+  // 1. tgram: un solo tentativo; se fallisce, l'ID in coda per il cron.
+  const tgram = await cancellaUtenteTgram(userId);
+  if (tgram.ok) {
+    console.log("[hard-delete] tgram rows deleted:", tgram.righe);
+  } else {
+    console.warn("[hard-delete] tgram failed, queued:", tgram.errore);
     try {
-      const { count, error } = await supabaseAdmin
-        .from(table)
-        .delete({ count: "exact" })
-        .eq("user_id", userId);
-      if (error) {
-        console.error(`[hard-delete] DELETE ${table} failed:`, error.message);
-        return errorResponse(500, `Failed to delete ${table}`);
-      }
-      deleted[table] = count ?? 0;
+      const { error } = await supabaseAdmin
+        .from("tgram_cancellazioni_da_finire")
+        .upsert({ user_id: userId, ultimo_errore: tgram.errore }, { onConflict: "user_id" });
+      if (error) console.error("[hard-delete] tgram queue write failed:", error.message);
     } catch (e) {
-      console.error(`[hard-delete] DELETE ${table} exception:`, e);
-      return errorResponse(500, `Failed to delete ${table}`);
+      console.error("[hard-delete] tgram queue write exception:", e);
     }
   }
 
-  // `users` ha PRIMARY KEY uguale a user_id, quindi tecnicamente verrebbe
-  // cancellata da CASCADE ON DELETE quando cancelliamo auth.users. La
-  // cancelliamo prima esplicitamente per l'audit (vogliamo sapere quante
-  // righe c'erano). Cancellare questa riga porta via anche i contatori di
-  // usage GPT e geocode, che vivono come colonne su public.users (la vecchia
-  // tabella dedicata public.geocode_usage non esiste più — vedi
-  // migration_2026-07-30_geocode_users.sql).
-  try {
-    const { count, error } = await supabaseAdmin
-      .from("users")
-      .delete({ count: "exact" })
-      .eq("id", userId);
-    if (error) {
-      console.error("[hard-delete] DELETE users failed:", error.message);
-    }
-    deleted["users"] = count ?? 0;
-  } catch (e) {
-    console.error("[hard-delete] DELETE users exception:", e);
-  }
-
-  // 3. Cancella l'account auth. Da qui in poi qualsiasi JWT esistente
-  //    diventa invalido (i refresh successivi falliranno con
-  //    "User not found"). Idempotente: se l'account è già stato cancellato,
-  //    Supabase ritorna errore — lo logghiamo ma non blocchiamo la response.
+  // 2. L'account: la cascata porta via tutto il resto.
   const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(
     userId,
   );
-  if (deleteAuthError) {
-    console.error(
-      "[hard-delete] deleteUser failed:",
-      deleteAuthError.message,
-    );
+  if (deleteAuthError && !utenteInesistente(deleteAuthError)) {
+    console.error("[hard-delete] deleteUser failed:", deleteAuthError.message);
     return errorResponse(500, "Auth account deletion failed");
   }
 
-  console.log("[hard-delete] success for user_id:", userId, "counts:", deleted);
-  return new Response(JSON.stringify({ deleted }), {
+  console.log("[hard-delete] success for user_id:", userId);
+  return new Response(JSON.stringify({ deleted: true }), {
     status: 200,
     headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
   });
 });
+
+/** Un tentativo precedente ha già cancellato l'account (risposta persa). */
+function utenteInesistente(e: { status?: number; code?: string; message?: string }): boolean {
+  return e.code === "user_not_found" || e.status === 404 || /user not found/i.test(e.message ?? "");
+}
