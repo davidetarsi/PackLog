@@ -30,10 +30,23 @@ export async function disponibile(): Promise<boolean> {
   }
 }
 
-/** Il database da capo: stub di Supabase e tutte le migrazioni. pg_cron non
- *  c'è in un Postgres normale: la riga che lo crea si toglie, lo stub ha
- *  cron.schedule e cron.job. */
-export async function ricrea(): Promise<void> {
+/** Una migrazione del repo, senza le righe di pg_cron e pg_net. */
+async function testoMigrazione(nome: string): Promise<string> {
+  return (await Deno.readTextFile(new URL(nome, MIGRAZIONI)))
+    .replace(/^CREATE EXTENSION IF NOT EXISTS pg_cron.*$/m, "")
+    .replace(/^CREATE EXTENSION IF NOT EXISTS pg_net.*$/m, "");
+}
+
+/** Applica una migrazione (per provare quella dopo dati scritti prima). */
+export async function applica(c: Client, nome: string): Promise<void> {
+  await c.query(await testoMigrazione(nome));
+}
+
+/** Il database da capo: stub di Supabase e le migrazioni, tutte o solo
+ *  quelle prima di `prima`. pg_cron e pg_net non ci sono in un Postgres
+ *  normale: le righe che li creano si tolgono, lo stub ha cron.schedule,
+ *  cron.job e net.http_post. */
+export async function ricrea(opzioni: { prima?: string } = {}): Promise<void> {
   const admin = new pg.Client({ ...CONFIG, database: "postgres" });
   await admin.connect();
   await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
@@ -44,12 +57,11 @@ export async function ricrea(): Promise<void> {
   try {
     await c.query(await Deno.readTextFile(new URL("./supabase_stub.sql", import.meta.url)));
     const file = [...Deno.readDirSync(MIGRAZIONI)]
-      .map((f) => f.name).filter((n) => n.endsWith(".sql")).sort();
+      .map((f) => f.name).filter((n) => n.endsWith(".sql")).sort()
+      .filter((n) => !opzioni.prima || n < opzioni.prima);
     for (const nome of file) {
-      const sql = (await Deno.readTextFile(new URL(nome, MIGRAZIONI)))
-        .replace(/^CREATE EXTENSION IF NOT EXISTS pg_cron.*$/m, "");
       try {
-        await c.query(sql);
+        await c.query(await testoMigrazione(nome));
       } catch (e) {
         throw new Error(`${nome}: ${(e as Error).message}`);
       }

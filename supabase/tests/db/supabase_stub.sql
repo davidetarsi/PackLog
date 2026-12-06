@@ -36,3 +36,17 @@ RETURNS bigint LANGUAGE sql AS
 $$ INSERT INTO cron.job (jobname, schedule, command) VALUES (p_name, p_schedule, p_command)
    ON CONFLICT (jobname) DO UPDATE SET schedule = excluded.schedule, command = excluded.command
    RETURNING jobid $$;
+
+-- pg_net e Vault non ci sono: net.http_post registra la chiamata in
+-- net.chiamate, vault.decrypted_secrets è una tabella normale.
+CREATE SCHEMA IF NOT EXISTS net;
+CREATE TABLE IF NOT EXISTS net.chiamate (
+  id bigserial PRIMARY KEY, url text, headers jsonb, body jsonb
+);
+CREATE OR REPLACE FUNCTION net.http_post(
+  url text, body jsonb DEFAULT '{}'::jsonb, params jsonb DEFAULT '{}'::jsonb,
+  headers jsonb DEFAULT '{}'::jsonb, timeout_milliseconds integer DEFAULT 5000
+) RETURNS bigint LANGUAGE sql AS
+$$ INSERT INTO net.chiamate (url, headers, body) VALUES (url, headers, body) RETURNING id $$;
+CREATE SCHEMA IF NOT EXISTS vault;
+CREATE TABLE IF NOT EXISTS vault.decrypted_secrets (name text PRIMARY KEY, decrypted_secret text);

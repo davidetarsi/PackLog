@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pack_log/core/analytics/analytics_service.dart';
+import 'package:pack_log/core/auth/account_deletion_service.dart';
 import 'package:pack_log/core/auth/auth_provider.dart';
 import 'package:pack_log/core/auth/auth_repository.dart';
 import 'package:pack_log/core/auth/auth_state.dart';
@@ -13,6 +14,7 @@ import 'package:pack_log/features/items/providers/item_metadata_service_provider
 import 'package:pack_log/features/items/repositories/item_repository.dart';
 import 'package:pack_log/features/items/services/item_metadata_backfill.dart';
 import 'package:pack_log/features/items/services/item_metadata_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/mock_analytics.dart';
 import '../../helpers/mock_monitoring.dart';
@@ -21,6 +23,23 @@ import '../../helpers/prepared_sync_orchestrator.dart';
 class MockAuthRepository extends Mock implements AuthRepository {}
 
 class MockItemRepository extends Mock implements ItemRepository {}
+
+/// Conta le riprese di una cancellazione interrotta.
+class _ResumeCounter extends AccountDeletionService {
+  _ResumeCounter(super.repo)
+    : super(
+        wipeLocalData: () async {},
+        preferences: SharedPreferences.getInstance,
+      );
+
+  int resumes = 0;
+
+  @override
+  Future<AccountDeletionOutcome?> resumeIfPending() async {
+    resumes++;
+    return null;
+  }
+}
 
 class _RecordingBackfill extends ItemMetadataBackfill {
   _RecordingBackfill(PreparedSyncOrchestrator orchestrator)
@@ -47,6 +66,30 @@ void main() {
   });
 
   group('AuthNotifier', () {
+    test('all\'avvio riprende una cancellazione dell\'account interrotta', () {
+      when(
+        () => mockRepo.currentAuthState,
+      ).thenReturn(const AuthState.unauthenticated());
+      when(
+        () => mockRepo.authStateChanges,
+      ).thenAnswer((_) => const Stream.empty());
+      final deletion = _ResumeCounter(mockRepo);
+
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(mockRepo),
+          accountDeletionServiceProvider.overrideWithValue(deletion),
+          ...mockAnalyticsOverrides(),
+          ...mockMonitoringOverrides(),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.read(authNotifierProvider);
+      container.read(authNotifierProvider);
+      expect(deletion.resumes, 1);
+    });
+
     test('returns initial auth state from repository', () {
       const expected = AuthState.authenticated(
         userId: 'user-1',

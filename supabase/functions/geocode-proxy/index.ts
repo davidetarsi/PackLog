@@ -91,14 +91,16 @@ Deno.serve(async (req) => {
   // 3. Atomic rate-limit check (TOCTOU-safe via SQL function).
   //    200 richieste / 24 ore per utente — allineato al reset a credito
   //    giornaliero di Geoapify (non ha senso una finestra più corta della
-  //    loro). Vedi increment_geocode_count in schema_users.sql.
+  //    loro). Il contatore sta in usage_counters (kind 'geocode') come gli
+  //    altri limiti d'uso: vedi increment_usage.
   const GEOCODE_CAP = 200;
   const GEOCODE_WINDOW_MINUTES = 60 * 24;
   const p_now = new Date().toISOString();
   const { data: allowed, error: rpcError } = await supabaseAdmin.rpc(
-    "increment_geocode_count",
+    "increment_usage",
     {
       p_user_id: user.id,
+      p_kind: "geocode",
       p_now,
       p_cap: GEOCODE_CAP,
       p_window_minutes: GEOCODE_WINDOW_MINUTES,
@@ -106,7 +108,7 @@ Deno.serve(async (req) => {
   );
   if (rpcError) {
     console.error(
-      "[geocode-proxy] increment_geocode_count RPC error:",
+      "[geocode-proxy] increment_usage RPC error:",
       rpcError.message,
       rpcError.code,
     );
