@@ -646,7 +646,8 @@
     "delete_account_warning": "This action is irreversible. Your account and all your houses, items, spaces, luggages and trips will be permanently deleted. There is no undo.",
     "delete_account_confirm_prompt": "To confirm, type your email below ({}):",
     "delete_account_button": "Delete permanently",
-    "delete_account_failed": "Deletion failed. Try again or contact support."
+    "delete_account_failed": "Deletion failed. Try again or contact support.",
+    "delete_account_needs_login": "Sign in again and retry deleting your account."
   },
   "settings": {
     "title": "Profile",

@@ -117,49 +117,46 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> deleteAccount() async {
+  Future<SessionCheck> refreshSession() async {
+    try {
+      await _client.auth.refreshSession().timeout(const Duration(seconds: 15));
+      return SessionCheck.valid;
+    } on sb.AuthRetryableFetchException {
+      return SessionCheck.offline;
+    } on sb.AuthException catch (e) {
+      // Utente cancellato, sessione revocata o assente: il server non la
+      // rinnoverà più. Un 5xx di Auth invece non dice niente.
+      if ((int.tryParse(e.statusCode ?? '') ?? 0) >= 500) {
+        return SessionCheck.offline;
+      }
+      debugPrint('[Auth] refreshSession rifiutato: ${e.code} ${e.message}');
+      return SessionCheck.gone;
+    } on TimeoutException {
+      return SessionCheck.offline;
+    } catch (e) {
+      // SocketException, ClientException: rete.
+      debugPrint('[Auth] refreshSession senza rete: $e');
+      return SessionCheck.offline;
+    }
+  }
+
+  @override
+  Future<DeleteCall> callHardDelete() async {
     try {
       // Edge function `hard-delete-account` legge user.id dal JWT lato
       // server. Nessun body necessario.
-      final response = await _client.functions
+      await _client.functions
           .invoke('hard-delete-account', method: sb.HttpMethod.post)
           .timeout(const Duration(seconds: 30));
-
-      if (response.status < 200 || response.status >= 300) {
-        final body = response.data;
-        final msg = body is Map<String, dynamic>
-            ? (body['error']?.toString() ?? 'Unknown error')
-            : 'HTTP ${response.status}';
-        throw DeleteAccountFailedException(msg);
-      }
-
-      // Dopo la cancellazione, qualsiasi JWT esistente diventa invalido al
-      // prossimo refresh: il signOut locale serve a liberare subito la
-      // sessione e a far scattare l'auth gate del router.
-      try {
-        await _googleSignIn.signOut();
-      } catch (_) {
-        /* best-effort */
-      }
-      try {
-        await _client.auth.signOut();
-      } catch (_) {
-        /* la sessione potrebbe essere già stale */
-      }
-    } on DeleteAccountFailedException {
-      rethrow;
-    } on TimeoutException catch (e, st) {
-      throw DeleteAccountFailedException(
-        'Timeout durante la cancellazione',
-        originalError: e,
-        stackTrace: st,
-      );
-    } catch (e, st) {
-      throw DeleteAccountFailedException(
-        'Errore inatteso',
-        originalError: e,
-        stackTrace: st,
-      );
+      return DeleteCall.ok;
+    } on sb.FunctionException catch (e) {
+      debugPrint('[Auth] hard-delete-account: HTTP ${e.status} ${e.details}');
+      return e.status == 401 ? DeleteCall.unauthorized : DeleteCall.serverError;
+    } on TimeoutException {
+      return DeleteCall.offline;
+    } catch (e) {
+      debugPrint('[Auth] hard-delete-account senza rete: $e');
+      return DeleteCall.offline;
     }
   }
 }

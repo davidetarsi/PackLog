@@ -646,7 +646,8 @@
     "delete_account_warning": "Questa operazione è irreversibile. Verranno cancellati per sempre il tuo account, le tue case, oggetti, spazi, bagagli e viaggi. Non c'è ripristino.",
     "delete_account_confirm_prompt": "Per confermare, scrivi qui sotto la tua email ({}):",
     "delete_account_button": "Elimina definitivamente",
-    "delete_account_failed": "Cancellazione fallita. Riprova o contatta l'assistenza."
+    "delete_account_failed": "Cancellazione fallita. Riprova o contatta l'assistenza.",
+    "delete_account_needs_login": "Accedi di nuovo e riprova a eliminare l'account."
   },
   "settings": {
     "title": "Profilo",
