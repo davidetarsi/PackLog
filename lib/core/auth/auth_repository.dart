@@ -16,20 +16,28 @@ abstract class AuthRepository {
 
   Future<void> signOut();
 
-  /// GDPR Article 17 — Right to Erasure.
-  ///
-  /// Cancella HARD tutti i dati dell'utente sul server (via edge function
-  /// `hard-delete-account` con `SERVICE_ROLE_KEY`) e l'account `auth.users`
-  /// stesso. Effetto irreversibile.
-  ///
-  /// Lo `user.id` viene preso server-side dal JWT, MAI dal client.
-  /// Dopo il completamento, qualsiasi JWT esistente diventa invalido al
-  /// prossimo refresh. Il chiamante deve poi:
-  ///   1. fare `signOut()` locale per liberare la sessione
-  ///   2. invocare `SyncService.wipeAllUserData()` per pulire il DB Drift
-  ///   3. navigare l'utente fuori dalle screen autenticate
-  ///
-  /// Throws [DeleteAccountFailedException] su qualsiasi errore (rete,
-  /// 401 JWT scaduto, 500 dal server).
-  Future<void> deleteAccount();
+  /// Rinnova la sessione e dice se l'account c'è ancora. Usato dalla
+  /// cancellazione dell'account (`AccountDeletionService`) per distinguere un
+  /// token scaduto da un account già cancellato.
+  Future<SessionCheck> refreshSession();
+
+  /// GDPR Article 17 — Right to Erasure: chiama `hard-delete-account`, che
+  /// cancella l'account e tutti i dati (lo `user.id` viene dal JWT, MAI dal
+  /// client). Non lancia: l'esito dice cosa è successo. Uscire e svuotare il
+  /// telefono spetta a `AccountDeletionService`.
+  Future<DeleteCall> callHardDelete();
 }
+
+enum SessionCheck {
+  /// Sessione rinnovata: l'account esiste.
+  valid,
+
+  /// Supabase rifiuta il rinnovo (utente o sessione inesistenti, nessuna
+  /// sessione sul telefono): l'account non c'è più o la sessione è persa.
+  gone,
+
+  /// Rete assente o lenta: non si sa.
+  offline,
+}
+
+enum DeleteCall { ok, unauthorized, serverError, offline }

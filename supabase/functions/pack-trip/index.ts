@@ -17,6 +17,10 @@
 // `trip.mezzi` (id del dominio transport); la risposta ha `kit: { aggiunti: [{ kit_id, item_id, copie }],
 // suggeriti: [{ kit_id, presi, totale, mancanti: [{ item_id, copie }] }] }` e i posti gia' ridotti (kit.ts).
 // Senza `kit` nel corpo la risposta e' quella di sempre, senza il campo.
+// operation_id (facoltativo, app nuove): uuid dell'azione, lo stesso su "Riprova".
+// Una valigia gia' fatta con quell'ID torna senza un secondo credito (24 ore);
+// 409 se un altro tentativo e' ancora in corso, 410 se scaduta, 422 se l'ID era
+// di un'altra richiesta. Senza, tutto come prima (_shared/servizi.ts).
 // Alloggio e lavatrice stanno per tappa (alloggio, lavatrice booleano); il
 // viaggio li ricava dalle tappe, o usa i propri se mandati (formato vecchio).
 // Attivita' e alloggio arrivano come id del catalogo (app nuova: "city",
@@ -46,7 +50,8 @@ import { applicaCatalogo } from "../_shared/catalogo/applica.ts";
 import { leggiCatalogo, traduciViaggio } from "../_shared/catalogo/catalogo.ts";
 import { linguaDa } from "../_shared/lingua.ts";
 import {
-  consumaCreditoAi, corpo, CORS_HEADERS, errore, json, restituisciCreditoAi, serviziMeteo, utente,
+  chiudiOperazione, type ConsumoAi, consumaCreditoAi, corpo, CORS_HEADERS, errore, fallisciOperazione,
+  idOperazione, impronta, iniziaOperazione, json, type Operazione, restituisciCreditoAi, serviziMeteo, utente,
 } from "../_shared/servizi.ts";
 
 // Una valigia consuma un credito AI, come una foto: quota mensile
@@ -112,24 +117,37 @@ Deno.serve(async (req) => {
     righe.map((r: Record<string, any>) => [String(r.id), r.quantity ?? null]),
   );
 
-  const consumo = await consumaCreditoAi(db, u.id);
-  if (consumo instanceof Response) return consumo;
-  if (!consumo) return errore(429, "AI usage limit reached");
-
-  // I profili Jev gia' calcolati: valgono finche' la scheda del capo non cambia.
-  const profiliNoti: Record<string, ProfiloNoto> = {};
-  if (chiaveJev && righe.length) {
-    const { data, error } = await db.from("item_jev_profiles").select("item_id, card, answers")
-      .eq("user_id", u.id).in("item_id", righe.map((r: RigaArmadio) => r.id));
-    if (error) console.error("[pack-trip] profiles read:", error.message);
-    for (const p of data ?? []) profiliNoti[p.item_id] = { scheda: p.card, risposte: p.answers };
+  // Il credito: con operation_id (app nuove) dalla ricevuta, che su un nuovo
+  // tentativo della stessa valigia restituisce quella gia' fatta; senza, come prima.
+  const idOp = idOperazione(b);
+  if (idOp instanceof Response) return idOp;
+  let op: Operazione | null = null, consumo: ConsumoAi | null = null;
+  if (idOp) {
+    const presa = await iniziaOperazione(db, u.id, idOp, "pack_trip", await impronta(b));
+    if (presa instanceof Response) return presa;
+    if ("risultato" in presa) return json(200, presa.risultato);
+    op = presa;
+  } else {
+    const preso = await consumaCreditoAi(db, u.id);
+    if (preso instanceof Response) return preso;
+    if (!preso) return errore(429, "AI usage limit reached");
+    consumo = preso;
   }
 
   const claude = claudeHttp(chiaveClaude);
   // Tutto quello che succede dopo il consumo, fino alla risposta, sta nel try: se
   // qualcosa salta, il credito si restituisce e la risposta e' un errore, non una valigia.
-  let risposta: Response;
+  let corpoRisposta: Record<string, unknown>;
   try {
+    // I profili Jev gia' calcolati: valgono finche' la scheda del capo non cambia.
+    const profiliNoti: Record<string, ProfiloNoto> = {};
+    if (chiaveJev && righe.length) {
+      const { data, error } = await db.from("item_jev_profiles").select("item_id, card, answers")
+        .eq("user_id", u.id).in("item_id", righe.map((r: RigaArmadio) => r.id));
+      if (error) console.error("[pack-trip] profiles read:", error.message);
+      for (const p of data ?? []) profiliNoti[p.item_id] = { scheda: p.card, risposte: p.answers };
+    }
+
     const r = await generaValigia(scenarioDaApp(viaggio), righe as RigaArmadio[], {
       clima: () => climaViaggio(viaggio.data_inizio, viaggio.giorni, viaggio.destinazione ?? null,
         viaggio.tappe ?? null, serviziMeteo(db, Deno.env.get("OPEN_METEO_API_KEY") || undefined)),
@@ -171,7 +189,7 @@ Deno.serve(async (req) => {
       posti = riempiPostiConKit(postiGen.posti, esito.aggiunti, armadioApp, uscita.capi);
       soloKit = { kit: esito };
     }
-    risposta = json(200, {
+    corpoRisposta = {
       valigia, motivi: r.motivi, perche: r.perche, geo: r.geo, meteo: r.meteo,
       note_tecniche: r.jev.errori,
       ...uscita,
@@ -179,11 +197,13 @@ Deno.serve(async (req) => {
       posti,
       ...soloKit,
       ...campoVersione(),
-    });
+    };
   } catch (e) {
     console.error("[pack-trip]", (e as Error).message);
-    await restituisciCreditoAi(db, u.id, consumo);
+    if (op) await fallisciOperazione(db, u.id, op);
+    else if (consumo) await restituisciCreditoAi(db, u.id, consumo);
     return errore(502, "Packing upstream error");
   }
-  return risposta;
+  if (op) await chiudiOperazione(db, u.id, op, corpoRisposta);
+  return json(200, corpoRisposta);
 });
