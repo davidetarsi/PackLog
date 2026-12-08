@@ -3,7 +3,7 @@
 // ai_credit_grants. Per chi usa l'app non cambia niente.
 import { applica, type Client, client, disponibile, nuovoUtente, ricrea, uguali, valore } from "./db.ts";
 
-const PULIZIA = "20261204100000_pulizia_schema.sql";
+const PULIZIA = "20261208090000_pulizia_schema.sql";
 const acceso = await disponibile();
 
 const comeUtente = (c: Client, u: string) =>
