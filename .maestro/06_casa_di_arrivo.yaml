@@ -1,0 +1,51 @@
+# Casa di arrivo: la valigia AI non porta ciò che c'è già nella casa dove si
+# va. Compare "Ce l'hai già a [casa]" e "Portalo comunque" funziona.
+# Consuma un credito AI a ogni giro.
+#
+# Uso: maestro test -e TRIP="Nome del viaggio" .maestro/06_casa_di_arrivo.yaml
+# Il viaggio deve avere già una valigia fatta con AI (solo allora il menu ha
+# "Rigenera"), date future e una tappa che dorme in una tua casa (non quella
+# di partenza) con dentro dei vestiti, per esempio qualche T-shirt e calzini.
+# Che l'oggetto finisca in valigia dopo "Portalo comunque" si guarda nei due
+# screenshot (prima e dopo), salvati nella cartella da cui si lancia.
+appId: com.davidetarsi.packlog.dev
+name: Casa di arrivo - Ce l'hai già e Portalo comunque
+env:
+  TRIP: ${TRIP || "Viaggio"}
+---
+- launchApp
+- tapOn: "Viaggi|Trips"
+- tapOn: "[\\s\\S]*${TRIP}[\\s\\S]*"
+# Menu ⋮ in alto a destra.
+- tapOn: "Mostra menu|Show menu|Altre opzioni|More options"
+- tapOn: "Rigenera|Regenerate"
+# Se la valigia ha già oggetti l'app chiede di sostituirli.
+- runFlow:
+    when:
+      visible: "Sostituisci|Replace"
+    commands:
+      - tapOn: "Sostituisci|Replace"
+- assertVisible: "Valigia con AI|AI packing list"
+# Dopo un tocco Maestro aspetta lo schermo fermo, e l'attesa della valigia si
+# muove fino alla fine: l'attesa si limita a due secondi (come nel 02).
+- tapOn:
+    text: "Prepara la valigia|Pack the suitcase"
+    waitToSettleTimeoutMs: 2000
+# Se compare "Compila la tappa" il viaggio non ha l'alloggio nella casa:
+# va sistemato il viaggio, non il flusso.
+- assertNotVisible: "Compila la tappa|Fill in the stop"
+- extendedWaitUntil:
+    notVisible: "Preparo la valigia|Packing your suitcase"
+    timeout: 150000
+- assertNotVisible: "[\\s\\S]*(Riprova|Retry|errore|error)[\\s\\S]*"
+# La sezione sta in fondo al dettaglio del viaggio.
+- scrollUntilVisible:
+    element: "(Ce l'hai già a|Already at) [\\s\\S]+"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 06_prima
+- tapOn:
+    text: "Portalo comunque|Bring it anyway"
+    index: 0
+- assertNotVisible: "[\\s\\S]*(Errore|Error|Impossibile|Couldn't)[\\s\\S]*"
+- takeScreenshot: 06_dopo
