@@ -28,7 +28,16 @@ part 'analytics_service.g.dart';
 /// tutti. Prima del gate venivano trasmessi gli eventi delle tre schermate di
 /// onboarding e della schermata di login, cioè prima di qualunque consenso.
 class AppAnalyticsService {
-  final Amplitude? _amplitude;
+  final Amplitude? _amplitudeSdk;
+
+  /// Interruttore di Amplitude (vedi [AppConfig.amplitudeEnabled]). Spento,
+  /// Amplitude non riceve nulla: né eventi, né `setUserId`, né reset. Il
+  /// default è la costante di build; il parametro esiste per i test.
+  final bool _amplitudeEnabled;
+
+  /// L'SDK Amplitude se acceso, altrimenti `null`: tutti i punti d'uso
+  /// passano di qui, così lo spegnimento non può essere dimenticato in uno.
+  Amplitude? get _amplitude => _amplitudeEnabled ? _amplitudeSdk : null;
 
   /// Session id per tgram-analytics. `null` disattiva il sink tgram
   /// (usato dai test, che costruiscono `AppAnalyticsService(null)`).
@@ -39,10 +48,12 @@ class AppAnalyticsService {
   final ConsentService? _consent;
 
   AppAnalyticsService(
-    this._amplitude, {
+    this._amplitudeSdk, {
     String? tgramSessionId,
     ConsentService? consent,
-  }) : _tgramSessionId = tgramSessionId,
+    bool amplitudeEnabled = AppConfig.amplitudeEnabled,
+  }) : _amplitudeEnabled = amplitudeEnabled,
+       _tgramSessionId = tgramSessionId,
        _consent = consent;
 
   /// Versione dell'app, popolata una volta a bootstrap.
@@ -130,10 +141,29 @@ class AppAnalyticsService {
         debugPrint('[Analytics] identifyUser failed: $e');
       }
     }
+    if (_tgramSessionId != null && !TGA.isInitialized) {
+      _pendingTgramUserId = userId;
+      return;
+    }
     _tgram(
       (sessionId) =>
           TGA.identify(sessionId, {'user_id': userId, ..._sessionContext}),
     );
+  }
+
+  /// L'utente identificato prima che tgram partisse: un avvio con la sessione
+  /// già salvata risolve il login prima di `TGA.init` (che aspetta il
+  /// consenso). Senza ricordarlo, gli eventi di quella sessione resterebbero
+  /// senza `user_id` e la cancellazione dell'account su tgram non li
+  /// troverebbe.
+  String? _pendingTgramUserId;
+
+  /// Da chiamare appena `TGA.init` è riuscito: applica l'identità rimasta in
+  /// attesa.
+  void onTgramReady() {
+    final userId = _pendingTgramUserId;
+    _pendingTgramUserId = null;
+    if (userId != null) identifyUser(userId);
   }
 
   /// Deliberatamente **non** protetto dal gate: dissociare l'identità è
@@ -141,6 +171,7 @@ class AppAnalyticsService {
   /// lasciare attaccata un'identità stale, cioè il contrario di ciò che il
   /// gate vuole ottenere.
   void clearUser() {
+    _pendingTgramUserId = null;
     final amp = _amplitude;
     if (amp != null) {
       try {
@@ -209,7 +240,11 @@ class AppAnalyticsService {
 
 @Riverpod(keepAlive: true)
 AppAnalyticsService analyticsService(Ref ref) {
-  final amplitude = AppConfig.amplitudeApiKey == 'MISSING_AMPLITUDE_API_KEY'
+  // Spento (default) o senza chiave: nessuna istanza, Amplitude non viene
+  // nemmeno toccato.
+  final amplitude =
+      !AppConfig.amplitudeEnabled ||
+          AppConfig.amplitudeApiKey == 'MISSING_AMPLITUDE_API_KEY'
       ? null
       : Amplitude.getInstance();
   return AppAnalyticsService(

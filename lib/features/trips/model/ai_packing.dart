@@ -250,6 +250,26 @@ class AiKitAdded with _$AiKitAdded {
       _$AiKitAddedFromJson(json);
 }
 
+/// Cosa non parte perché c'è già in una casa dell'utente lungo il viaggio
+/// (`gia_la` di `pack-trip`). [itemId]: l'oggetto di partenza tolto (o in
+/// parte) dalla valigia; [slot]: la voce di "Cosa manca" chiusa dalla casa.
+/// "Portalo comunque" rimette l'uno o l'altra.
+@freezed
+class AiAlreadyThere with _$AiAlreadyThere {
+  const factory AiAlreadyThere({
+    required String houseId,
+    required String houseName,
+    required String type,
+    required int copies,
+    @Default(<String>[]) List<String> houseItemIds,
+    String? itemId,
+    AiSlot? slot,
+  }) = _AiAlreadyThere;
+
+  factory AiAlreadyThere.fromJson(Map<String, dynamic> json) =>
+      _$AiAlreadyThereFromJson(json);
+}
+
 /// Una tappa come era quando la valigia è stata fatta.
 @freezed
 class AiTripShapeStop with _$AiTripShapeStop {
@@ -338,6 +358,9 @@ class AiPackingResult with _$AiPackingResult {
 
     /// Kit già contati per imparare in questo viaggio: un sì non conta due volte.
     @Default(<String>[]) List<String> kitLearnCounted,
+
+    /// Ciò che è rimasto nelle case lungo il viaggio, per "Ce l'hai già a".
+    @Default(<AiAlreadyThere>[]) List<AiAlreadyThere> alreadyThere,
 
     /// Versione del generatore che ha prodotto la valigia (`versione_generatore`
     /// della risposta). `null` = risultato vecchio, senza versione.

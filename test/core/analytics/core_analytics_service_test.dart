@@ -652,6 +652,11 @@ void main() {
       });
     });
 
+    test('casa di arrivo', () async {
+      service.trackAlreadyThereBringAnyway(type: 'capo:T-Shirt');
+      await expectEvent('already_there_bring_anyway', {'type': 'capo:T-Shirt'});
+    });
+
     test('kit', () async {
       service.trackKitSuggestionAccepted(missing: 2);
       await expectEvent('kit_suggestion_accepted', {'missing': 2});

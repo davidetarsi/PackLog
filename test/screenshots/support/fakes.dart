@@ -179,6 +179,7 @@ class HangingPackTripService extends PackTripService {
   Future<AiPackingResult> generate(
     Map<String, dynamic> body, {
     required String houseId,
+    String? operationId,
   }) => Completer<AiPackingResult>().future;
 }
 

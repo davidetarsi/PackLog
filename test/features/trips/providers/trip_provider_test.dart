@@ -21,6 +21,7 @@ import 'package:pack_log/features/trips/providers/trip_provider.dart';
 import 'package:pack_log/features/trips/repositories/trip_repository.dart';
 import 'package:pack_log/features/trips/services/ai_suitcase_adoption.dart';
 
+import '../../../helpers/attendi.dart';
 import '../../../helpers/mock_suitcase_edits.dart';
 import '../../../helpers/test_database_setup.dart';
 
@@ -1578,6 +1579,168 @@ void main() {
     });
   });
 
+  group('TripNotifier - bringAnyway', () {
+    const capo = AiAlreadyThere(
+      houseId: 'hg',
+      houseName: 'Casa dei genitori',
+      type: 'capo:T-Shirt',
+      copies: 2,
+      itemId: 'i1',
+    );
+    const voce = AiAlreadyThere(
+      houseId: 'hg',
+      houseName: 'Casa dei genitori',
+      type: 'capo:Ski Jacket',
+      copies: 1,
+      slot: AiSlot(
+        id: 'u-giacca',
+        type: 'Ski Jacket',
+        category: ItemCategory.vestiti,
+        level: AiSlotLevel.useful,
+        name: 'Giacca da sci',
+        copies: 1,
+        remaining: 1,
+        addLabel: 'Aggiungi',
+      ),
+    );
+    TripItem tShirt(int quantity) => TripItem(
+      id: 'i1',
+      name: 'T-shirt bianca',
+      category: ItemCategory.vestiti,
+      quantity: quantity,
+      originHouseId: 'h1',
+    );
+
+    /// Il viaggio con le due righe, e la T-shirt nella casa di partenza con
+    /// [owned] pezzi (null = quantità non salvata, cioè 1).
+    Future<void> load({List<TripItem> items = const [], int? owned = 9}) async {
+      when(() => mockRepository.getAllTrips()).thenAnswer(
+        (_) async => [
+          TripModel(
+            id: 't1',
+            name: 'Natale',
+            luggages: const [],
+            items: items,
+            aiResult: AiPackingResult(
+              generatedAt: DateTime(2026, 12),
+              houseId: 'h1',
+              slots: const [],
+              alreadyThere: const [capo, voce],
+            ),
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+        ],
+      );
+      when(() => mockRepository.updateTrip(any())).thenAnswer((_) async {});
+      when(
+        () => (container.read(itemRepositoryProvider) as MockItemRepository)
+            .getItemsByHouseId('h1'),
+      ).thenAnswer(
+        (_) async => [
+          ItemModel(
+            id: 'i1',
+            houseId: 'h1',
+            name: 'T-shirt bianca',
+            category: ItemCategory.vestiti,
+            quantity: owned,
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+        ],
+      );
+      await container.read(tripNotifierProvider.future);
+    }
+
+    TripModel current() => container.read(tripNotifierProvider).value!.single;
+
+    test(
+      "oggetto gia' in valigia: le copie si aggiungono e la riga sparisce",
+      () async {
+        await load(items: [tShirt(3)]);
+
+        await container
+            .read(tripNotifierProvider.notifier)
+            .bringAnyway('t1', capo);
+
+        verify(() => mockRepository.updateTrip(any())).called(1);
+        expect(current().items.single.quantity, 5);
+        expect(current().aiResult!.alreadyThere, [voce]);
+        verify(
+          () =>
+              mockAnalytics.trackAlreadyThereBringAnyway(type: 'capo:T-Shirt'),
+        ).called(1);
+      },
+    );
+
+    test("riga gia' spuntata: con le copie in piu' non lo e' piu'", () async {
+      // Le due copie nuove non sono ancora in valigia: spuntata resterebbe
+      // un "ho messo tutto" falso.
+      await load(items: [tShirt(2).copyWith(isChecked: true)]);
+
+      await container
+          .read(tripNotifierProvider.notifier)
+          .bringAnyway('t1', capo);
+
+      expect(current().items.single.quantity, 4);
+      expect(current().items.single.isChecked, isFalse);
+    });
+
+    test("riga spuntata gia' ai pezzi che hai: nessuna copia in piu', resta "
+        'spuntata', () async {
+      await load(items: [tShirt(1).copyWith(isChecked: true)], owned: null);
+
+      await container
+          .read(tripNotifierProvider.notifier)
+          .bringAnyway('t1', capo);
+
+      expect(current().items.single.quantity, 1);
+      expect(current().items.single.isChecked, isTrue);
+    });
+
+    test(
+      'oggetto non in valigia: entra con le copie, dalla casa di partenza',
+      () async {
+        await load();
+
+        await container
+            .read(tripNotifierProvider.notifier)
+            .bringAnyway('t1', capo);
+
+        expect(
+          current().items.map(
+            (i) => (i.id, i.name, i.quantity, i.originHouseId),
+          ),
+          [('i1', 'T-shirt bianca', 2, 'h1')],
+        );
+      },
+    );
+
+    test('mai piu\' dei pezzi che hai: si ferma alla quantità', () async {
+      // Due copie rimaste a casa, ma di questa T-shirt ne hai una sola
+      // (quantità non salvata).
+      await load(owned: null);
+
+      await container
+          .read(tripNotifierProvider.notifier)
+          .bringAnyway('t1', capo);
+
+      expect(current().items.single.quantity, 1);
+      expect(current().aiResult!.alreadyThere, [voce]);
+    });
+
+    test('voce di Cosa manca: torna aperta', () async {
+      await load();
+
+      await container
+          .read(tripNotifierProvider.notifier)
+          .bringAnyway('t1', voce);
+
+      expect(current().aiResult!.slots!.map((s) => s.id), ['u-giacca']);
+      expect(current().aiResult!.alreadyThere, [capo]);
+    });
+  });
+
   group('TripNotifier - acceptAiSlots', () {
     AiSlot slot(String id, AiSlotLevel level, int copies) => AiSlot(
       id: id,
@@ -1719,14 +1882,16 @@ void main() {
     late ProviderContainer c;
     late ProviderContainer Function(SuitcaseEditsDao) build;
 
-    /// La coda si scrive in background: si aspetta che compaia.
+    /// La coda si scrive in background: si aspetta che compaia. Una scrittura
+    /// che deve esserci arriva entro un giro del ciclo di eventi; dove si
+    /// verifica che NON ci sia, si lasciano passare cento giri
+    /// (`pumpEventQueue`) invece di un'attesa a orologio.
     Future<List<SuitcaseEdit>> pendingSoon() async {
-      for (var i = 0; i < 50; i++) {
-        final p = await db.suitcaseEditsDao.pending();
-        if (p.isNotEmpty) return p;
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-      return const [];
+      await attendiFinche(
+        () async => (await db.suitcaseEditsDao.pending()).isNotEmpty,
+        limite: const Duration(milliseconds: 500),
+      );
+      return db.suitcaseEditsDao.pending();
     }
 
     AiPackingResult result() => AiPackingResult(
@@ -1859,7 +2024,7 @@ void main() {
 
       await c.read(tripNotifierProvider.notifier).updateTrip(after);
 
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue(times: 100);
       expect(await db.suitcaseEditsDao.pending(), isEmpty);
     });
 
@@ -1908,7 +2073,7 @@ void main() {
         ),
       }, all: true);
 
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await pumpEventQueue(times: 100);
       expect(await db.suitcaseEditsDao.pending(), isEmpty);
     });
 
@@ -1924,7 +2089,7 @@ void main() {
         throwsException,
       );
 
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue(times: 100);
       expect(await db.suitcaseEditsDao.pending(), isEmpty);
     });
 
@@ -1936,7 +2101,7 @@ void main() {
 
       await c.read(tripNotifierProvider.notifier).updateTrip(after);
 
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue(times: 100);
       expect(await db.suitcaseEditsDao.pending(), isEmpty);
     });
 
@@ -1959,10 +2124,10 @@ void main() {
 
       await c.read(tripNotifierProvider.notifier).updateTrip(after);
 
-      for (var i = 0; i < 50; i++) {
-        if ((await db.suitcaseEditsDao.pending()).length >= 2) break;
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
+      await attendiFinche(
+        () async => (await db.suitcaseEditsDao.pending()).length >= 2,
+        limite: const Duration(milliseconds: 500),
+      );
       final pending = await db.suitcaseEditsDao.pending();
       final byAction = {for (final e in pending) e.action.dbValue: e};
       expect(pending, hasLength(2));
@@ -1986,7 +2151,7 @@ void main() {
 
       await c.read(tripNotifierProvider.notifier).updateTrip(after);
 
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue(times: 100);
       expect(await db.suitcaseEditsDao.pending(), isEmpty);
     });
 
@@ -2056,7 +2221,7 @@ void main() {
       when(() => mockRepository.updateTrip(any())).thenAnswer((_) async {});
 
       await c.read(tripNotifierProvider.notifier).updateTrip(after);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue(times: 100);
 
       verify(() => dao.enqueue(any())).called(1);
       expect(c.read(tripNotifierProvider).hasError, isFalse);

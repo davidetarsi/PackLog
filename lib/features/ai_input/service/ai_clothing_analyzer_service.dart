@@ -68,9 +68,13 @@ class AiClothingAnalyzerService {
   /// Throws a [ClothingAnalysisException] subclass on any failure.
   /// If [isStillValid] returns false after reading the file, returns no items
   /// without starting the HTTP request.
+  ///
+  /// [operationId]: lo stesso per ogni tentativo della stessa foto. Il server
+  /// non scala un secondo credito e restituisce le schede già fatte.
   Future<List<ClothingItem>> processClothingItem(
     File imageFile, {
     bool Function()? isStillValid,
+    String? operationId,
   }) async {
     _analytics?.trackAiInputSubmitted();
     try {
@@ -80,7 +84,7 @@ class AiClothingAnalyzerService {
 
       final Uint8List imageBytes = await _readImageBytes(imageFile);
       if (isStillValid != null && !isStillValid()) return const [];
-      final result = await _analyzeImage(imageBytes);
+      final result = await _analyzeImage(imageBytes, operationId);
       _analytics?.trackAiInputCompleted(itemCount: result.length);
       return result;
     } on ClothingAnalysisException catch (e, st) {
@@ -144,12 +148,19 @@ class AiClothingAnalyzerService {
   ///
   /// Throws [VisionAnalysisException] on non-2xx response.
   /// Throws [ResponseParsingException] on schema mismatch or malformed JSON.
-  Future<List<ClothingItem>> _analyzeImage(Uint8List imageBytes) async {
+  Future<List<ClothingItem>> _analyzeImage(
+    Uint8List imageBytes,
+    String? operationId,
+  ) async {
     final base64Image = base64Encode(imageBytes);
 
     // Body minimale: la funzione decide modello, prompt e limiti server-side
     // per impedire al client di alterare costi o uso del modello.
-    final body = jsonEncode({'image_base64': base64Image, 'lang': _language()});
+    final body = jsonEncode({
+      'image_base64': base64Image,
+      'lang': _language(),
+      if (operationId != null) 'operation_id': operationId,
+    });
 
     final jwt = _jwtProvider();
     if (jwt == null || jwt.isEmpty) {
@@ -181,6 +192,20 @@ class AiClothingAnalyzerService {
     if (response.statusCode == 429) {
       throw const GptLimitExceededException(
         'GPT usage limit reached (HTTP 429)',
+      );
+    }
+
+    // La stessa foto è ancora in analisi su un altro tentativo: come la rete,
+    // si riprova (con lo stesso operation id non costa di nuovo).
+    if (response.statusCode == 409) {
+      throw const AnalysisNetworkException('item-metadata: still in progress');
+    }
+
+    if (response.statusCode == 410 ||
+        (response.statusCode == 422 &&
+            response.body.contains('Operation id reused'))) {
+      throw AnalysisStaleOperationException(
+        'item-metadata returned ${response.statusCode}: ${response.body}',
       );
     }
 
