@@ -6,13 +6,21 @@
 #   adb shell wm size 720x1280 && adb shell wm density 320
 #   maestro test .maestro/08_cartolina_schermo_piccolo.yaml
 #   adb shell wm size reset && adb shell wm density reset
-# Serve almeno un viaggio futuro (la prima cartolina della pila).
+# Prepara da solo un viaggio futuro ("Maestro · Viaggio") e lo toglie alla
+# fine. Se hai viaggi che partono prima, la prima cartolina è una delle tue:
+# va bene lo stesso, si prova il bottone della prima della pila.
 # Nella build DEV (release) la striscia gialla non si vede comunque: il
 # controllo è che il bottone sia raggiungibile. Lo screenshot resta per un'occhiata.
 appId: com.davidetarsi.packlog.dev
 name: Cartolina - il bottone si raggiunge su uno schermo piccolo
+onFlowStart:
+  - runFlow:
+      file: comuni/prepara.yaml
+      env:
+        SCENARIO: valigia_vuota
+onFlowComplete:
+  - runFlow: comuni/pulisci.yaml
 ---
-- launchApp
 - tapOn: "Viaggi|Trips"
 - scrollUntilVisible:
     element: "Prepara la valigia|Valigia pronta|Continua a preparare|Pack your suitcase|Suitcase ready|Keep packing"

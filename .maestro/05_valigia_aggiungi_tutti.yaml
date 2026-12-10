@@ -1,18 +1,43 @@
 # "Aggiungi tutti": i suggeriti di PackLog diventano oggetti della casa e la
-# valigia si spunta subito. Non consuma crediti AI.
+# valigia si spunta subito. Prepara da solo un viaggio da una casa vuota
+# (tutto è suggerito), fa la valigia AI (un credito) e alla fine toglie tutto.
 #
-# Uso: maestro test -e TRIP="Nome del viaggio" .maestro/05_valigia_aggiungi_tutti.yaml
-# Il viaggio deve avere una valigia AI appena fatta, con suggeriti ancora
-# aperti: per esempio la prima valigia di un utente di prova nuovo, con la
-# casa vuota.
+# Uso: maestro test .maestro/05_valigia_aggiungi_tutti.yaml
 appId: com.davidetarsi.packlog.dev
 name: Valigia AI - Aggiungi tutti
-env:
-  TRIP: ${TRIP || "Viaggio"}
+onFlowStart:
+  - runFlow:
+      file: comuni/prepara.yaml
+      env:
+        SCENARIO: valigia_vuota
+        VALIGIA: "1"
+onFlowComplete:
+  - runFlow: comuni/pulisci.yaml
 ---
-- launchApp
-- tapOn: "Viaggi|Trips"
-- tapOn: "[\\s\\S]*${TRIP}[\\s\\S]*"
+- assertVisible: "Valigia con AI|AI packing list"
+- tapOn:
+    text: "Prepara la valigia|Pack the suitcase"
+    waitToSettleTimeoutMs: 2000
+- runFlow:
+    when:
+      visible: "Compila la tappa|Fill in the stop"
+    commands:
+      - tapOn: "[\\s\\S]*(musei|museums)[\\s\\S]*"
+      - tapOn: "[\\s\\S]*(Hotel|hotel)[\\s\\S]*"
+      - tapOn:
+          text: "Prepara la valigia|Pack the suitcase"
+          waitToSettleTimeoutMs: 2000
+- extendedWaitUntil:
+    notVisible: "Preparo la valigia|Packing your suitcase"
+    timeout: 150000
+- assertNotVisible: "[\\s\\S]*(Riprova|Retry|errore|error)[\\s\\S]*"
+# La valigia arriva in revisione: "Fatto" porta ai Viaggi, da lì il viaggio.
+- runFlow:
+    when:
+      visible: "Fatto|Done"
+    commands:
+      - tapOn: "Fatto|Done"
+      - tapOn: "[\\s\\S]*Maestro · Viaggio[\\s\\S]*"
 - tapOn: "Cosa manca a questo viaggio|What's missing for this trip"
 # La CTA in fondo conta le voci proposte: "Aggiungi tutti (14)".
 - tapOn: "(Aggiungi tutti|Add all) \\(\\d+\\)"
