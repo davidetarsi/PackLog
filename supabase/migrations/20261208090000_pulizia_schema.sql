@@ -4,6 +4,8 @@
 -- Disegno: docs/superpowers/specs/2026-12-04-operazioni-ai-e-pulizia-db-design.md
 -- (su wip/stato-3-novembre).
 --
+-- deploy: prima-le-funzioni
+-- (tool/deploy_supabase.sh legge la riga qui sopra e fa il punto 1 da solo)
 -- PRIMA di applicarla:
 --   1. deploy di geocode-proxy (conta con increment_usage, kind 'geocode');
 --   2. confronto con le tabelle vere del progetto (query nel disegno).
