@@ -759,5 +759,98 @@
     "h2|capo:T-Shirt": 2
    }
   }
+ },
+ {
+  "nome": "un oggetto della casa conta una volta: calzini da sci come capo, non anche come calzini",
+  "intera": {
+   "ideali": [
+    {
+     "item_id": "p1",
+     "item": "Calzini tecnici",
+     "subCategory": "Ski Socks",
+     "quantita": 2
+    }
+   ],
+   "ripieghi": [],
+   "essenziali": [
+    {
+     "item": "Calzini",
+     "item_id": "p2",
+     "radice": "calz",
+     "quantita": 3,
+     "bulk": 1
+    }
+   ]
+  },
+  "tratti": [
+   null
+  ],
+  "case": [
+   {
+    "house_id": "h1",
+    "nome": "Casa dei genitori",
+    "dalla_tappa": 0,
+    "capi": [
+     {
+      "id": "c1",
+      "name": "Calzini da sci",
+      "sub_fine": "Ski Socks",
+      "sub_category": "Ski Socks",
+      "copie": 2
+     }
+    ]
+   }
+  ],
+  "armadio": [
+   {
+    "id": "p1",
+    "name": "Calzini tecnici",
+    "sub_fine": "Ski Socks",
+    "sub_category": "Ski Socks",
+    "copie": 2
+   },
+   {
+    "id": "p2",
+    "name": "Calzini",
+    "sub_fine": "",
+    "sub_category": "",
+    "copie": 7
+   }
+  ],
+  "atteso": {
+   "valigia": {
+    "ideali": [],
+    "ripieghi": [],
+    "essenziali": [
+     {
+      "item": "Calzini",
+      "item_id": "p2",
+      "radice": "calz",
+      "quantita": 3,
+      "bulk": 1
+     }
+    ]
+   },
+   "giaLa": [
+    {
+     "house_id": "h1",
+     "nome": "Casa dei genitori",
+     "tipo": "capo:Ski Socks",
+     "copie": 2,
+     "item_ids_casa": [
+      "c1"
+     ],
+     "capo": {
+      "item_id": "p1",
+      "quantita": 2
+     }
+    }
+   ],
+   "prudenza": [],
+   "usate": {
+    "h1|capo:Ski Socks": 2,
+    "h1|ess:calzini": 2
+   }
+  }
  }
 ]

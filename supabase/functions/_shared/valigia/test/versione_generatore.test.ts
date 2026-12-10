@@ -5,9 +5,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { campoVersione, VERSIONE_GENERATORE } from "../costanti_app.ts";
 
-test("versione_generatore vale 2026-11-08", () => {
-  assert.equal(VERSIONE_GENERATORE, "2026-11-08");
-  assert.deepEqual(campoVersione(), { versione_generatore: "2026-11-08" });
+test("versione_generatore vale 2026-12-06", () => {
+  assert.equal(VERSIONE_GENERATORE, "2026-12-06");
+  assert.deepEqual(campoVersione(), { versione_generatore: "2026-12-06" });
 });
 
 test("pack-trip la mette nella risposta, accanto e non dentro la valigia", () => {

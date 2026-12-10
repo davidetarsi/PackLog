@@ -140,8 +140,30 @@ export function riduciConCase(intera: Record_, tratti: (Record_ | null)[], case_
   const prudenza: Prudenza[] = [];
   const usate: Record<string, number> = {};
 
+  // Copie libere per oggetto: un oggetto della casa che vale come capo e come
+  // essenziale (calzini da sci) si usa una volta sola. I capi vengono prima.
+  const liberi = ordine.map((x) => new Map(x.casa.capi.map((c) => [String(c.id), copieInCasa(c)])));
+  const tipiDi = ordine.map((x) => new Map(x.casa.capi.map((c) =>
+    [String(c.id), [...new Set([tipoDiCapo(c), tipoEssenzialeDiCapo(c)])].filter((t): t is string => !!t)])));
+  const libere = (j: number, tipo: string) =>
+    (oggetti[j].get(tipo)?.ids ?? []).reduce((n, id) => n + (liberi[j].get(id) ?? 0), 0);
+  const usa = (j: number, tipo: string, n: number) => {
+    const casa = ordine[j].casa;
+    for (const id of oggetti[j].get(tipo)?.ids ?? []) {
+      const qui = Math.min(liberi[j].get(id) ?? 0, n);
+      if (qui <= 0) continue;
+      liberi[j].set(id, liberi[j].get(id)! - qui);
+      n -= qui;
+      for (const t of tipiDi[j].get(id) ?? []) {
+        const k = `${casa.house_id}|${t}`;
+        usate[k] = (usate[k] ?? 0) + qui;
+      }
+      if (n <= 0) return;
+    }
+  };
+
   for (const [tipo, totale] of totali) {
-    const inCase = oggetti.map((o) => o.get(tipo)?.copie ?? 0);
+    const inCase = oggetti.map((_, j) => libere(j, tipo));
     const somma = inCase.reduce((a, b) => a + b, 0);
     if (somma === 0) continue;
     // Il vincolo piu' stretto fra i tratti (prima della casa j) e il viaggio intero.
@@ -184,8 +206,7 @@ export function riduciConCase(intera: Record_, tratti: (Record_ | null)[], case_
             item_ids_casa: oggetti[j].get(tipo)?.ids ?? [],
             capo: { item_id: String(r.item_id), quantita: qui },
           });
-          const k = `${casa.house_id}|${tipo}`;
-          usate[k] = (usate[k] ?? 0) + qui;
+          usa(j, tipo, qui);
         }
         if (r.quantita <= 0) lista.splice(i, 1);
       }
