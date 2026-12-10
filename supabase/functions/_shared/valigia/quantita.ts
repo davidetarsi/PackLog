@@ -44,7 +44,7 @@ export function essenzialiPerViaggio(items: Capo[], giorni: number, lavatrice: b
     if (!g.sempre_in_valigia) continue;
     const radice = radiceSempre(g.name) || RADICE_DA_SOTTOCAT[g.sub_fine] || null;
     // Underwear include anche reggiseni e canottiere: al mare non sono sinonimi di mutande.
-    const radiceMare = alMare && senzaAccenti(g.name.toLowerCase()).includes("canottiera intima")
+    const radiceMare = alMare && /canottiera intima|\bundershirts?\b/.test(senzaAccenti(g.name.toLowerCase()))
       ? "canottiera intima" : radice;
     const famiglia = cammino ? famigliaCammino(g.sub_fine, radice ?? "")
       : RADICI_MUTANDE.has(radiceMare ?? "") ? "intimo" : ["calz", "sock"].includes(radiceMare ?? "") ? "calzini" : null;
@@ -105,7 +105,8 @@ export const WEARS_BEFORE_WASH: Record<string, number> = {
   "Sunglasses": 99, "Jewelry": 99, "Watch": 99,
 };
 export const DEFAULT_WEARS = 3;
-export const UNDERWEAR_HINTS = ["intimo", "calz", "mutand", "slip", "boxer", "sock"];
+export const UNDERWEAR_HINTS = ["intimo", "calz", "mutand", "slip", "boxer", "sock",
+  "brief", "underwear", "panties", "knickers", "underpant"];
 export const FREQUENCY_FACTOR: Record<string, number> = { daily: 1.0, occasional: 0.4, once: 0.0 };
 export const MOLTIPLICATORE_USI: Record<string, number> = { bassa: 1.0, media: 1.0, alta: 0.5 };
 export const SOTTOCAT_SENZA_INTENSITA = new Set(["Trousers", "Jeans", "Shorts", "Skirt", "Leggings", "Sweatpants"]);
