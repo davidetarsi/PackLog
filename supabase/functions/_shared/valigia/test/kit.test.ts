@@ -159,3 +159,17 @@ test("il kit rispetta la copertura richiesta dal bisogno", () => {
   assert.equal(riempiPostiConKit(posti, aggiunti, arm).length, 1);
   assert.equal(riempiPostiConKit(posti, aggiunti, arm.map((g) => ({ ...g, coverage: "Long Sleeves" }))).length, 0);
 });
+
+test("strada 2: cio' che una casa lungo il viaggio ha gia' conta come preso", () => {
+  // c resta a casa perche' la casa di arrivo ne ha (gia_la): il kit non lo chiede.
+  const k = kit("k1", ["ski"], [], [["a", 1], ["b", 1], ["c", 1], ["d", 1]]);
+  const r = kitDelViaggio([k], [capo("a"), capo("b")], viaggio(["city"]), armadio("a", "b", "c", "d"),
+    new Set(["c"]));
+  assert.deepEqual(r.suggeriti, [{ kit_id: "k1", presi: 3, totale: 4, mancanti: [{ item_id: "d", copie: 1 }] }]);
+});
+
+test("strada 2: se mancano solo cose che la casa ha, nessuna proposta", () => {
+  const k = kit("k1", ["ski"], [], [["a", 1], ["b", 1], ["c", 1]]);
+  const r = kitDelViaggio([k], [capo("a"), capo("b")], viaggio(["city"]), armadio("a", "b", "c"), new Set(["c"]));
+  assert.deepEqual(r.suggeriti, []);
+});
