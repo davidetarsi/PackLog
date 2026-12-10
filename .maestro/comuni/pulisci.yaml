@@ -1,0 +1,11 @@
+# Riporta l'app com'era: toglie case e viaggi "Maestro · …" (anche quelli
+# rimasti da un giro interrotto) e aspetta che il server lo sappia.
+# Gira anche se il flusso è fallito (onFlowComplete).
+appId: com.davidetarsi.packlog.dev
+---
+- openLink: "packlog-dev://app/maestro/pulisci"
+- extendedWaitUntil:
+    visible: "Maestro: (pulito|cleaned)|Maestro: (non riuscito|failed)"
+    timeout: 90000
+- assertNotVisible: "Maestro: (non riuscito|failed)"
+- tapOn: "Continua|Continue"

@@ -98,6 +98,12 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # Prova di fluidità sul telefono: integration_test/fluidita_test.dart e
+  # test_driver/perf_driver.dart (vedi integration_test/README_fluidita.md).
+  integration_test:
+    sdk: flutter
+  flutter_driver:
+    sdk: flutter
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

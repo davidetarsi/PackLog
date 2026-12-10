@@ -413,6 +413,11 @@ void main() {
       expect(_visited, ['/trips/trip-1']);
       expect(_text('DETTAGLIO'), findsOneWidget);
       expect(find.text('apri'), findsNothing);
+
+      // Sotto il dettaglio ci sono i Viaggi, non la fine dell'app.
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(_text('VIAGGI'), findsOneWidget);
     });
 
     testWidgets('arrival_while_attached_opens_review', (tester) async {
@@ -424,8 +429,22 @@ void main() {
       expect(_visited, ['/trips/trip-1?review=1']);
       expect(_text('DETTAGLIO'), findsOneWidget);
       expect(_run.clears, 1);
-      // `go` sostituisce la pila: la casa e la radice non ci sono più.
+      // La pila riparte dai Viaggi: la casa e la radice non ci sono più.
       expect(find.text('apri'), findsNothing);
+    });
+
+    testWidgets('indietro dalla valigia aperta torna ai Viaggi', (
+      tester,
+    ) async {
+      await _pump(tester);
+      _arrive();
+      await _finish(tester);
+
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+
+      expect(_text('VIAGGI'), findsOneWidget);
+      expect(_text('DETTAGLIO'), findsNothing);
     });
 
     testWidgets('senza animazioni la valigia si apre subito', (tester) async {

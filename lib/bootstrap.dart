@@ -94,6 +94,11 @@ Environment? _environment;
 /// traffico indesiderato verso i backend di produzione.
 Environment get _currentEnvironment => _environment ?? Environment.dev;
 
+/// Vero solo se [bootstrap] è partito in [Environment.dev]: senza bootstrap
+/// (test) è falso. Apre gli strumenti che non devono esistere in PROD, come i
+/// link Maestro.
+bool get isDevEnvironment => _environment == Environment.dev;
+
 /// Buffer per eccezioni di bootstrap avvenute prima dell'init di Sentry.
 ///
 /// Viene svuotato in [_initNonCriticalServices] appena Sentry è pronto.
@@ -167,6 +172,9 @@ final appBootstrapProvider = FutureProvider<void>((ref) async {
         } catch (e) {
           debugPrint('[Bootstrap] versione app non leggibile: $e');
         }
+        // Il login può essere arrivato prima di tgram: l'identità in attesa
+        // va applicata prima del primo evento.
+        analytics.onTgramReady();
         CoreAnalyticsService(analytics).trackAppOpened(trigger: 'cold_start');
       },
     ),
@@ -193,11 +201,12 @@ Future<void> initConsentedAnalytics() async {
   if (_consentedAnalyticsStarted) return;
   _consentedAnalyticsStarted = true;
 
-  final bool amplitudeEnabled =
-      AppConfig.amplitudeApiKey.isNotEmpty &&
-      AppConfig.amplitudeApiKey != 'MISSING_AMPLITUDE_API_KEY';
-
-  if (amplitudeEnabled) {
+  // Amplitude è spento di default (vedi [AppConfig.amplitudeEnabled]): da
+  // spento non si inizializza, quindi non apre sessioni né raccoglie nulla.
+  if (shouldInitAmplitude(
+    enabled: AppConfig.amplitudeEnabled,
+    apiKey: AppConfig.amplitudeApiKey,
+  )) {
     await _guardedInit(
       'Amplitude',
       () => Amplitude.getInstance().init(AppConfig.amplitudeApiKey),
@@ -229,6 +238,12 @@ Future<void> initConsentedAnalytics() async {
     );
   }
 }
+
+/// `true` se Amplitude va inizializzato: interruttore acceso **e** chiave
+/// presente.
+@visibleForTesting
+bool shouldInitAmplitude({required bool enabled, required String apiKey}) =>
+    enabled && apiKey.isNotEmpty && apiKey != 'MISSING_AMPLITUDE_API_KEY';
 
 /// Guardia di idempotenza per [initConsentedAnalytics].
 bool _consentedAnalyticsStarted = false;

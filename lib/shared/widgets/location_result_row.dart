@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../model/model.dart';
 import '../theme/app_spacing.dart';
+import 'tap_guard.dart';
 
 /// Riga di un luogo trovato dalla ricerca: nome in chiaro e, sotto, dove si
 /// trova ("Lombardia, Italia"). Icona grigia secondo il tipo. Unica per
@@ -27,38 +28,43 @@ class LocationResultRow extends StatelessWidget {
       LocationType.city || LocationType.other => Icons.place_outlined,
     };
 
-    return InkWell(
+    return TapGuard(
       onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: context.spacingMd,
-          vertical: context.spacingSmPlus,
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: context.iconSizeMd, color: cs.onSurfaceVariant),
-            SizedBox(width: context.spacingMd),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    place.name ?? place.displayName,
-                    style: tt.bodyLarge?.copyWith(color: cs.onSurface),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (subtitle != null)
+      builder: (context, onTap) => InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: context.spacingMd,
+            vertical: context.spacingSmPlus,
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: context.iconSizeMd, color: cs.onSurfaceVariant),
+              SizedBox(width: context.spacingMd),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      subtitle,
-                      style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                      place.name ?? place.displayName,
+                      style: tt.bodyLarge?.copyWith(color: cs.onSurface),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                ],
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        style: tt.bodySmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

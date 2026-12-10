@@ -214,6 +214,90 @@ void main() {
     expect(find.text('Apri'), findsOneWidget);
   });
 
+  testWidgets('cambiare casa dopo gli spazi mostra quelli della nuova', (
+    tester,
+  ) async {
+    final houseRepository = _MockHouseRepository();
+    final spaceRepository = _MockSpaceRepository();
+    final now = DateTime(2026);
+    HouseModel house(String id, String name) =>
+        HouseModel(id: id, name: name, createdAt: now, updatedAt: now);
+    SpaceModel space(String id, String houseId, String name) => SpaceModel(
+      id: id,
+      houseId: houseId,
+      name: name,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final mare = house('mare', 'Casa al mare');
+    final monti = house('monti', 'Casa in montagna');
+
+    when(
+      () => houseRepository.getAllHouses(),
+    ).thenAnswer((_) async => [mare, monti]);
+    when(
+      () => spaceRepository.getSpacesByHouseId(mare.id),
+    ).thenAnswer((_) async => [space('cabina', mare.id, 'Cabina')]);
+    when(
+      () => spaceRepository.getSpacesByHouseId(monti.id),
+    ).thenAnswer((_) async => [space('cantina', monti.id, 'Cantina')]);
+
+    BulkMoveDestination? result;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          houseRepositoryProvider.overrideWithValue(houseRepository),
+          spaceRepositoryProvider.overrideWithValue(spaceRepository),
+        ],
+        child: EasyLocalization(
+          supportedLocales: const [Locale('it', 'IT')],
+          path: 'assets/translations',
+          fallbackLocale: const Locale('it', 'IT'),
+          startLocale: const Locale('it', 'IT'),
+          assetLoader: assetLoader,
+          child: Builder(
+            builder: (context) => MaterialApp(
+              theme: AppTheme.light,
+              localizationsDelegates: context.localizationDelegates,
+              supportedLocales: context.supportedLocales,
+              locale: context.locale,
+              home: Builder(
+                builder: (context) => Scaffold(
+                  body: TextButton(
+                    onPressed: () async {
+                      result = await BulkMoveSheet.show(
+                        context,
+                        itemCount: 2,
+                        sourceHouseId: 'source',
+                      );
+                    },
+                    child: const Text('Apri'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(mare.name));
+    await tester.pumpAndSettle();
+    expect(find.text('Cabina'), findsOneWidget);
+
+    await tester.tap(find.text(monti.name));
+    await tester.pumpAndSettle();
+    expect(find.text('Cabina'), findsNothing);
+    await tester.tap(find.text('Cantina'));
+    await tester.pumpAndSettle();
+
+    expect(result?.houseId, monti.id);
+    expect(result?.spaceId, 'cantina');
+  });
+
   testWidgets('durante il caricamento non parte una seconda casa', (
     tester,
   ) async {

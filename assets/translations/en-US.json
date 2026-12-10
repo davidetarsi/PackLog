@@ -199,6 +199,9 @@
   "next": "Next: {}",
   "prepare": "Pack the suitcase",
   "incomplete": "{} is still to fill in. The weather is different there: it's worth adding what you will do and where you sleep.",
+  "missing_both": "Choose what you will do and where you sleep to pack the suitcase.",
+  "missing_activities": "Choose at least one thing you will do to pack the suitcase.",
+  "missing_stay": "Choose where you sleep to pack the suitcase.",
   "go_to_stop": "Fill in the stop",
   "busy": "I'm already packing a suitcase: I'll let you know when it's ready.",
   "ready": "Suitcase ready for {}",
@@ -283,6 +286,10 @@
       "title": "To buy",
       "empty": "Nothing to buy"
     },
+    "already_there": {
+      "title": "Already at {}",
+      "bring": "Bring it anyway"
+    },
     "slots": {
       "important": "Important",
       "to_buy": "To buy",
@@ -299,19 +306,34 @@
       "removed": "Removed {}",
       "no_house": "The departure home no longer exists",
       "rapid_fire_hint": "e.g. 2 black t-shirts",
-      "open_hint": "The quantity you add is subtracted from the amount needed. You can mark anything missing as to buy.",
-      "new_item_title": "Add a new item",
-      "new_item_hint": "It will be saved to your inventory and added to your suitcase.",
-      "search_inventory": "Search your inventory",
-      "search_suitability": "Make sure the item is suitable for this trip.",
-      "items_found": "Items found",
       "added_title": "Added to the suitcase",
       "add": "Add",
-      "no_inventory_match": "No item with this name in your inventory.",
-      "all_copies_packed": "You’ve already added all available copies to this suitcase.",
       "duplicate_name": "An item with this name is already in your inventory.",
       "completed": "You’ve added all the requested items.",
-      "close": "Close"
+      "close": "Close",
+      "add_all": "Add all ({})",
+      "add_all_title": {
+        "one": "Add {} item suggested by PackLog?",
+        "other": "Add {} items suggested by PackLog?"
+      },
+      "add_all_body": "We'll save them in your home and in this suitcase. You can swap them for your own things anytime.",
+      "add_all_confirm": "Add",
+      "add_all_failed": "Couldn't add the suggested items",
+      "added_all": {
+        "one": "{} item added to your home and suitcase",
+        "other": "{} items added to your home and suitcase"
+      },
+      "accepted": "In your suitcase and your home: {}",
+      "fill_hint": "Got something similar? Type it here: we'll save it in your home and in this trip.",
+      "from_wardrobe": "From your wardrobe",
+      "accept": "Accept the suggestion",
+      "mark_to_buy": "Mark to buy",
+      "suggested_badge": "Suggested by PackLog",
+      "rename_label": "Name",
+      "rename_hint": "Same item, in your home and your suitcase.",
+      "choose_wardrobe": "Choose from your wardrobe",
+      "use_this": "Use this",
+      "swapped_removed": "You removed {} from your home"
     },
     "pack": {
       "title": "Pack your suitcase",
@@ -634,7 +656,9 @@
     "delete_account_warning": "This action is irreversible. Your account and all your houses, items, spaces, luggages and trips will be permanently deleted. There is no undo.",
     "delete_account_confirm_prompt": "To confirm, type your email below ({}):",
     "delete_account_button": "Delete permanently",
-    "delete_account_failed": "Deletion failed. Try again or contact support."
+    "delete_account_failed": "Deletion failed. Try again or contact support.",
+    "delete_account_needs_login": "Sign in again and retry deleting your account.",
+    "delete_account_unknown": "We couldn't confirm your account was deleted because the connection dropped. We'll check next time you open the app."
   },
   "settings": {
     "title": "Profile",
@@ -854,6 +878,15 @@
       "other_color": "+ Other colour",
       "color_hint": "Type a colour",
       "choose_type": "Choose the type"
+    }
+  },
+  "dev": {
+    "maestro": {
+      "working": "Maestro: preparing…",
+      "ready": "Maestro: ready",
+      "cleaned": "Maestro: cleaned",
+      "failed": "Maestro: failed",
+      "continue": "Continue"
     }
   }
 }

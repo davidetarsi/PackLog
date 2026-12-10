@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_opacity.dart';
 import '../theme/app_spacing.dart';
+import 'tap_guard.dart';
 
 /// Bottone di sola icona. È l'unico modo di scrivere un `IconButton` nell'app.
 ///
@@ -37,22 +38,25 @@ class DsIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return IconButton(
-      tooltip: tooltip,
-      icon: Icon(icon, size: context.iconSizeMd),
-      color: color,
-      disabledColor: colorScheme.onSurface.withValues(
-        alpha: AppOpacity.disabled,
-      ),
-      style: IconButton.styleFrom(
-        minimumSize: const Size(
-          kMinInteractiveDimension,
-          kMinInteractiveDimension,
+    return TapGuard(
+      onTap: onPressed,
+      builder: (context, onTap) => IconButton(
+        tooltip: tooltip,
+        icon: Icon(icon, size: context.iconSizeMd),
+        color: color,
+        disabledColor: colorScheme.onSurface.withValues(
+          alpha: AppOpacity.disabled,
         ),
-        padding: flushEnd ? EdgeInsets.zero : null,
-        alignment: flushEnd ? AlignmentDirectional.centerEnd : null,
+        style: IconButton.styleFrom(
+          minimumSize: const Size(
+            kMinInteractiveDimension,
+            kMinInteractiveDimension,
+          ),
+          padding: flushEnd ? EdgeInsets.zero : null,
+          alignment: flushEnd ? AlignmentDirectional.centerEnd : null,
+        ),
+        onPressed: onTap,
       ),
-      onPressed: onPressed,
     );
   }
 }

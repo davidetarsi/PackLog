@@ -12,6 +12,7 @@ import 'package:pack_log/core/sync/sync_orchestrator.dart';
 import 'package:pack_log/core/sync/sync_service.dart';
 import 'package:pack_log/core/sync/tombstone_config_service.dart';
 
+import '../helpers/attendi.dart';
 import '../helpers/test_database_setup.dart';
 
 // === MOCKS ===
@@ -183,7 +184,10 @@ void main() {
       // 5. Simula Rete = Online → triggera l'orchestratore
       network = ConnectivityResult.wifi;
       connectivityController.add([ConnectivityResult.wifi]);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await attendiFinche(() async {
+        final trip = await database.tripsDao.getTripById('trip-local-1');
+        return trip?.syncStatus == SyncStatus.synced;
+      });
 
       // 6. Verifica che upsertTrip venga chiamato esattamente 1 volta
       verify(
@@ -312,7 +316,14 @@ void main() {
       // 4. Simula Rete = Online → triggera l'orchestratore
       network = ConnectivityResult.wifi;
       connectivityController.add([ConnectivityResult.wifi]);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await attendiFinche(() async {
+        final trip = await database.tripsDao.getTripById('trip-conflict-1');
+        return trip?.name == 'Weekend Firenze - Server Edit' &&
+            trip?.syncStatus == SyncStatus.synced;
+      });
+      // Il resto del giro di sync (se ce ne fosse) ha cento giri di tempo
+      // per chiamare upsertTrip prima del controllo.
+      await pumpEventQueue(times: 100);
 
       // 5. Verifica che upsertTrip NON venga MAI chiamato (il server vince)
       verifyNever(

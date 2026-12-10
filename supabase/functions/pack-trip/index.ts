@@ -17,6 +17,14 @@
 // `trip.mezzi` (id del dominio transport); la risposta ha `kit: { aggiunti: [{ kit_id, item_id, copie }],
 // suggeriti: [{ kit_id, presi, totale, mancanti: [{ item_id, copie }] }] }` e i posti gia' ridotti (kit.ts).
 // Senza `kit` nel corpo la risposta e' quella di sempre, senza il campo.
+// case_lungo (facoltativo, app nuove): `[{ house_id, nome, dalla_tappa }]`, le case
+// dell'utente lungo il viaggio (casa di arrivo, _shared/valigia/casa_lungo.ts). I loro
+// oggetti non partono: la risposta ha `gia_la` (cio' che resta nelle case, con il capo
+// o la voce di Cosa manca intera). Senza il campo la risposta e' quella di sempre.
+// operation_id (facoltativo, app nuove): uuid dell'azione, lo stesso su "Riprova".
+// Una valigia gia' fatta con quell'ID torna senza un secondo credito (24 ore);
+// 409 se un altro tentativo e' ancora in corso, 410 se scaduta, 422 se l'ID era
+// di un'altra richiesta. Senza, tutto come prima (_shared/servizi.ts).
 // Alloggio e lavatrice stanno per tappa (alloggio, lavatrice booleano); il
 // viaggio li ricava dalle tappe, o usa i propri se mandati (formato vecchio).
 // Attivita' e alloggio arrivano come id del catalogo (app nuova: "city",
@@ -35,7 +43,10 @@ import { createClient } from "@supabase/supabase-js";
 import { climaViaggio } from "../_shared/clima/meteo.ts";
 import { claudeHttp } from "../_shared/claude.ts";
 import { conRiprova, generaValigia, MAX_TOKENS_VALIGIA, scenarioDaApp } from "../_shared/valigia/genera.ts";
-import { armadioVuotoAmmesso, attivitaGrezze, IngressoNonValido, validaKit, validaMezzi, validaViaggio } from "../_shared/valigia/ingresso.ts";
+import {
+  armadioVuotoAmmesso, attivitaGrezze, IngressoNonValido, validaCaseLungo, validaKit, validaMezzi, validaViaggio,
+} from "../_shared/valigia/ingresso.ts";
+import { type CasaLungo, chiudiKitConCase, chiudiPostiConCase, type RigaGiaLa } from "../_shared/valigia/casa_lungo.ts";
 import { jevHttp, MODELLO as MODELLO_JEV, type ProfiloNoto } from "../_shared/valigia/jev.ts";
 import { kitDelViaggio, riempiPostiConKit } from "../_shared/valigia/kit.ts";
 import { postiApp } from "../_shared/valigia/posti.ts";
@@ -46,7 +57,8 @@ import { applicaCatalogo } from "../_shared/catalogo/applica.ts";
 import { leggiCatalogo, traduciViaggio } from "../_shared/catalogo/catalogo.ts";
 import { linguaDa } from "../_shared/lingua.ts";
 import {
-  consumaCreditoAi, corpo, CORS_HEADERS, errore, json, restituisciCreditoAi, serviziMeteo, utente,
+  chiudiOperazione, type ConsumoAi, consumaCreditoAi, corpo, CORS_HEADERS, errore, fallisciOperazione,
+  idOperazione, impronta, iniziaOperazione, json, type Operazione, restituisciCreditoAi, serviziMeteo, utente,
 } from "../_shared/servizi.ts";
 
 // Una valigia consuma un credito AI, come una foto: quota mensile
@@ -81,12 +93,13 @@ Deno.serve(async (req) => {
   // di attivita' e alloggi vengono da lui (spec del 31 ottobre, § 6.4).
   const catalogo = await leggiCatalogo(db);
   applicaCatalogo(catalogo);
-  let viaggio, kit, mezzi: string[];
+  let viaggio, kit, mezzi: string[], caseIn;
   try {
     viaggio = validaViaggio(traduciViaggio(b.trip, catalogo), new Date().toISOString().slice(0, 10));
     // I kit (app nuova): solo se il corpo li ha. Mezzi e attivita' restano id del catalogo.
     kit = validaKit(b.kit);
     mezzi = validaMezzi((b.trip as Record<string, unknown> | null)?.mezzi);
+    caseIn = validaCaseLungo(b.case_lungo, viaggio.tappe?.length || 1);
   } catch (e) {
     if (e instanceof IngressoNonValido) return errore(400, e.message);
     throw e;
@@ -107,29 +120,84 @@ Deno.serve(async (req) => {
   // di soli posti, posti.ts); le versioni vecchie li ignorano, quindi 422 prima del credito.
   if (!righe.length && !armadioVuotoAmmesso(b)) return errore(422, "Wardrobe is empty");
   if (righe.length > MAX_CAPI) return errore(422, `Wardrobe too large (max ${MAX_CAPI} items)`);
+  // Le case lungo il viaggio, tranne quella da cui si parte: contano solo quelle
+  // dell'utente gia' sul server. Una casa sconosciuta (di altri, o creata offline e
+  // non ancora sincronizzata) si ignora: la valigia si fa lo stesso, senza di lei.
+  let caseLungo: CasaLungo[] | null = null;
+  if (caseIn) {
+    const altre = caseIn.filter((c) => c.house_id !== String(b.house_id).toLowerCase());
+    caseLungo = [];
+    if (altre.length) {
+      const ids = altre.map((c) => c.house_id);
+      const { data: mie, error: errCase } = await db.from("houses").select("id")
+        .eq("user_id", u.id).eq("is_deleted", false).in("id", ids);
+      if (errCase) {
+        console.error("[pack-trip] houses:", errCase.message);
+        return errore(500, "Houses read failed");
+      }
+      const note = new Set((mie ?? []).map((h: Record<string, any>) => String(h.id).toLowerCase()));
+      const sconosciute = ids.filter((id) => !note.has(id));
+      if (sconosciute.length) console.warn("[pack-trip] case_lungo sconosciute, ignorate:", sconosciute.join(","));
+      // Una lettura per casa, con lo stesso tetto dell'armadio di partenza: una sola per tutte
+      // le case passerebbe le 1000 righe che PostgREST rende al massimo, tagliando in silenzio.
+      const lette = await Promise.all(altre.filter((c) => note.has(c.house_id)).map(async (c) => ({
+        casa: c,
+        ...await db.from("items")
+          .select("id, name, category, house_id, ai_metadata, quantity")
+          .eq("user_id", u.id).eq("house_id", c.house_id).eq("is_deleted", false)
+          .order("created_at").order("id").limit(MAX_CAPI + 1),
+      })));
+      const fallita = lette.find((l) => l.error);
+      if (fallita) {
+        console.error("[pack-trip] items delle case:", fallita.error!.message);
+        return errore(500, "Wardrobe read failed");
+      }
+      for (const { casa: c, data } of lette) {
+        const qui = data ?? [];
+        if (qui.length > MAX_CAPI) {
+          console.warn("[pack-trip] casa lungo il viaggio troppo grande, ignorata:", c.house_id);
+          continue;
+        }
+        caseLungo.push({ ...c, capi: caricaArmadio(qui as RigaArmadio[]) });
+      }
+    }
+  }
   // Quante copie ha l'utente di ogni capo: il tetto dell'uscita per l'app.
   const salvate = new Map<string, number | null>(
     righe.map((r: Record<string, any>) => [String(r.id), r.quantity ?? null]),
   );
 
-  const consumo = await consumaCreditoAi(db, u.id);
-  if (consumo instanceof Response) return consumo;
-  if (!consumo) return errore(429, "AI usage limit reached");
-
-  // I profili Jev gia' calcolati: valgono finche' la scheda del capo non cambia.
-  const profiliNoti: Record<string, ProfiloNoto> = {};
-  if (chiaveJev && righe.length) {
-    const { data, error } = await db.from("item_jev_profiles").select("item_id, card, answers")
-      .eq("user_id", u.id).in("item_id", righe.map((r: RigaArmadio) => r.id));
-    if (error) console.error("[pack-trip] profiles read:", error.message);
-    for (const p of data ?? []) profiliNoti[p.item_id] = { scheda: p.card, risposte: p.answers };
+  // Il credito: con operation_id (app nuove) dalla ricevuta, che su un nuovo
+  // tentativo della stessa valigia restituisce quella gia' fatta; senza, come prima.
+  const idOp = idOperazione(b);
+  if (idOp instanceof Response) return idOp;
+  let op: Operazione | null = null, consumo: ConsumoAi | null = null;
+  if (idOp) {
+    const presa = await iniziaOperazione(db, u.id, idOp, "pack_trip", await impronta(b));
+    if (presa instanceof Response) return presa;
+    if ("risultato" in presa) return json(200, presa.risultato);
+    op = presa;
+  } else {
+    const preso = await consumaCreditoAi(db, u.id);
+    if (preso instanceof Response) return preso;
+    if (!preso) return errore(429, "AI usage limit reached");
+    consumo = preso;
   }
 
   const claude = claudeHttp(chiaveClaude);
   // Tutto quello che succede dopo il consumo, fino alla risposta, sta nel try: se
   // qualcosa salta, il credito si restituisce e la risposta e' un errore, non una valigia.
-  let risposta: Response;
+  let corpoRisposta: Record<string, unknown>;
   try {
+    // I profili Jev gia' calcolati: valgono finche' la scheda del capo non cambia.
+    const profiliNoti: Record<string, ProfiloNoto> = {};
+    if (chiaveJev && righe.length) {
+      const { data, error } = await db.from("item_jev_profiles").select("item_id, card, answers")
+        .eq("user_id", u.id).in("item_id", righe.map((r: RigaArmadio) => r.id));
+      if (error) console.error("[pack-trip] profiles read:", error.message);
+      for (const p of data ?? []) profiliNoti[p.item_id] = { scheda: p.card, risposte: p.answers };
+    }
+
     const r = await generaValigia(scenarioDaApp(viaggio), righe as RigaArmadio[], {
       clima: () => climaViaggio(viaggio.data_inizio, viaggio.giorni, viaggio.destinazione ?? null,
         viaggio.tappe ?? null, serviziMeteo(db, Deno.env.get("OPEN_METEO_API_KEY") || undefined)),
@@ -137,7 +205,9 @@ Deno.serve(async (req) => {
       jev: chiaveJev ? jevHttp(chiaveJev) : null,
       profiliNoti,
       lingua,
+      case: caseLungo ?? undefined,
     });
+    if (r.prudenza?.length) console.log("[pack-trip] prudenza", JSON.stringify(r.prudenza));
 
     const nuovi = Object.entries(r.jev.profili_nuovi).map(([id, p]) => ({
       item_id: id, user_id: u.id, card: p.scheda, answers: p.risposte, model: MODELLO_JEV,
@@ -164,26 +234,43 @@ Deno.serve(async (req) => {
     // Passo dei kit (dopo il generatore, prima dei posti): senza `kit` nel corpo non cambia nulla.
     let soloKit: Record<string, unknown> = {};
     let posti = postiGen.posti;
+    // Le voci di Cosa manca che una casa copre, prima dei kit: un kit non
+    // riempie da casa quello che c'e' gia' dove si va.
+    const giaLa: RigaGiaLa[] = [...(r.giaLa ?? [])];
+    if (caseLungo) {
+      const chiuse = chiudiPostiConCase(posti, caseLungo, r.usate ?? {});
+      posti = chiuse.posti;
+      giaLa.push(...chiuse.giaLa);
+    }
     if (kit) {
       const esito = kitDelViaggio(kit, uscita.capi, {
         attivita: attivitaGrezze(b.trip), mezzi,
-      }, new Set(righe.map((x: Record<string, any>) => String(x.id))));
-      posti = riempiPostiConKit(postiGen.posti, esito.aggiunti, armadioApp, uscita.capi);
+      }, new Set(righe.map((x: Record<string, any>) => String(x.id))),
+      new Set(giaLa.flatMap((g) => (g.capo ? [g.capo.item_id] : []))));
+      if (caseLungo) {
+        const kitCase = chiudiKitConCase(esito.aggiunti, caseLungo, armadioApp, { giaLa, capi: uscita.capi });
+        esito.aggiunti = kitCase.aggiunti;
+        giaLa.push(...kitCase.giaLa);
+      }
+      posti = riempiPostiConKit(posti, esito.aggiunti, armadioApp, uscita.capi);
       soloKit = { kit: esito };
     }
-    risposta = json(200, {
+    corpoRisposta = {
       valigia, motivi: r.motivi, perche: r.perche, geo: r.geo, meteo: r.meteo,
       note_tecniche: r.jev.errori,
       ...uscita,
       ...postiGen,
       posti,
       ...soloKit,
+      ...(caseLungo ? { gia_la: giaLa } : {}),
       ...campoVersione(),
-    });
+    };
   } catch (e) {
     console.error("[pack-trip]", (e as Error).message);
-    await restituisciCreditoAi(db, u.id, consumo);
+    if (op) await fallisciOperazione(db, u.id, op);
+    else if (consumo) await restituisciCreditoAi(db, u.id, consumo);
     return errore(502, "Packing upstream error");
   }
-  return risposta;
+  if (op) await chiudiOperazione(db, u.id, op, corpoRisposta);
+  return json(200, corpoRisposta);
 });

@@ -35,6 +35,7 @@ import '../widgets/category_pill.dart';
 import 'bulk_move_sheet.dart';
 import 'widgets/clothing_details_section.dart';
 import '../../../shared/widgets/ds_divider.dart';
+import '../../../shared/widgets/ds_tap_area.dart';
 
 /// Apre la scheda di un oggetto esistente.
 Future<void> showItemSheet(
@@ -751,7 +752,7 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
               ),
               _InlineField(
                 label: 'items.space_label'.tr(),
-                child: InkWell(
+                child: DsTapArea(
                   key: const Key('item_sheet_space'),
                   borderRadius: BorderRadius.circular(
                     AppConstants.inputBorderRadius,

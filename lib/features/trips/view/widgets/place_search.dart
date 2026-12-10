@@ -10,6 +10,7 @@ import '../../../../shared/widgets/location_autocomplete_field.dart';
 import '../../../houses/model/house_model.dart';
 import '../../../houses/providers/house_provider.dart';
 import '../../model/trip_draft.dart';
+import '../../../../shared/widgets/ds_tap_area.dart';
 
 /// Campo unico per scegliere la meta o una tappa: le case dell'utente e i
 /// luoghi della ricerca. È il [LocationAutocompleteField] di tutta l'app, con
@@ -104,7 +105,7 @@ class _HouseRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return InkWell(
+    return DsTapArea(
       onTap: onTap,
       child: Padding(
         padding: EdgeInsets.symmetric(

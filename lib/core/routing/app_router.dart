@@ -36,11 +36,20 @@ import '../../features/tour/tour_keys.dart';
 import '../../features/tour/view/ai_onboarding_intro_screen.dart';
 import '../../features/tour/widgets/tour_trigger_wrapper.dart';
 import '../../shared/dev/ds_theme_showcase_screen.dart';
+import '../../shared/dev/maestro/maestro_screen.dart';
 import '../../shared/widgets/main_shell.dart';
 import '../../shared/widgets/ds_not_found_state.dart';
 import '../../shared/widgets/ds_form_sheet.dart';
 
 part 'app_router.g.dart';
+
+/// Apre un viaggio sopra la lista dei Viaggi. Il dettaglio sta fuori dalla
+/// shell: con un `go` diretto sarebbe l'unica pagina della pila e Indietro
+/// chiuderebbe l'app.
+void openTripOverTrips(GoRouter router, String location) {
+  router.go('/trips');
+  router.push(location);
+}
 
 /// Dove portare un account al primo avvio: "Dove vai?" (`/new-trip?first=1`),
 /// da ogni rotta tranne quelle in cui sta già
@@ -432,6 +441,25 @@ GoRouter appRouter(Ref ref) {
             return _ErrorScreen(message: 'errors.feature_disabled'.tr());
           }
           return const DsThemeShowcaseScreen();
+        },
+      ),
+      // Link dei flussi Maestro (packlog-dev://app/maestro/prepara?scenario=…):
+      // solo nella build DEV, che è anche l'unica a registrare lo schema.
+      GoRoute(
+        path: '/maestro/:azione',
+        name: 'maestro',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final azione = MaestroAzione.values
+              .asNameMap()[state.pathParameters['azione']];
+          if (!isDevEnvironment || azione == null) {
+            return _ErrorScreen(message: 'errors.feature_disabled'.tr());
+          }
+          return MaestroScreen(
+            azione: azione,
+            scenario: state.uri.queryParameters['scenario'],
+            valigia: state.uri.queryParameters['valigia'] == '1',
+          );
         },
       ),
     ],

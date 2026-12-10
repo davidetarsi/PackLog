@@ -304,6 +304,26 @@ class CoreAnalyticsService {
     );
   }
 
+  void trackSuggestionsAddedAll({required int slots, required int copies}) {
+    _safeLogEvent(
+      'suggestions_added_all',
+      properties: {'slots': slots, 'copies': copies},
+    );
+  }
+
+  /// "Portalo comunque" su una riga di "Ce l'hai già a [casa]": quanto spesso
+  /// la casa di arrivo toglie qualcosa che l'utente vuole portare.
+  void trackAlreadyThereBringAnyway({required String type}) {
+    _safeLogEvent('already_there_bring_anyway', properties: {'type': type});
+  }
+
+  void trackSuggestionAccepted({required String level, required int copies}) {
+    _safeLogEvent(
+      'suggestion_accepted',
+      properties: {'level': level, 'copies': copies},
+    );
+  }
+
   void trackSlotMarkedToBuy({required String level, required String from}) {
     _safeLogEvent(
       'slot_marked_to_buy',

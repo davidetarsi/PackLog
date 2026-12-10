@@ -16,6 +16,8 @@ import '../../items/model/item_model.dart';
 import '../../items/providers/item_provider.dart';
 import '../../items/repositories/item_repository.dart';
 import '../model/ai_packing.dart';
+import '../model/already_there.dart';
+import '../model/suggestion_accept.dart';
 import '../model/suitcase_edit.dart';
 import '../model/trip_model.dart';
 import '../model/trip_weather.dart';
@@ -364,6 +366,106 @@ class TripNotifier extends _$TripNotifier with SyncedCrudNotifier<TripModel> {
     // Dopo il salvataggio: si misurano i fatti, non le intenzioni.
     _analytics.trackSlotFilled(level: level.name, copies: item.quantity);
     _emitSuitcaseEvents(trip, updatedTrip);
+  }
+
+  /// "Portalo comunque": la riga di "Ce l'hai già a [casa]" torna in valigia
+  /// ([withBroughtAnyway]), con una scrittura sola. L'oggetto si cerca nella
+  /// casa di partenza (caricandola se serve) e non supera i pezzi che ne hai;
+  /// se non c'è più, la riga sparisce e basta.
+  Future<void> bringAnyway(String tripId, AiAlreadyThere entry) async {
+    final String? houseId = _tripInState(tripId)?.aiResult?.houseId;
+    final String? itemId = entry.itemId;
+    ItemModel? source;
+    if (houseId != null && itemId != null) {
+      final items = await ref.read(itemNotifierProvider(houseId).future);
+      source = items.where((item) => item.id == itemId).firstOrNull;
+    }
+    final TripModel? trip = _tripInState(tripId);
+    if (trip == null) return;
+    final TripModel updatedTrip = withBroughtAnyway(
+      trip,
+      entry,
+      item: source == null
+          ? null
+          : TripItem(
+              id: source.id,
+              name: source.name,
+              category: source.category,
+              quantity: entry.copies,
+              originHouseId: source.houseId,
+            ),
+      maxCopies: source == null ? null : (source.quantity ?? 1),
+      now: DateTime.now(),
+    );
+    if (identical(updatedTrip, trip)) return;
+    await _repo.updateTrip(updatedTrip);
+    final List<TripModel>? current = state.valueOrNull;
+    if (current != null) {
+      state = AsyncData([
+        for (final currentTrip in current)
+          currentTrip.id == tripId ? updatedTrip : currentTrip,
+      ]);
+    }
+    ref.read(syncOrchestratorProvider).requestSync();
+    _analytics.trackAlreadyThereBringAnyway(type: entry.type);
+  }
+
+  /// Mette in valigia gli oggetti nati dai suggerimenti, ognuno nella sua
+  /// voce ([withAcceptedSuggestions]): [all] per "Aggiungi tutti", altrimenti
+  /// "Accetta il suggerimento" di una voce sola.
+  ///
+  /// Come [fillAiSlot]: una sola scrittura, stato pubblicato dopo il
+  /// salvataggio, un errore sale al chiamante. Viaggio, risultato senza posti
+  /// o nessuna voce conosciuta: nessuna scrittura.
+  ///
+  /// A differenza di [fillAiSlot] non registra modifiche alla valigia né
+  /// `ai_suitcase_changed`: accettare la proposta non è cambiarla, e gli
+  /// oggetti nati dai suggerimenti finirebbero fra quelli aggiunti
+  /// dall'utente. L'accettazione la misurano i suoi due eventi.
+  Future<void> acceptAiSlots(
+    String tripId,
+    Map<String, TripItem> itemsBySlotId, {
+    required bool all,
+  }) async {
+    final TripModel? trip = _tripInState(tripId);
+    final List<AiSlot>? slots = trip?.aiResult?.slots;
+    if (trip == null || slots == null) return;
+
+    final Map<String, AiSlot> byId = {for (final s in slots) s.id: s};
+    final Map<String, TripItem> accepted = {
+      for (final entry in itemsBySlotId.entries)
+        if (byId.containsKey(entry.key)) entry.key: entry.value,
+    };
+    if (accepted.isEmpty) return;
+
+    final TripModel updatedTrip = withAcceptedSuggestions(
+      trip,
+      accepted,
+      now: DateTime.now(),
+    );
+    await _repo.updateTrip(updatedTrip);
+    final List<TripModel>? current = state.valueOrNull;
+    if (current != null) {
+      state = AsyncData([
+        for (final currentTrip in current)
+          currentTrip.id == tripId ? updatedTrip : currentTrip,
+      ]);
+    }
+    ref.read(syncOrchestratorProvider).requestSync();
+
+    // Dopo il salvataggio: si misurano i fatti, non le intenzioni.
+    final int copies = accepted.values.fold(0, (sum, i) => sum + i.quantity);
+    if (all) {
+      _analytics.trackSuggestionsAddedAll(
+        slots: accepted.length,
+        copies: copies,
+      );
+    } else {
+      _analytics.trackSuggestionAccepted(
+        level: byId[accepted.keys.first]!.level.name,
+        copies: copies,
+      );
+    }
   }
 
   /// Gli eventi della valigia AI dopo una scrittura riuscita, confrontando il

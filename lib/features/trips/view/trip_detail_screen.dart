@@ -16,16 +16,19 @@ import '../../../shared/widgets/error_retry_dialog.dart';
 import '../../../shared/widgets/skeleton/skeleton.dart';
 import '../../../shared/widgets/sticky_cta_scaffold.dart';
 import '../../houses/providers/house_provider.dart';
+import '../../items/model/item_metadata_merge.dart';
 import '../../items/model/item_model.dart';
 import '../../items/providers/item_provider.dart';
 import '../../luggages/model/luggage_model.dart';
 import '../../luggages/providers/luggage_provider.dart';
+import '../model/suggestion_accept.dart';
 import '../model/suitcase_progress.dart';
 import '../model/ai_packing.dart';
 import '../model/trip_model.dart';
 import '../services/ai_packing_launcher.dart';
 import '../services/suitcase_analytics.dart';
 import '../services/suitcase_outdated.dart';
+import 'widgets/ai/already_there_section.dart';
 import 'widgets/trip_changed_notice.dart';
 import '../providers/trip_provider.dart';
 import 'widgets/pack/pack_luggage_selector.dart';
@@ -34,6 +37,7 @@ import 'widgets/ai/ai_pack_rows.dart';
 import 'widgets/ai/ai_pack_item_sheet.dart';
 import 'widgets/pack/pack_summary_line.dart';
 import 'widgets/pack/pack_weather.dart';
+import 'widgets/slots/slot_accept.dart';
 import 'widgets/slots/slot_actions.dart';
 import 'widgets/slots/suitcase_progress_header.dart';
 import 'widgets/slots/slot_flights.dart';
@@ -41,6 +45,7 @@ import 'widgets/slots/slot_edits.dart';
 import 'widgets/slots/slot_fill_flow.dart';
 import 'widgets/slots/slots_section.dart';
 import 'widgets/slots/trip_items_card.dart';
+import '../../../shared/widgets/ds_tap_area.dart';
 
 enum _TripMenu { edit, regenerate, duplicate, save, delete }
 
@@ -77,7 +82,7 @@ class TripDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
-    with TripSlotEdits, TripSlotFlights, TripSlotFill {
+    with TripSlotEdits, TripSlotFlights, TripSlotFill, TripSlotAccept {
   /// Il posto chiesto dal percorso, in attesa che viaggio e case siano
   /// caricati per aprire il foglio.
   String? _pendingSlotId;
@@ -172,6 +177,17 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
     }
   }
 
+  /// "Portalo comunque" su una riga di "Ce l'hai già a [casa]": l'oggetto
+  /// della casa di partenza torna in valigia, o la voce in "Cosa manca".
+  Future<void> _bringAnyway(AiAlreadyThere entry) async {
+    final notifier = _container.read(tripNotifierProvider.notifier);
+    try {
+      await runSuitcaseMutation(() => notifier.bringAnyway(tripId, entry));
+    } catch (_) {
+      if (mounted) AppSnackBar.showError(context, 'errors.save_error'.tr());
+    }
+  }
+
   void _toggleTripLuggage(LuggageModel luggage) {
     unawaited(() async {
       try {
@@ -233,12 +249,15 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
         ? item.originHouseId
         : trip.aiResult?.houseId;
     ItemModel? inventoryItem;
+    var houseItems = const <ItemModel>[];
     if (houseId != null) {
       try {
-        final items = await _container.read(
+        houseItems = await _container.read(
           itemNotifierProvider(houseId).future,
         );
-        inventoryItem = items.where((entry) => entry.id == item.id).firstOrNull;
+        inventoryItem = houseItems
+            .where((entry) => entry.id == item.id)
+            .firstOrNull;
       } catch (_) {
         inventoryItem = null;
       }
@@ -281,7 +300,179 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
         }
       },
       onRemove: () => unawaited(_removeInventoryItem(item)),
+      // Solo con l'oggetto della casa in mano: il nome cambia anche lì.
+      suggested:
+          inventoryItem != null && isSuggestedItem(trip.aiResult, item.id),
+      onRename: (name) => _renameSuggested(inventoryItem!, name),
+      // Stessa categoria, non già in valigia.
+      swapOptions: [
+        for (final candidate in houseItems)
+          if (candidate.id != item.id &&
+              candidate.category == item.category &&
+              !trip.items.any((packed) => packed.id == candidate.id))
+            candidate,
+      ],
+      onSwap: (choice) => _swapSuggested(item, choice),
     );
+  }
+
+  /// Mette [choice] dell'armadio al posto del generico [generic], con
+  /// Annulla. Se il generico non è in nessun altro viaggio esce anche dalla
+  /// casa, ma solo quando l'avviso se ne va senza Annulla: tolto subito, la
+  /// sync lo cancellerebbe davvero e Annulla non lo ritroverebbe. Se toglierlo
+  /// non riesce resta nella casa, senza avviso.
+  Future<void> _swapSuggested(TripItem generic, ItemModel choice) async {
+    final container = _container;
+    final notifier = container.read(tripNotifierProvider.notifier);
+    final items = container.read(itemNotifierProvider(choice.houseId).notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    final id = tripId;
+    TripModel? before;
+    var elsewhere = true;
+    try {
+      await runSuitcaseMutation(() async {
+        final trips = container.read(tripNotifierProvider).valueOrNull;
+        final latest = trips?.where((t) => t.id == id).firstOrNull;
+        if (trips == null || latest == null) return;
+        before = latest;
+        await notifier.updateTrip(
+          withSwappedItem(
+            latest,
+            genericId: generic.id,
+            replacement: TripItem(
+              id: choice.id,
+              name: choice.name,
+              category: choice.category,
+              quantity: choice.quantity ?? 1,
+              originHouseId: choice.houseId,
+            ),
+            now: DateTime.now(),
+          ),
+        );
+        elsewhere = trips.any(
+          (t) => t.id != id && t.items.any((i) => i.id == generic.id),
+        );
+      });
+    } catch (_) {
+      if (mounted) AppSnackBar.showError(context, 'errors.save_error'.tr());
+      return;
+    }
+    final snapshot = before;
+    if (snapshot == null || elsewhere || !mounted) return;
+
+    Future<void> removeFromHouse() async {
+      final trips = container.read(tripNotifierProvider).valueOrNull;
+      if (trips == null ||
+          trips.any((t) => t.items.any((i) => i.id == generic.id))) {
+        return;
+      }
+      try {
+        await items.deleteItem(generic.id, choice.houseId);
+      } catch (_) {
+        // Resta nella casa: la valigia è già giusta.
+      }
+    }
+
+    // Sul viaggio di adesso, non sulla fotografia: le modifiche fatte mentre
+    // l'avviso era aperto restano.
+    Future<void> undo() async {
+      try {
+        final latest = container
+            .read(tripNotifierProvider)
+            .valueOrNull
+            ?.where((t) => t.id == id)
+            .firstOrNull;
+        if (latest == null) return;
+        await notifier.updateTrip(
+          withSwapUndone(
+            latest,
+            before: snapshot,
+            genericId: generic.id,
+            replacementId: choice.id,
+            now: DateTime.now(),
+          ),
+        );
+      } catch (_) {
+        if (messenger.mounted) {
+          AppSnackBar.showErrorOn(messenger, 'errors.save_error'.tr());
+        }
+      }
+    }
+
+    final snack = AppSnackBar.showAction(
+      context,
+      'trips.slots.swapped_removed'.tr(args: [generic.name]),
+      actionLabel: 'common.undo'.tr(),
+      onAction: () =>
+          unawaited(notifier.serializeEdit(id, undo).catchError((Object _) {})),
+      persist: false,
+      duration: const Duration(seconds: 6),
+    );
+    if (snack == null) {
+      unawaited(removeFromHouse());
+      return;
+    }
+    unawaited(
+      snack.closed.then((reason) async {
+        if (reason != SnackBarClosedReason.action) await removeFromHouse();
+      }),
+    );
+  }
+
+  /// Un suggerito rinominato resta lo stesso oggetto: cambia nome nella casa
+  /// e in valigia, e smette di essere un suggerito. La scheda AI del nome
+  /// generico non vale più per quello nuovo: si chiede di nuovo, se l'utente
+  /// non l'ha toccata. Se la valigia non si salva, la casa torna com'era.
+  Future<void> _renameSuggested(ItemModel inventoryItem, String name) async {
+    final houseId = inventoryItem.houseId;
+    final items = _container.read(itemNotifierProvider(houseId).notifier);
+    final notifier = _container.read(tripNotifierProvider.notifier);
+    final id = tripId;
+    try {
+      await runSuitcaseMutation(() async {
+        final current =
+            _container
+                .read(itemNotifierProvider(houseId))
+                .valueOrNull
+                ?.where((i) => i.id == inventoryItem.id)
+                .firstOrNull ??
+            inventoryItem;
+        await items.updateItem(
+          current.copyWith(
+            name: name,
+            aiMetadata: userFieldsOf(current.aiMetadata).isEmpty
+                ? null
+                : current.aiMetadata,
+            updatedAt: DateTime.now(),
+          ),
+        );
+        final latest = _container
+            .read(tripNotifierProvider)
+            .valueOrNull
+            ?.where((t) => t.id == id)
+            .firstOrNull;
+        if (latest == null) return;
+        try {
+          await notifier.updateTrip(
+            withRenamedItem(
+              latest,
+              inventoryItem.id,
+              name,
+              now: DateTime.now(),
+            ),
+          );
+        } catch (_) {
+          // Casa e valigia devono dire lo stesso nome: si torna a quello di
+          // prima.
+          try {
+            await items.updateItem(current);
+          } catch (_) {}
+          rethrow;
+        }
+      });
+    } catch (_) {
+      if (mounted) AppSnackBar.showError(context, 'errors.save_error'.tr());
+    }
   }
 
   void _toggleInventoryItem(TripItem item) {
@@ -364,6 +555,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
           showNeeds: widget.showNeeds || widget.initialSlotId != null,
           firstReview: widget.firstReview,
           onAddInventory: _addInventoryItem,
+          onBringAnyway: _bringAnyway,
           onOpenItem: (item) => unawaited(_openTripItem(item)),
           onToggleLuggage: _toggleTripLuggage,
           onCreatedLuggages: _reconcileTripLuggages,
@@ -380,6 +572,8 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
             rowKey: rowKey,
             flying: flying,
             flyKitItems: flyKitItems,
+            addAll: addAllSuggestions,
+            addingAll: addingAllSuggestions,
           ),
         );
       },
@@ -414,6 +608,7 @@ class _TripDetail extends ConsumerWidget {
   final bool showNeeds;
   final bool firstReview;
   final Future<void> Function(ItemModel item, int copies) onAddInventory;
+  final Future<void> Function(AiAlreadyThere entry) onBringAnyway;
   final ValueChanged<TripItem> onOpenItem;
   final ValueChanged<LuggageModel> onToggleLuggage;
   final ValueChanged<List<LuggageModel>> onCreatedLuggages;
@@ -424,6 +619,7 @@ class _TripDetail extends ConsumerWidget {
     required this.showNeeds,
     required this.firstReview,
     required this.onAddInventory,
+    required this.onBringAnyway,
     required this.onOpenItem,
     required this.onToggleLuggage,
     required this.onCreatedLuggages,
@@ -492,7 +688,7 @@ class _TripDetail extends ConsumerWidget {
               },
             )
           : showNeeds && hasSlots
-          ? null
+          ? _addAllButton(context)
           : DsButton(
               key: const Key('trip_detail_cta'),
               label: 'trips.detail.add_items'.tr(),
@@ -511,7 +707,7 @@ class _TripDetail extends ConsumerWidget {
           children: [
             // Il riepilogo è la cartolina del viaggio: toccarlo apre la modifica
             // di date e tappe.
-            InkWell(
+            DsTapArea(
               key: const Key('trip_detail_summary'),
               borderRadius: BorderRadius.circular(
                 AppConstants.cardBorderRadius,
@@ -594,10 +790,42 @@ class _TripDetail extends ConsumerWidget {
                 rowKey: slotActions.rowKey,
                 flying: slotActions.flying,
               ),
+              if (hasSlots && trip.aiResult!.alreadyThere.isNotEmpty) ...[
+                SizedBox(height: context.spacingMd),
+                AlreadyThereSection(
+                  entries: trip.aiResult!.alreadyThere,
+                  names: {
+                    for (final item
+                        in ref
+                                .watch(
+                                  itemNotifierProvider(trip.aiResult!.houseId),
+                                )
+                                .valueOrNull ??
+                            const <ItemModel>[])
+                      item.id: item.name,
+                  },
+                  onBringAnyway: onBringAnyway,
+                ),
+              ],
             ],
           ],
         ),
       ),
+    );
+  }
+
+  /// "Aggiungi tutti (N)" in fondo a "Cosa manca": N conta le voci proposte
+  /// ancora aperte, non i pezzi. Senza proposte non c'è.
+  Widget? _addAllButton(BuildContext context) {
+    final count = acceptableSlots(trip.aiResult!).length;
+    if (count == 0) return null;
+    return DsButton(
+      key: const Key('needs_add_all'),
+      label: 'trips.slots.add_all'.tr(args: ['$count']),
+      icon: Icons.add,
+      expand: true,
+      isLoading: slotActions.addingAll,
+      onPressed: slotActions.addAll,
     );
   }
 

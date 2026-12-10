@@ -350,6 +350,7 @@ void main() {
       _RecordingItemNotifier fake, {
       ValueChanged<ItemModel>? onItemCreated,
       ValueChanged<ItemModel>? onItemSaved,
+      ValueChanged<bool>? onSubmittingChanged,
       String? hintText,
       FocusNode? focusNode,
     }) async {
@@ -370,6 +371,7 @@ void main() {
                     houseId: 'h1',
                     onItemCreated: onItemCreated,
                     onItemSaved: onItemSaved,
+                    onSubmittingChanged: onSubmittingChanged,
                     hintText: hintText,
                     focusNode: focusNode,
                   ),
@@ -594,6 +596,65 @@ void main() {
       await tester.pump();
       await submit(tester);
       expect(detached.single.name, 'Felpa');
+    });
+
+    testWidgets('onSubmittingChanged: inizio e fine del salvataggio', (
+      tester,
+    ) async {
+      final fake = _RecordingItemNotifier()..gate = Completer<void>();
+      final submitting = <bool>[];
+      final saved = <ItemModel>[];
+      await pumpWithFake(
+        tester,
+        fake,
+        onItemSaved: (item) {
+          // L'oggetto arriva prima della fine: chi ascolta lo conta in tempo.
+          expect(submitting, [true]);
+          saved.add(item);
+        },
+        onSubmittingChanged: submitting.add,
+      );
+      await tester.enterText(find.byType(TextField), 'Felpa');
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      expect(submitting, [true]);
+
+      fake.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(submitting, [true, false]);
+      expect(saved.single.name, 'Felpa');
+    });
+
+    testWidgets('onSubmittingChanged chiude anche se il salvataggio fallisce', (
+      tester,
+    ) async {
+      final fake = _RecordingItemNotifier(fail: true);
+      final submitting = <bool>[];
+      await pumpWithFake(tester, fake, onSubmittingChanged: submitting.add);
+      await tester.enterText(find.byType(TextField), 'Felpa');
+      await tester.pump();
+      await submit(tester);
+      expect(submitting, [true, false]);
+    });
+
+    testWidgets('onSubmittingChanged chiude anche a campo smontato', (
+      tester,
+    ) async {
+      final fake = _RecordingItemNotifier()..gate = Completer<void>();
+      final submitting = <bool>[];
+      await pumpWithFake(tester, fake, onSubmittingChanged: submitting.add);
+      await tester.enterText(find.byType(TextField), 'Felpa');
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+
+      await tester.pumpWidget(const SizedBox());
+      fake.gate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(submitting, [true, false]);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('hintText sostituisce il segnaposto di default', (

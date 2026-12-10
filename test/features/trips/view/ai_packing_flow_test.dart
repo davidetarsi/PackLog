@@ -104,6 +104,7 @@ class _OutcomeService extends PackTripService {
   Future<AiPackingResult> generate(
     Map<String, dynamic> body, {
     required String houseId,
+    String? operationId,
   }) async {
     jobs.add(PackTripJob(body: body, houseId: houseId, title: '', nights: 0));
     return outcome() ?? (throw const PackTripException('nessun esito'));

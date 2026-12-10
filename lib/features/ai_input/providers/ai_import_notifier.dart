@@ -25,6 +25,7 @@ import '../helpers/ai_item_category.dart';
 import '../helpers/scan_analytics.dart';
 import '../model/ai_failure_reason.dart';
 import '../model/ai_import_state.dart';
+import '../model/clothing_analysis_exception.dart';
 import '../model/clothing_analysis_result.dart';
 import 'ai_clothing_analyzer_service_provider.dart';
 
@@ -75,6 +76,7 @@ class AiImportNotifier extends _$AiImportNotifier {
     _generation++;
     _analyzed.clear();
     _lastFiles = const [];
+    _operationIds.clear();
     state = const AiImportState();
     return false;
   }
@@ -127,6 +129,10 @@ class AiImportNotifier extends _$AiImportNotifier {
   /// File dell'ultimo tentativo, per poter riprovare senza rifare la scelta.
   List<File> _lastFiles = const [];
 
+  /// Un operation id per foto (percorso del file), finché lo scan non
+  /// ricomincia: "Riprova" sulla stessa foto non costa un secondo credito.
+  final Map<String, String> _operationIds = {};
+
   Future<void> processFiles(List<File> files) async {
     _refreshOwner();
     final orchestrator = ref.read(syncOrchestratorProvider);
@@ -136,12 +142,10 @@ class AiImportNotifier extends _$AiImportNotifier {
     final generation = ++_generation;
     _lastFiles = List.unmodifiable(files);
 
-    // Nessun await prima di qui: alzare isLoading dopo una sospensione
+    // Nessun await prima di qui: cambiare fase dopo una sospensione
     // lascerebbe passare due chiamate concorrenti dalla guardia qui sopra.
     state = state.copyWith(
-      isLoading: true,
-      processingIndex: 0,
-      totalImages: files.length,
+      phase: ScanAnalyzing(processingIndex: 0, totalImages: files.length),
       failureReason: null,
       errorMessage: null,
       avgPhotoMs: _cachedAvgMs ?? kDefaultPhotoAnalysisMs,
@@ -157,14 +161,27 @@ class AiImportNotifier extends _$AiImportNotifier {
       final service = ref.read(aiClothingAnalyzerServiceProvider);
       for (var i = 0; i < files.length; i++) {
         if (!_isCurrent(generation, orchestrator, context)) return;
-        state = state.copyWith(processingIndex: i + 1);
+        state = state.copyWith(
+          phase: ScanAnalyzing(
+            processingIndex: i + 1,
+            totalImages: files.length,
+          ),
+        );
         final file = files[i];
 
         final started = DateTime.now();
-        final result = await service.processClothingItem(
-          file,
-          isStillValid: () => _isCurrent(generation, orchestrator, context),
-        );
+        final result = await service
+            .processClothingItem(
+              file,
+              isStillValid: () => _isCurrent(generation, orchestrator, context),
+              operationId: _operationIds.putIfAbsent(file.path, _uuid.v4),
+            )
+            .onError<AnalysisStaleOperationException>((error, stack) {
+              // L'id non vale più: il prossimo "Riprova" di questa foto ne
+              // prende uno nuovo.
+              _operationIds.remove(file.path);
+              Error.throwWithStackTrace(error, stack);
+            });
         if (!_isCurrent(generation, orchestrator, context)) return;
         durations.add(DateTime.now().difference(started).inMilliseconds);
 
@@ -186,7 +203,7 @@ class AiImportNotifier extends _$AiImportNotifier {
       state = state.copyWith(failureReason: aiFailureReasonFrom(e));
     } finally {
       if (_isCurrent(generation, orchestrator, context)) {
-        state = state.copyWith(isLoading: false);
+        state = state.copyWith(phase: const ScanIdle());
         if (durations.isNotEmpty) {
           await _recordDurations(durations, generation, orchestrator, context);
         }
@@ -228,7 +245,7 @@ class AiImportNotifier extends _$AiImportNotifier {
     if (_isCurrent(generation, orchestrator, context)) {
       _cachedAvgMs = stored;
     }
-    if (_isCurrent(generation, orchestrator, context) && state.isLoading) {
+    if (_isCurrent(generation, orchestrator, context) && state.isAnalyzing) {
       state = state.copyWith(avgPhotoMs: stored);
     }
   }
@@ -309,6 +326,7 @@ class AiImportNotifier extends _$AiImportNotifier {
     _generation++;
     _analyzed.clear();
     _lastFiles = const [];
+    _operationIds.clear();
     state = const AiImportState();
   }
 
@@ -408,7 +426,7 @@ class AiImportNotifier extends _$AiImportNotifier {
     final results = _newResults;
     if (results.isEmpty) return false;
 
-    state = state.copyWith(isLoading: true);
+    state = state.copyWith(phase: const ScanSaving());
     try {
       final now = DateTime.now();
       final items = results
@@ -447,7 +465,7 @@ class AiImportNotifier extends _$AiImportNotifier {
     } catch (e) {
       if (_isCurrent(generation, orchestrator, context)) {
         state = state.copyWith(
-          isLoading: false,
+          phase: const ScanIdle(),
           errorMessage: 'ai_import.save_error'.tr(args: [e.toString()]),
         );
       }
@@ -467,7 +485,7 @@ class AiImportNotifier extends _$AiImportNotifier {
     final results = _newResults;
     if (results.isEmpty) return false;
 
-    state = state.copyWith(isLoading: true);
+    state = state.copyWith(phase: const ScanSaving());
     try {
       final now = DateTime.now();
       final houseId = _uuid.v4();
@@ -546,7 +564,7 @@ class AiImportNotifier extends _$AiImportNotifier {
     } catch (e) {
       if (_isCurrent(generation, orchestrator, context)) {
         state = state.copyWith(
-          isLoading: false,
+          phase: const ScanIdle(),
           errorMessage: 'ai_import.save_error'.tr(args: [e.toString()]),
         );
       }

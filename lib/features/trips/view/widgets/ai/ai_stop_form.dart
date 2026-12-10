@@ -9,6 +9,7 @@ import '../../../../../shared/theme/theme.dart';
 import '../../../../../shared/widgets/ds_checkbox.dart';
 import '../../../../../shared/widgets/ds_choice_group.dart';
 import '../../../model/ai_packing.dart';
+import '../../../../../shared/widgets/ds_tap_area.dart';
 
 /// Le risposte di una tappa del foglio "Valigia con AI": attività, alloggio e
 /// lavatrice. Con [stopName] null è il viaggio con una tappa sola, e i titoli
@@ -24,6 +25,8 @@ class AiStopForm extends ConsumerStatefulWidget {
     this.stopName,
     this.copyFromName,
     this.onCopy,
+    this.activitiesKey,
+    this.stayKey,
   });
 
   final AiStopAnswers answers;
@@ -35,6 +38,10 @@ class AiStopForm extends ConsumerStatefulWidget {
   /// Tappa da cui copiare, se il bottone "Uguale a" serve.
   final String? copyFromName;
   final VoidCallback? onCopy;
+
+  /// Chiavi dei due gruppi di pillole, per scorrere fino a quello vuoto.
+  final Key? activitiesKey;
+  final Key? stayKey;
 
   @override
   ConsumerState<AiStopForm> createState() => _AiStopFormState();
@@ -80,6 +87,7 @@ class _AiStopFormState extends ConsumerState<AiStopForm> {
           ),
         // Le attività da proporre: quelle attive, più quelle che la tappa ha già.
         DsChoiceGroup<String>(
+          key: widget.activitiesKey,
           title: activitiesTitle,
           options: daProporre(
             vociDi('activity', activeOnly: false),
@@ -95,6 +103,7 @@ class _AiStopFormState extends ConsumerState<AiStopForm> {
               onChanged(answers.copyWith(activities: chosen.toList())),
         ),
         DsChoiceGroup<String>(
+          key: widget.stayKey,
           title: stayTitle,
           options: daProporre(
             vociDi('stay', activeOnly: false),
@@ -178,7 +187,7 @@ class _DashedCopyButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return InkWell(
+    return DsTapArea(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppConstants.pillBorderRadius),
       child: CustomPaint(
