@@ -6,8 +6,9 @@
 # Il viaggio deve avere già una valigia fatta con AI (solo allora il menu ha
 # "Rigenera"), date future e una tappa che dorme in una tua casa (non quella
 # di partenza) con dentro dei vestiti, per esempio qualche T-shirt e calzini.
-# Che l'oggetto finisca in valigia dopo "Portalo comunque" si guarda nei due
-# screenshot (prima e dopo), salvati nella cartella da cui si lancia.
+# Che l'oggetto finisca in valigia dopo "Portalo comunque" si guarda negli
+# screenshot (prima e dopo), salvati nella cartella da cui si lancia; il terzo,
+# "Cosa manca", serve a vedere che i kit non chiedono ciò che la casa ha già.
 appId: com.davidetarsi.packlog.dev
 name: Casa di arrivo - Ce l'hai già e Portalo comunque
 env:
@@ -49,3 +50,10 @@ env:
     index: 0
 - assertNotVisible: "[\\s\\S]*(Errore|Error|Impossibile|Couldn't)[\\s\\S]*"
 - takeScreenshot: 06_dopo
+# I kit stanno in "Cosa manca": non devono proporre ciò che la casa ha già.
+- scrollUntilVisible:
+    element: "Cosa manca a questo viaggio|What's missing for this trip"
+    direction: UP
+    timeout: 30000
+- tapOn: "Cosa manca a questo viaggio|What's missing for this trip"
+- takeScreenshot: 06_cosa_manca

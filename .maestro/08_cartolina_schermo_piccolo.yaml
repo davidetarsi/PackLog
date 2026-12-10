@@ -1,0 +1,25 @@
+# Cartolina del viaggio su uno schermo piccolo: il bottone in fondo si
+# raggiunge scorrendo la carta e si può toccare. Non consuma crediti.
+#
+# Maestro non cambia la dimensione dello schermo: prima di lanciarlo si
+# rimpicciolisce con adb (360×640 dp), dopo si rimette com'era.
+#   adb shell wm size 720x1280 && adb shell wm density 320
+#   maestro test .maestro/08_cartolina_schermo_piccolo.yaml
+#   adb shell wm size reset && adb shell wm density reset
+# Serve almeno un viaggio futuro (la prima cartolina della pila).
+# Nella build DEV (release) la striscia gialla non si vede comunque: il
+# controllo è che il bottone sia raggiungibile. Lo screenshot resta per un'occhiata.
+appId: com.davidetarsi.packlog.dev
+name: Cartolina - il bottone si raggiunge su uno schermo piccolo
+---
+- launchApp
+- tapOn: "Viaggi|Trips"
+- scrollUntilVisible:
+    element: "Prepara la valigia|Valigia pronta|Continua a preparare|Pack your suitcase|Suitcase ready|Keep packing"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- takeScreenshot: 08_cartolina
+- tapOn: "Prepara la valigia|Valigia pronta|Continua a preparare|Pack your suitcase|Suitcase ready|Keep packing"
+- assertNotVisible: "[\\s\\S]*(Errore|Error|Impossibile|Couldn't)[\\s\\S]*"
+- takeScreenshot: 08_dopo_il_tocco

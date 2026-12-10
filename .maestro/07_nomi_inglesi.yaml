@@ -1,0 +1,58 @@
+# Nomi inglesi: il generatore riconosce i capi scritti in inglese come quelli
+# in italiano (pigiama, calze, intimo). Consuma un credito AI a ogni giro.
+#
+# Uso: maestro test -e TRIP="Nome del viaggio" .maestro/07_nomi_inglesi.yaml
+# Il viaggio deve avere già una valigia fatta con AI (solo allora il menu ha
+# "Rigenera"), date future, almeno una notte, e partire da una casa che ha tra
+# i vestiti, con questi nomi esatti: "Pyjamas", "Socks", "Underwear" (più
+# qualche altro capo, anche in inglese: "T-shirt", "Jeans", "Sneakers").
+# Se uno dei tre non viene riconosciuto non finisce in valigia e il flusso si
+# ferma su quel nome.
+appId: com.davidetarsi.packlog.dev
+name: Nomi inglesi - pigiama, calze e intimo in valigia
+env:
+  TRIP: ${TRIP || "Viaggio"}
+---
+- launchApp
+- tapOn: "Viaggi|Trips"
+- tapOn: "[\\s\\S]*${TRIP}[\\s\\S]*"
+# Menu ⋮ in alto a destra.
+- tapOn: "Mostra menu|Show menu|Altre opzioni|More options"
+- tapOn: "Rigenera|Regenerate"
+- runFlow:
+    when:
+      visible: "Sostituisci|Replace"
+    commands:
+      - tapOn: "Sostituisci|Replace"
+- assertVisible: "Valigia con AI|AI packing list"
+# L'attesa della valigia si muove fino alla fine: due secondi (come nel 02).
+- tapOn:
+    text: "Prepara la valigia|Pack the suitcase"
+    waitToSettleTimeoutMs: 2000
+# Senza attività o alloggio compare l'avviso: si sceglie una pillola per tipo.
+- runFlow:
+    when:
+      visible: "Compila la tappa|Fill in the stop"
+    commands:
+      - tapOn: "[\\s\\S]*(musei|museums)[\\s\\S]*"
+      - tapOn: "[\\s\\S]*(Hotel|hotel)[\\s\\S]*"
+      - tapOn:
+          text: "Prepara la valigia|Pack the suitcase"
+          waitToSettleTimeoutMs: 2000
+- extendedWaitUntil:
+    notVisible: "Preparo la valigia|Packing your suitcase"
+    timeout: 150000
+- assertNotVisible: "[\\s\\S]*(Riprova|Retry|errore|error)[\\s\\S]*"
+- scrollUntilVisible:
+    element: "[\\s\\S]*Pyjamas[\\s\\S]*"
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element: "[\\s\\S]*Socks[\\s\\S]*"
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element: "[\\s\\S]*Underwear[\\s\\S]*"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 07_valigia

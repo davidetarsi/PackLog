@@ -1,0 +1,33 @@
+# Elimina account: dal profilo l'account si cancella e si torna al login.
+# IRREVERSIBILE. Solo con un account Google di prova, mai con il tuo.
+#
+# Uso: maestro test -e EMAIL="email.di.prova@gmail.com" .maestro/09_elimina_account.yaml
+# L'app deve essere già entrata con l'account di prova. Il flusso si ferma se
+# l'email dell'account aperto non è EMAIL: il dialog la mostra, e senza
+# l'email giusta il bottone di conferma resta spento.
+# Dopo, nell'SQL editor di DEV:
+#   select count(*) from auth.users where email = '<EMAIL>';   -- 0
+#   select * from tgram_cancellazioni_da_finire;  -- una riga se tgram non risponde
+appId: com.davidetarsi.packlog.dev
+name: Elimina account - si torna al login
+env:
+  EMAIL: ${EMAIL || "manca-l-email-di-prova"}
+---
+- launchApp
+- tapOn: "Apri profilo|Open profile"
+- scrollUntilVisible:
+    element: "Elimina il mio account|Delete my account"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Elimina il mio account|Delete my account"
+# Il dialog chiede di scrivere l'email dell'account aperto: deve essere EMAIL.
+- assertVisible: "[\\s\\S]*\\(${EMAIL}\\)[\\s\\S]*"
+- tapOn: "${EMAIL}"
+- inputText: "${EMAIL}"
+- hideKeyboard
+- tapOn: "Elimina definitivamente|Delete permanently"
+- extendedWaitUntil:
+    visible: "Accedi con Google|Sign in with Google"
+    timeout: 60000
+# "Accedi di nuovo e riprova" porta anch'esso al login, ma l'account c'è ancora.
+- assertNotVisible: "[\\s\\S]*(Cancellazione fallita|Deletion failed|Accedi di nuovo e riprova|Sign in again and retry)[\\s\\S]*"
