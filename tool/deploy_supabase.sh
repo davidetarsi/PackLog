@@ -2,7 +2,7 @@
 # Porta su un progetto Supabase (DEV o PROD) le migrazioni e le Edge Functions
 # del branch su cui sei, in un comando solo.
 #
-# Uso:  tool/deploy_supabase.sh <project-ref> [--prima-le-funzioni]
+# Uso:  tool/deploy_supabase.sh <project-ref> [--prima-le-funzioni] [--si]
 #
 # Cosa fa, in ordine, fermandosi al primo problema:
 #   1. controlla che il repo sia pulito e allineato con origin;
@@ -11,8 +11,10 @@
 #   3. mostra le migrazioni che mancano e chiede di riscrivere il project ref;
 #   4. applica le migrazioni (supabase db push);
 #   5. fa il deploy di tutte le funzioni (verify_jwt da supabase/config.toml).
-# Con --prima-le-funzioni il 5 viene prima del 4: serve quando una migrazione
-# toglie qualcosa che le funzioni vecchie usano ancora (es. pulizia_schema).
+# Il 5 viene prima del 4 quando una migrazione da applicare contiene la riga
+# `-- deploy: prima-le-funzioni` (toglie qualcosa che le funzioni vecchie
+# usano ancora, es. pulizia_schema), o con --prima-le-funzioni.
+# --si salta la domanda di conferma: lo usa la GitHub Action supabase_deploy.
 #
 # Non fa: i segreti nuovi (supabase secrets set) e il Vault, che si fanno una
 # volta per progetto. Non legge né stampa i valori dei segreti.
@@ -28,10 +30,31 @@ errore() { echo "✗ $*" >&2; exit 1; }
 passo() { echo; echo "▸ $*"; }
 
 REF="${1:-}"
+[[ -n "$REF" && "$REF" != -* ]] || errore "Uso: tool/deploy_supabase.sh <project-ref> [--prima-le-funzioni] [--si]"
+shift
 PRIMA_FUNZIONI=0
-[[ "${2:-}" == "--prima-le-funzioni" ]] && PRIMA_FUNZIONI=1
-[[ -n "$REF" && "$REF" != -* ]] || errore "Uso: tool/deploy_supabase.sh <project-ref> [--prima-le-funzioni]"
+SENZA_DOMANDE=0
+for opzione in "$@"; do
+  case "$opzione" in
+    --prima-le-funzioni) PRIMA_FUNZIONI=1 ;;
+    --si) SENZA_DOMANDE=1 ;;
+    *) errore "Opzione sconosciuta: $opzione" ;;
+  esac
+done
 command -v supabase >/dev/null || errore "Manca la CLI supabase."
+
+# La CLI v3 sceglie il progetto con --remote=<ref> (senza, db push e
+# migration list vanno sul database locale); la v2 con link + --linked per il
+# database e --project-ref per funzioni e segreti.
+MAGGIORE="$(supabase --version 2>/dev/null | grep -oE '^[0-9]+' | head -1 || true)"
+[[ -n "$MAGGIORE" ]] || errore "Non riesco a leggere la versione della CLI supabase."
+if (( MAGGIORE >= 3 )); then
+  DB=(--remote="$REF")
+  PROGETTO=(--remote="$REF")
+else
+  DB=(--linked)
+  PROGETTO=(--project-ref "$REF")
+fi
 
 passo "Repo"
 RAMO="$(git rev-parse --abbrev-ref HEAD)"
@@ -39,7 +62,7 @@ RAMO="$(git rev-parse --abbrev-ref HEAD)"
 git fetch -q origin "$RAMO"
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse "origin/$RAMO")" ]] \
   || errore "$RAMO non è allineato con origin/$RAMO (git pull?)."
-echo "  $RAMO @ $(git rev-parse --short HEAD)"
+echo "  $RAMO @ $(git rev-parse --short HEAD), CLI supabase $MAGGIORE.x"
 
 passo "Segreti delle funzioni su $REF"
 richiesti="$(grep -rhoE 'Deno\.env\.get\("[A-Z_]+"\)' supabase/functions \
@@ -47,28 +70,39 @@ richiesti="$(grep -rhoE 'Deno\.env\.get\("[A-Z_]+"\)' supabase/functions \
   | sed -E 's/.*"([A-Z_]+)".*/\1/' | sort -u \
   | grep -vE '^SUPABASE_' || true)"
 # Dalla tabella della CLI solo la prima colonna, e solo i nomi veri.
-presenti="$(supabase secrets list --project-ref "$REF" \
+presenti="$(supabase secrets list "${PROGETTO[@]}" \
   | awk -F'|' '{gsub(/[ \t]/,"",$1)} $1 ~ /^[A-Z][A-Z0-9_]*$/ && $1 != "NAME" {print $1}')"
 mancanti=""
 for nome in $richiesti; do
   [[ " $OPZIONALI " == *" $nome "* ]] && continue
   grep -qx "$nome" <<<"$presenti" || mancanti="$mancanti $nome"
 done
-[[ -z "$mancanti" ]] || errore "Mancano i segreti:$mancanti (supabase secrets set --project-ref $REF NOME=valore)."
-echo "  tutti presenti: $(echo $richiesti | tr '\n' ' ')"
+[[ -z "$mancanti" ]] \
+  || errore "Mancano i segreti:$mancanti (supabase secrets set ${PROGETTO[*]} NOME=valore)."
+echo "  ci sono tutti quelli che le funzioni leggono"
 
-passo "Migrazioni"
-supabase link --project-ref "$REF" >/dev/null
-supabase db push --dry-run
+passo "Migrazioni da applicare"
+(( MAGGIORE >= 3 )) || supabase link --project-ref "$REF" >/dev/null
+anteprima="$(supabase db push "${DB[@]}" --dry-run 2>&1)"
+echo "$anteprima"
+for file in $(grep -oE '[0-9]{14}_[A-Za-z0-9_]+\.sql' <<<"$anteprima" | sort -u); do
+  if grep -q -- '-- deploy: prima-le-funzioni' "supabase/migrations/$file"; then
+    echo "  $file chiede prima le funzioni."
+    PRIMA_FUNZIONI=1
+  fi
+done
 
-echo
-read -r -p "Per confermare riscrivi il project ref ($REF): " conferma
-[[ "$conferma" == "$REF" ]] || errore "Non coincide: niente è stato cambiato."
+if (( ! SENZA_DOMANDE )); then
+  echo
+  read -r -p "Per confermare riscrivi il project ref ($REF): " conferma
+  [[ "$conferma" == "$REF" ]] || errore "Non coincide: niente è stato cambiato."
+fi
 
-migrazioni() { passo "Applico le migrazioni"; supabase db push; }
-funzioni() { passo "Deploy delle funzioni"; supabase functions deploy --project-ref "$REF"; }
+# --yes: la conferma c'è già stata sopra (la v3 la chiede per ogni modifica).
+migrazioni() { passo "Applico le migrazioni"; supabase db push "${DB[@]}" --yes; }
+funzioni() { passo "Deploy delle funzioni"; supabase functions deploy "${PROGETTO[@]}" --yes; }
 if (( PRIMA_FUNZIONI )); then funzioni; migrazioni; else migrazioni; funzioni; fi
 
 passo "Fatto"
-supabase migration list
-supabase functions list --project-ref "$REF"
+supabase migration list "${DB[@]}"
+supabase functions list "${PROGETTO[@]}"
