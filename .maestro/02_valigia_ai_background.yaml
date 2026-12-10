@@ -1,26 +1,19 @@
 # La valigia AI arriva anche se durante l'attesa l'app va in background.
-# Consuma un credito AI a ogni giro.
+# Consuma un credito AI a ogni giro. Prepara da solo casa e viaggio
+# "Maestro · …" e li toglie alla fine.
 #
-# Uso: maestro test -e TRIP="Nome del viaggio" .maestro/02_valigia_ai_background.yaml
-# Il viaggio deve avere già una valigia fatta con AI (solo allora il menu ha
-# "Rigenera"), una sola tappa, date future e una casa con vestiti.
+# Uso: maestro test .maestro/02_valigia_ai_background.yaml
 appId: com.davidetarsi.packlog.dev
 name: Valigia AI - arriva anche dopo il background
-env:
-  TRIP: ${TRIP || "Viaggio"}
+onFlowStart:
+  - runFlow:
+      file: comuni/prepara.yaml
+      env:
+        SCENARIO: valigia
+        VALIGIA: "1"
+onFlowComplete:
+  - runFlow: comuni/pulisci.yaml
 ---
-- launchApp
-- tapOn: "Viaggi|Trips"
-- tapOn: "[\\s\\S]*${TRIP}[\\s\\S]*"
-# Menu ⋮ in alto a destra.
-- tapOn: "Mostra menu|Show menu|Altre opzioni|More options"
-- tapOn: "Rigenera|Regenerate"
-# Se la valigia ha già oggetti l'app chiede di sostituirli.
-- runFlow:
-    when:
-      visible: "Sostituisci|Replace"
-    commands:
-      - tapOn: "Sostituisci|Replace"
 - assertVisible: "Valigia con AI|AI packing list"
 # Dopo un tocco Maestro aspetta lo schermo fermo, e l'attesa della valigia si
 # muove fino alla fine: l'attesa si limita a due secondi (come nello scan).

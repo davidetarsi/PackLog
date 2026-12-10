@@ -879,5 +879,14 @@
       "color_hint": "Scrivi un colore",
       "choose_type": "Scegli il tipo"
     }
+  },
+  "dev": {
+    "maestro": {
+      "working": "Maestro: preparo…",
+      "ready": "Maestro: pronto",
+      "cleaned": "Maestro: pulito",
+      "failed": "Maestro: non riuscito",
+      "continue": "Continua"
+    }
   }
 }

@@ -94,6 +94,11 @@ Environment? _environment;
 /// traffico indesiderato verso i backend di produzione.
 Environment get _currentEnvironment => _environment ?? Environment.dev;
 
+/// Vero solo se [bootstrap] è partito in [Environment.dev]: senza bootstrap
+/// (test) è falso. Apre gli strumenti che non devono esistere in PROD, come i
+/// link Maestro.
+bool get isDevEnvironment => _environment == Environment.dev;
+
 /// Buffer per eccezioni di bootstrap avvenute prima dell'init di Sentry.
 ///
 /// Viene svuotato in [_initNonCriticalServices] appena Sentry è pronto.

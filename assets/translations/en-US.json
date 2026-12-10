@@ -879,5 +879,14 @@
       "color_hint": "Type a colour",
       "choose_type": "Choose the type"
     }
+  },
+  "dev": {
+    "maestro": {
+      "working": "Maestro: preparing…",
+      "ready": "Maestro: ready",
+      "cleaned": "Maestro: cleaned",
+      "failed": "Maestro: failed",
+      "continue": "Continue"
+    }
   }
 }
