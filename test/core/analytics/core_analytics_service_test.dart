@@ -22,6 +22,17 @@ void main() {
   Future<void> pump() => Future.delayed(Duration.zero);
 
   group('rename — snake_case', () {
+    test('trackItemsAddedToTrip logs items_added_to_trip', () async {
+      service.trackItemsAddedToTrip(tripId: 't1', count: 3);
+      await pump();
+      verify(
+        () => mockAnalytics.logEvent(
+          'items_added_to_trip',
+          properties: {'trip_id': 't1', 'count': 3},
+        ),
+      ).called(1);
+    });
+
     test('trackHouseCreated logs house_created', () async {
       service.trackHouseCreated(houseId: 'h1', totalHouses: 1);
       await pump();

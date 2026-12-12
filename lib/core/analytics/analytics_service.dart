@@ -65,7 +65,12 @@ class AppAnalyticsService {
   /// caso la chiave semplicemente non viene inviata.
   String? _appVersion;
 
-  set appVersion(String value) => _appVersion = value;
+  /// Una versione nota dopo l'identify torna sulla sessione al prossimo
+  /// evento (vedi [_applyIdentity]).
+  set appVersion(String value) {
+    _appVersion = value;
+    _identityOnTgram = false;
+  }
 
   /// Contesto persistente della sessione: viaggia con `identify` e da lì si
   /// attacca a **tutti** gli eventi successivi, così qualsiasi funnel è
@@ -119,19 +124,34 @@ class AppAnalyticsService {
     if (sessionId == null) return;
     if (!TGA.isInitialized) return;
     try {
+      _applyIdentity(sessionId);
       action(sessionId);
     } catch (e) {
       debugPrint('[Analytics] tgram sink failed: $e');
     }
   }
 
-  /// Collega la sessione anonima corrente all'utente autenticato.
+  /// L'utente autenticato, ricordato anche quando non si può trasmettere
+  /// (tgram non ancora partito, statistiche spente): l'identità si applica
+  /// alla sessione tgram subito prima del primo evento utile.
+  String? _userId;
+
+  /// Vero se le proprietà della sessione su tgram sono già quelle di
+  /// [_userId] con il contesto attuale.
+  bool _identityOnTgram = false;
+
+  /// Collega la sessione all'utente autenticato.
   ///
-  /// Su tgram le properties passate a `identify` vengono ereditate da **tutti
-  /// gli eventi successivi** della stessa sessione. Gli eventi già emessi
-  /// prima del login restano anonimi, ma condividono il medesimo session id:
-  /// lato server la sessione resta quindi ricollegabile all'utente.
+  /// Su tgram le properties di `identify` vengono attaccate **sul telefono**
+  /// a ogni evento tracciato dopo (`TGA.track` le unisce al momento della
+  /// chiamata): un evento tracciato prima dell'identify parte senza
+  /// `user_id`, `platform` e `locale`. Per questo l'identità non dipende da
+  /// chi arriva prima: [_tgram] la applica prima di ogni evento, se manca.
   void identifyUser(String userId) {
+    if (userId != _userId) {
+      _userId = userId;
+      _identityOnTgram = false;
+    }
     if (!mayTransmit) return;
     final amp = _amplitude;
     if (amp != null) {
@@ -141,48 +161,51 @@ class AppAnalyticsService {
         debugPrint('[Analytics] identifyUser failed: $e');
       }
     }
-    if (_tgramSessionId != null && !TGA.isInitialized) {
-      _pendingTgramUserId = userId;
-      return;
-    }
-    _tgram(
-      (sessionId) =>
-          TGA.identify(sessionId, {'user_id': userId, ..._sessionContext}),
-    );
+    _tgram((_) {});
   }
 
-  /// L'utente identificato prima che tgram partisse: un avvio con la sessione
-  /// già salvata risolve il login prima di `TGA.init` (che aspetta il
-  /// consenso). Senza ricordarlo, gli eventi di quella sessione resterebbero
-  /// senza `user_id` e la cancellazione dell'account su tgram non li
-  /// troverebbe.
-  String? _pendingTgramUserId;
+  /// Applica a tgram l'identità di [_userId], se non c'è già.
+  void _applyIdentity(String sessionId) {
+    final userId = _userId;
+    if (userId == null || _identityOnTgram) return;
+    TGA.identify(sessionId, {'user_id': userId, ..._sessionContext});
+    _identityOnTgram = true;
+  }
 
-  /// Da chiamare appena `TGA.init` è riuscito: applica l'identità rimasta in
-  /// attesa.
+  /// Da chiamare appena `TGA.init` è riuscito: applica l'identità già nota
+  /// (un avvio con la sessione salvata risolve il login prima di tgram).
   void onTgramReady() {
-    final userId = _pendingTgramUserId;
-    _pendingTgramUserId = null;
-    if (userId != null) identifyUser(userId);
+    if (mayTransmit) _tgram((_) {});
   }
 
-  /// Deliberatamente **non** protetto dal gate: dissociare l'identità è
-  /// un'operazione che riduce i dati, non che li trasmette. Bloccarla potrebbe
-  /// lasciare attaccata un'identità stale, cioè il contrario di ciò che il
-  /// gate vuole ottenere.
-  void clearUser() {
-    _pendingTgramUserId = null;
+  /// Statistiche spente dal Profilo: toglie l'identità da tgram e Amplitude
+  /// ma ricorda l'utente, che è ancora loggato. Riaccendendo, il primo
+  /// evento la rimette.
+  ///
+  /// Deliberatamente **non** protetto dal gate: riduce i dati, non li
+  /// trasmette.
+  void forgetOnBackends() {
     final amp = _amplitude;
     if (amp != null) {
       try {
         amp.setUserId(null);
       } catch (e) {
-        debugPrint('[Analytics] clearUser failed: $e');
+        debugPrint('[Analytics] forgetOnBackends failed: $e');
       }
     }
+    _tgram((sessionId) => TGA.forget(sessionId));
+    // Dopo: `_tgram` applica l'identità prima dell'azione.
+    _identityOnTgram = false;
+  }
+
+  /// Logout: l'utente non c'è più. Deliberatamente **non** protetto dal
+  /// gate: dissociare l'identità riduce i dati, non li trasmette, e
+  /// bloccarla lascerebbe attaccata un'identità stale.
+  void clearUser() {
+    _userId = null;
     // Scarta le properties della sessione: dopo il logout gli eventi della
     // stessa esecuzione non devono più essere attribuiti all'utente uscito.
-    _tgram((sessionId) => TGA.forget(sessionId));
+    forgetOnBackends();
   }
 
   Future<void> logEvent(

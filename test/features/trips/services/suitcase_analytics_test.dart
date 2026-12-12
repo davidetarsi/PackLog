@@ -8,6 +8,7 @@ import 'package:pack_log/features/trips/model/trip_model.dart';
 import 'package:pack_log/features/trips/model/trip_weather.dart';
 import 'package:pack_log/features/trips/services/pack_trip_service.dart';
 import 'package:pack_log/features/trips/services/suitcase_analytics.dart';
+import 'package:tgram_analytics/tgram_analytics.dart';
 
 TripModel _trip() => TripModel(
   id: 't1',
@@ -89,6 +90,14 @@ TripModel _suitcase({AiPackingResult? result}) => _trip().copyWith(
       ),
 );
 
+/// tgram accetta solo valori piatti (e liste di valori piatti): con una
+/// mappa o una lista annidata `TGA.track` lancia, l'app assorbe l'errore e
+/// l'evento sparisce senza traccia.
+void _accettatoDaTgram(Map<String, Object> props) {
+  addTearDown(TGA.reset);
+  expect(() => TGA.track('prova', 's', properties: props), returnsNormally);
+}
+
 void main() {
   group('suitcaseDiff', () {
     const types = {'A': 'T-Shirt', 'B': 'Sweater', 'D': 'Shorts'};
@@ -149,6 +158,7 @@ void main() {
 
     test('proprietà piatte con i nomi del catalogo', () {
       final props = suitcaseDiffProperties(suitcaseDiff(_suitcase(), types)!);
+      _accettatoDaTgram(props);
       expect(props, {
         'proposed': 3,
         'kept': 2,
@@ -228,6 +238,7 @@ void main() {
 
     test('risposte del foglio, bagaglio, mezzi e meteo', () {
       final context = tripContext(_trip(), luggage: luggage, weather: weather);
+      _accettatoDaTgram(context);
       expect(context, {
         'activities': ['beach', 'hiking'],
         'stays': ['apartment'],
@@ -321,6 +332,7 @@ void main() {
         item('b', 'Shoes'),
         item('c', null),
       ]);
+      _accettatoDaTgram(stats);
       expect(stats, {
         'wardrobe_items': 3,
         'wardrobe_with_metadata': 2,

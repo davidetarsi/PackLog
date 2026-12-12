@@ -9,6 +9,7 @@ import '../../../core/analytics/analytics_service.dart';
 import '../../../core/analytics/core_analytics_service.dart';
 import '../../../core/auth/auth_exceptions.dart';
 import '../../../core/auth/auth_provider.dart';
+import '../../../core/auth/auth_state.dart';
 import '../../../core/consent/consent_provider.dart';
 import '../../../shared/config/app_config.dart';
 import '../../../shared/constants/app_constants.dart';
@@ -76,7 +77,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         .trackLoginAttempted(method: 'google');
 
     try {
-      await ref.read(authRepositoryProvider).signInWithGoogle();
+      final auth = ref.read(authRepositoryProvider);
+      await auth.signInWithGoogle();
+      // L'identify dell'auth arriva un attimo dopo, via stream: senza questo
+      // `login_completed` partirebbe senza utente, platform e locale.
+      if (auth.currentAuthState case Authenticated(:final userId)) {
+        ref.read(analyticsServiceProvider).identifyUser(userId);
+      }
       ref
           .read(coreAnalyticsServiceProvider)
           .trackLoginCompleted(method: 'google');
