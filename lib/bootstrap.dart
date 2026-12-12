@@ -50,7 +50,8 @@ import 'package:sqlite3/open.dart';
 import 'package:sqlcipher_flutter_libs/sqlcipher_flutter_libs.dart';
 
 import 'core/analytics/analytics_service.dart';
-import 'core/analytics/core_analytics_service.dart';
+import 'core/analytics/analytics_start.dart';
+import 'core/auth/auth_provider.dart';
 import 'core/catalog/catalog_repository.dart';
 import 'core/catalog/catalog_store.dart';
 import 'core/auth/secure_local_storage.dart';
@@ -172,10 +173,12 @@ final appBootstrapProvider = FutureProvider<void>((ref) async {
         } catch (e) {
           debugPrint('[Bootstrap] versione app non leggibile: $e');
         }
-        // Il login può essere arrivato prima di tgram: l'identità in attesa
-        // va applicata prima del primo evento.
-        analytics.onTgramReady();
-        CoreAnalyticsService(analytics).trackAppOpened(trigger: 'cold_start');
+        // Con la sessione salvata `app_opened` parte già con l'utente,
+        // anche se l'auth non è ancora passata di qui.
+        await openAnalyticsSession(
+          analytics,
+          ref.read(authRepositoryProvider).currentAuthState,
+        );
       },
     ),
   );

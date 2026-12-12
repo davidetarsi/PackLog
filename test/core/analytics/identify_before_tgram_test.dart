@@ -22,19 +22,22 @@ void main() {
   setUp(TGA.reset);
   tearDown(TGA.reset);
 
-  test('identify prima dell\'init: l\'ID arriva a tgram quando è pronto', () async {
-    final service = AppAnalyticsService(null, tgramSessionId: 's1');
-    service.identifyUser('user-1');
+  test(
+    'identify prima dell\'init: l\'ID arriva a tgram quando è pronto',
+    () async {
+      final service = AppAnalyticsService(null, tgramSessionId: 's1');
+      service.identifyUser('user-1');
 
-    final client = _RecordingClient();
-    TGA.init('proj_test', 'http://localhost', client: client);
-    service.onTgramReady();
-    await service.logEvent('dopo_init');
-    await TGA.flush();
+      final client = _RecordingClient();
+      TGA.init('proj_test', 'http://localhost', client: client);
+      service.onTgramReady();
+      await service.logEvent('dopo_init');
+      await TGA.flush();
 
-    final evento = client.bodies.firstWhere((b) => b.contains('dopo_init'));
-    expect(evento, contains('user-1'));
-  });
+      final evento = client.bodies.firstWhere((b) => b.contains('dopo_init'));
+      expect(evento, contains('user-1'));
+    },
+  );
 
   test('identify e poi clearUser prima dell\'init: nessun ID', () async {
     final service = AppAnalyticsService(null, tgramSessionId: 's1');

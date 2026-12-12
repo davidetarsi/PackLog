@@ -456,10 +456,10 @@ class _AnalyticsToggleTileState extends ConsumerState<_AnalyticsToggleTile> {
       // Riattivando, l'evento va emesso DOPO: prima il gate era chiuso.
       events.trackAnalyticsOptIn();
     } else {
-      // Dissocia l'identità già inviata ai backend. `clearUser` è
-      // deliberatamente fuori dal gate proprio per questo caso: riduce i
-      // dati, non li trasmette.
-      analytics.clearUser();
+      // Dissocia l'identità già inviata ai backend, ricordando l'utente:
+      // riaccendendo, il primo evento la rimette. Fuori dal gate apposta:
+      // riduce i dati, non li trasmette.
+      analytics.forgetOnBackends();
     }
 
     if (mounted) setState(() {});
