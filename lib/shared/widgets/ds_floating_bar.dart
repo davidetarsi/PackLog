@@ -6,6 +6,7 @@ import '../constants/app_constants.dart';
 import '../theme/app_opacity.dart';
 import '../theme/app_spacing.dart';
 import '../theme/surface_colors.dart';
+import 'tap_guard.dart';
 
 /// Effetto vetro della barra (sfocatura dello sfondo). Se sul telefono la
 /// sfocatura fa scattare lo scorrimento, metti `false`: la barra torna a una
@@ -111,54 +112,57 @@ class DsBarItem extends StatelessWidget {
       selected: isSelected,
       button: true,
       enabled: onTap != null,
-      child: InkWell(
-        key: anchorKey,
+      child: TapGuard(
         onTap: onTap,
-        borderRadius: context.responsiveBorderRadius(16),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  isSelected ? (selectedIcon ?? icon) : icon,
-                  size: context.responsive(22),
-                  color: color,
-                ),
-                SizedBox(height: context.spacingXxs),
-                // L'altezza della barra è fissa: con caratteri molto grandi
-                // la scritta non deve spingere l'icona fuori.
-                MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.3,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.labelSmall?.copyWith(color: color),
+        builder: (context, onTap) => InkWell(
+          key: anchorKey,
+          onTap: onTap,
+          borderRadius: context.responsiveBorderRadius(16),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isSelected ? (selectedIcon ?? icon) : icon,
+                    size: context.responsive(22),
+                    color: color,
                   ),
-                ),
-              ],
-            ),
-            if (isSelected)
-              Positioned(
-                top: 0,
-                child: Container(
-                  key: const Key('nav_indicator'),
-                  width: context.spacingLg,
-                  height: context.spacingXs,
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary,
-                    borderRadius: BorderRadius.vertical(
-                      bottom: Radius.circular(AppConstants.smallBorderRadius),
+                  SizedBox(height: context.spacingXxs),
+                  // L'altezza della barra è fissa: con caratteri molto grandi
+                  // la scritta non deve spingere l'icona fuori.
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.3,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.labelSmall?.copyWith(color: color),
+                    ),
+                  ),
+                ],
+              ),
+              if (isSelected)
+                Positioned(
+                  top: 0,
+                  child: Container(
+                    key: const Key('nav_indicator'),
+                    width: context.spacingLg,
+                    height: context.spacingXs,
+                    decoration: BoxDecoration(
+                      color: colorScheme.primary,
+                      borderRadius: BorderRadius.vertical(
+                        bottom: Radius.circular(AppConstants.smallBorderRadius),
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

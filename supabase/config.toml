@@ -59,7 +59,9 @@ schema_paths = []
 
 [db.seed]
 # If enabled, seeds the database after migrations during a db reset.
-enabled = true
+# Spento: il catalogo arriva dalla migrazione 20261101090000_catalogo.sql e
+# non esiste un seed.sql.
+enabled = false
 # Specifies an ordered list of seed files to load during db reset.
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
 sql_paths = ["./seed.sql"]
@@ -435,6 +437,13 @@ enabled = true
 verify_jwt = true
 import_map = "./functions/pack-trip/deno.json"
 entrypoint = "./functions/pack-trip/index.ts"
+
+[functions.tgram-cancellazioni]
+enabled = true
+# La chiama solo il cron con x-cron-secret (migrazione cancellazioni_tgram).
+verify_jwt = false
+import_map = "./functions/tgram-cancellazioni/deno.json"
+entrypoint = "./functions/tgram-cancellazioni/index.ts"
 
 [functions.trip-weather]
 enabled = true

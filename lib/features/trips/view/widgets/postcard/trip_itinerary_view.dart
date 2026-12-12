@@ -5,6 +5,7 @@ import '../../../../../shared/theme/app_spacing.dart';
 import '../../../../../shared/theme/surface_colors.dart';
 import '../../../model/trip_postcard.dart';
 import '../../../../../shared/theme/app_text_styles.dart';
+import '../../../../../shared/widgets/ds_tap_area.dart';
 
 /// Itinerario della cartolina: una linea verticale che collega Andata, luoghi,
 /// spostamenti e Ritorno. Icone e pallini interrompono la linea.
@@ -136,7 +137,7 @@ class _ItineraryRow extends StatelessWidget {
   Widget _withTap(Widget content) {
     final tap = onTap;
     if (tap == null) return content;
-    return InkWell(onTap: tap, child: content);
+    return DsTapArea(onTap: tap, child: content);
   }
 
   Widget _marker(BuildContext context) {

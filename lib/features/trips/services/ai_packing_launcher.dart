@@ -101,6 +101,12 @@ Future<AiPackingSetup?> startAiPacking(
       luggage: luggage,
       transports: trip.transports,
       kits: kits,
+      // Le tue case lungo il viaggio: i loro oggetti non partono.
+      caseLungo: caseLungo(
+        plan: plan,
+        packingHouseId: houseId,
+        myHouses: {for (final house in houses) house.id: house.displayName},
+      ),
     ),
     houseId: houseId,
     title: joinStopNames(names),

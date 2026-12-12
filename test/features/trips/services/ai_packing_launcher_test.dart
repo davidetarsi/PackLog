@@ -57,6 +57,7 @@ class _HangingService extends PackTripService {
   Future<AiPackingResult> generate(
     Map<String, dynamic> body, {
     required String houseId,
+    String? operationId,
   }) {
     bodies.add(body);
     return pending.future;

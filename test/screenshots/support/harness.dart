@@ -29,6 +29,7 @@ import 'package:pack_log/core/consent/consent_service.dart';
 import 'package:pack_log/core/database/database.dart';
 import 'package:pack_log/core/database/database_provider.dart';
 import 'package:pack_log/core/routing/app_router.dart';
+import 'package:pack_log/core/sync/sync_orchestrator.dart';
 import 'package:pack_log/core/sync/sync_provider.dart';
 import 'package:pack_log/core/sync/sync_run_state.dart';
 import 'package:pack_log/core/sync/sync_service.dart';
@@ -141,7 +142,10 @@ class _FakeAuthRepository implements AuthRepository {
   Future<void> signOut() async {}
 
   @override
-  Future<void> deleteAccount() async {}
+  Future<SessionCheck> refreshSession() async => SessionCheck.valid;
+
+  @override
+  Future<DeleteCall> callHardDelete() async => DeleteCall.ok;
 }
 
 class _MemoryOnboardingRepository implements IOnboardingRepository {
@@ -205,6 +209,80 @@ class _FakeLocationSearch extends LocationSearchService {
 class _OnlineConnectivity extends ConnectivityNotifier {
   @override
   bool build() => true;
+}
+
+/// Sync senza rete: owner pronto (o nessuno, da non autenticati), niente da
+/// spedire, nessun ripristino in corso.
+PreparedSyncOrchestrator syncDiProva({required bool authenticated}) {
+  final sync = PreparedSyncOrchestrator(
+    userId: authenticated ? 'user-1' : null,
+    ready: authenticated,
+  );
+  when(() => sync.requestSync()).thenReturn(null);
+  when(() => sync.requestForcedSync()).thenReturn(null);
+  when(() => sync.state).thenReturn(const SyncIdle());
+  when(() => sync.needsRestore).thenReturn(false);
+  return sync;
+}
+
+/// Gli override che tolgono all'app rete e sistema: login, sync, ricerca dei
+/// luoghi, meteo, uso AI e dizionario passano da fake, il DB è [db].
+///
+/// Li usano gli screenshot e la prova di fluidità sul telefono
+/// (`integration_test/fluidita`): la stessa app, gli stessi finti.
+List<Override> overridesSenzaRete(
+  AppSetup setup, {
+  required AppDatabase db,
+  required SyncOrchestrator sync,
+}) {
+  final auth = setup.authenticated
+      ? const AuthState.authenticated(
+          userId: 'user-1',
+          email: 'davide.rossi@example.com',
+          displayName: 'Davide Rossi',
+        )
+      : const AuthState.unauthenticated();
+
+  return [
+    appBootstrapProvider.overrideWith((ref) async {}),
+    appDatabaseProvider.overrideWithValue(db),
+    authRepositoryProvider.overrideWithValue(_FakeAuthRepository(auth)),
+    onboardingRepositoryProvider.overrideWithValue(
+      _MemoryOnboardingRepository(setup.tourStep, setup.tourHouseId),
+    ),
+    // Consenso mai caricato → gate fail-closed: nessun evento parte.
+    analyticsServiceProvider.overrideWithValue(
+      AppAnalyticsService(null, consent: ConsentService()),
+    ),
+    syncOrchestratorProvider.overrideWithValue(sync),
+    // Niente Geoapify nei test: la ricerca delle mete è finta.
+    locationSearchServiceProvider.overrideWithValue(_FakeLocationSearch()),
+    // Niente Open-Meteo nei test: il meteo della valigia è finto.
+    tripWeatherServiceProvider.overrideWithValue(FakeTripWeather()),
+    connectivityNotifierProvider.overrideWith(_OnlineConnectivity.new),
+    totalUnsyncedCountProvider.overrideWith(
+      (ref) async => setup.unsyncedChanges,
+    ),
+    syncUnsyncedBreakdownProvider.overrideWith(
+      (ref) async => [
+        if (setup.unsyncedChanges > 0)
+          SyncEntityStatus(
+            entityLabelKey: 'profile.sync_entity_items',
+            count: setup.unsyncedChanges,
+            reasonKey: 'profile.sync_reason_network',
+          ),
+      ],
+    ),
+    gptUsageProvider.overrideWith(
+      (ref) async => const GptUsageModel(usageCount: 12, usageCap: 30),
+    ),
+    // Il dizionario remoto passa da Supabase, che qui non c'è: si usa
+    // quello incluso nell'app, come fa l'app quando il remoto non risponde.
+    categoryInferServiceProvider.overrideWith(
+      (ref) async => CategoryInferService(ItalianDictionary()),
+    ),
+    ...setup.extraOverrides,
+  ];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -279,64 +357,12 @@ class ScreenshotApp {
     );
 
     final db = AppDatabase.forTesting(NativeDatabase.memory());
-    final sync = PreparedSyncOrchestrator(
-      userId: setup.authenticated ? 'user-1' : null,
-      ready: setup.authenticated,
-    );
-    when(() => sync.requestSync()).thenReturn(null);
-    when(() => sync.requestForcedSync()).thenReturn(null);
-    when(() => sync.state).thenReturn(const SyncIdle());
-    when(() => sync.needsRestore).thenReturn(false);
-
-    final auth = setup.authenticated
-        ? const AuthState.authenticated(
-            userId: 'user-1',
-            email: 'davide.rossi@example.com',
-            displayName: 'Davide Rossi',
-          )
-        : const AuthState.unauthenticated();
-
     final container = ProviderContainer(
-      overrides: [
-        appBootstrapProvider.overrideWith((ref) async {}),
-        appDatabaseProvider.overrideWithValue(db),
-        authRepositoryProvider.overrideWithValue(_FakeAuthRepository(auth)),
-        onboardingRepositoryProvider.overrideWithValue(
-          _MemoryOnboardingRepository(setup.tourStep, setup.tourHouseId),
-        ),
-        // Consenso mai caricato → gate fail-closed: nessun evento parte.
-        analyticsServiceProvider.overrideWithValue(
-          AppAnalyticsService(null, consent: ConsentService()),
-        ),
-        syncOrchestratorProvider.overrideWithValue(sync),
-        // Niente Geoapify nei test: la ricerca delle mete è finta.
-        locationSearchServiceProvider.overrideWithValue(_FakeLocationSearch()),
-        // Niente Open-Meteo nei test: il meteo della valigia è finto.
-        tripWeatherServiceProvider.overrideWithValue(FakeTripWeather()),
-        connectivityNotifierProvider.overrideWith(_OnlineConnectivity.new),
-        totalUnsyncedCountProvider.overrideWith(
-          (ref) async => setup.unsyncedChanges,
-        ),
-        syncUnsyncedBreakdownProvider.overrideWith(
-          (ref) async => [
-            if (setup.unsyncedChanges > 0)
-              SyncEntityStatus(
-                entityLabelKey: 'profile.sync_entity_items',
-                count: setup.unsyncedChanges,
-                reasonKey: 'profile.sync_reason_network',
-              ),
-          ],
-        ),
-        gptUsageProvider.overrideWith(
-          (ref) async => const GptUsageModel(usageCount: 12, usageCap: 30),
-        ),
-        // Il dizionario remoto passa da Supabase, che qui non c'è: si usa
-        // quello incluso nell'app, come fa l'app quando il remoto non risponde.
-        categoryInferServiceProvider.overrideWith(
-          (ref) async => CategoryInferService(ItalianDictionary()),
-        ),
-        ...setup.extraOverrides,
-      ],
+      overrides: overridesSenzaRete(
+        setup,
+        db: db,
+        sync: syncDiProva(authenticated: setup.authenticated),
+      ),
     );
 
     await tester.runAsync(() async {
@@ -419,11 +445,13 @@ class ScreenshotApp {
   /// Niente `pumpAndSettle`: skeleton shimmer e spinner animano all'infinito
   /// e lo farebbero andare in timeout. Il DB (sqlite in memoria) e il
   /// caricamento delle traduzioni hanno bisogno di I/O vero: diamo loro un
-  /// giro di `runAsync` a ogni passo.
+  /// giro di `runAsync` a ogni passo. Basta un millisecondo: un fotogramma
+  /// a riposo costa meno di mezzo millisecondo, e con 5 ms l'attesa vera era
+  /// un quarto del tempo di ogni scenario.
   Future<void> settle({int frames = 12}) async {
     for (var i = 0; i < frames; i++) {
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        () => Future<void>.delayed(const Duration(milliseconds: 1)),
       );
       await tester.pump(const Duration(milliseconds: 100));
     }

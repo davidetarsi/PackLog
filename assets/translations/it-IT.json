@@ -199,6 +199,9 @@
   "next": "Avanti: {}",
   "prepare": "Prepara la valigia",
   "incomplete": "{} è ancora da compilare. Ha un meteo diverso: conviene indicare cosa farai e dove dormi.",
+  "missing_both": "Scegli cosa farai e dove dormi per preparare la valigia.",
+  "missing_activities": "Scegli almeno una cosa che farai per preparare la valigia.",
+  "missing_stay": "Scegli dove dormi per preparare la valigia.",
   "go_to_stop": "Compila la tappa",
   "busy": "Sto già preparando una valigia: ti avviso quando è pronta.",
   "ready": "Valigia pronta per {}",
@@ -283,6 +286,10 @@
       "title": "Da comprare",
       "empty": "Niente da comprare"
     },
+    "already_there": {
+      "title": "Ce l'hai già a {}",
+      "bring": "Portalo comunque"
+    },
     "slots": {
       "important": "Importante",
       "to_buy": "Da comprare",
@@ -299,19 +306,34 @@
       "removed": "Tolta {}",
       "no_house": "La casa di partenza non c'è più",
       "rapid_fire_hint": "Es. 2 t-shirt nere",
-      "open_hint": "La quantità che aggiungi viene scalata da quella richiesta. Puoi segnare da comprare ciò che manca.",
-      "new_item_title": "Aggiungi un nuovo oggetto",
-      "new_item_hint": "Verrà salvato nell’inventario e aggiunto alla valigia.",
-      "search_inventory": "Cerca nel tuo inventario",
-      "search_suitability": "Assicurati che l’oggetto sia adatto al viaggio.",
-      "items_found": "Oggetti trovati",
       "added_title": "Aggiunte alla valigia",
       "add": "Aggiungi",
-      "no_inventory_match": "Nessun oggetto con questo nome nell’inventario.",
-      "all_copies_packed": "In questa valigia hai già aggiunto tutte le copie disponibili.",
       "duplicate_name": "Attenzione, nell’inventario c’è già un oggetto con questo nome.",
       "completed": "Hai aggiunto tutte le copie richieste.",
-      "close": "Chiudi"
+      "close": "Chiudi",
+      "add_all": "Aggiungi tutti ({})",
+      "add_all_title": {
+        "one": "Aggiungi {} oggetto suggerito da PackLog?",
+        "other": "Aggiungi {} oggetti suggeriti da PackLog?"
+      },
+      "add_all_body": "Li salviamo nella tua casa e in questa valigia. Potrai sostituirli con le tue cose quando vuoi.",
+      "add_all_confirm": "Aggiungi",
+      "add_all_failed": "Impossibile aggiungere gli oggetti suggeriti",
+      "added_all": {
+        "one": "{} oggetto aggiunto alla tua casa e alla valigia",
+        "other": "{} oggetti aggiunti alla tua casa e alla valigia"
+      },
+      "accepted": "In valigia e nella tua casa: {}",
+      "fill_hint": "Hai già qualcosa di simile? Scrivilo qui: lo salviamo nella tua casa e in questo viaggio.",
+      "from_wardrobe": "Dal tuo armadio",
+      "accept": "Accetta il suggerimento",
+      "mark_to_buy": "Segna da comprare",
+      "suggested_badge": "Suggerito da PackLog",
+      "rename_label": "Nome",
+      "rename_hint": "Resta lo stesso oggetto, nella tua casa e in valigia.",
+      "choose_wardrobe": "Scegli dal tuo armadio",
+      "use_this": "Usa questo",
+      "swapped_removed": "Hai tolto {} dalla casa"
     },
     "pack": {
       "title": "Prepara la valigia",
@@ -634,7 +656,9 @@
     "delete_account_warning": "Questa operazione è irreversibile. Verranno cancellati per sempre il tuo account, le tue case, oggetti, spazi, bagagli e viaggi. Non c'è ripristino.",
     "delete_account_confirm_prompt": "Per confermare, scrivi qui sotto la tua email ({}):",
     "delete_account_button": "Elimina definitivamente",
-    "delete_account_failed": "Cancellazione fallita. Riprova o contatta l'assistenza."
+    "delete_account_failed": "Cancellazione fallita. Riprova o contatta l'assistenza.",
+    "delete_account_needs_login": "Accedi di nuovo e riprova a eliminare l'account.",
+    "delete_account_unknown": "Non sappiamo se l'account è stato eliminato: la connessione si è interrotta. Lo controlliamo alla prossima apertura dell'app."
   },
   "settings": {
     "title": "Profilo",
@@ -854,6 +878,15 @@
       "other_color": "+ Altro colore",
       "color_hint": "Scrivi un colore",
       "choose_type": "Scegli il tipo"
+    }
+  },
+  "dev": {
+    "maestro": {
+      "working": "Maestro: preparo…",
+      "ready": "Maestro: pronto",
+      "cleaned": "Maestro: pulito",
+      "failed": "Maestro: non riuscito",
+      "continue": "Continua"
     }
   }
 }

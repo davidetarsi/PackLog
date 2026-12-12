@@ -13,6 +13,7 @@ import '../theme/app_text_styles.dart';
 import '../theme/surface_colors.dart';
 import 'ds_form_sheet.dart';
 import 'ds_picker_sheet.dart';
+import 'tap_guard.dart';
 
 enum CreateAction { aiScan, manualItems, newHouse, newTrip }
 
@@ -221,46 +222,51 @@ class _AiCard extends StatelessWidget {
               )
             : BorderSide.none,
       ),
-      child: InkWell(
-        borderRadius: radius,
+      child: TapGuard(
         onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.all(context.spacingMd),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: EdgeInsets.all(context.spacingSm),
-                decoration: BoxDecoration(
-                  color: enabled
-                      ? colorScheme.primaryContainer
-                      : colorScheme.onSurface.withValues(
-                          alpha: AppOpacity.pressed,
+        builder: (context, onTap) => InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.all(context.spacingMd),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: EdgeInsets.all(context.spacingSm),
+                  decoration: BoxDecoration(
+                    color: enabled
+                        ? colorScheme.primaryContainer
+                        : colorScheme.onSurface.withValues(
+                            alpha: AppOpacity.pressed,
+                          ),
+                    borderRadius: BorderRadius.circular(
+                      AppConstants.badgeBorderRadius,
+                    ),
+                  ),
+                  child: Icon(icon, size: context.iconSizeMd, color: iconColor),
+                ),
+                SizedBox(width: context.spacingMd),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: textTheme.titleMedium?.copyWith(
+                          color: titleColor,
                         ),
-                  borderRadius: BorderRadius.circular(
-                    AppConstants.badgeBorderRadius,
+                      ),
+                      SizedBox(height: context.spacingXs),
+                      Text(
+                        hint,
+                        style: textTheme.bodyMedium?.copyWith(color: hintColor),
+                      ),
+                    ],
                   ),
                 ),
-                child: Icon(icon, size: context.iconSizeMd, color: iconColor),
-              ),
-              SizedBox(width: context.spacingMd),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: textTheme.titleMedium?.copyWith(color: titleColor),
-                    ),
-                    SizedBox(height: context.spacingXs),
-                    Text(
-                      hint,
-                      style: textTheme.bodyMedium?.copyWith(color: hintColor),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -281,32 +287,37 @@ class _HouseChooser extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final color = colorScheme.onSurface;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppConstants.smallBorderRadius),
+    return TapGuard(
       onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              HouseIcons.getIcon(house.iconName),
-              size: context.iconSizeSm,
-              color: color,
-            ),
-            SizedBox(width: context.spacingXs),
-            Flexible(
-              child: Text(
-                'create_sheet.in_house'.tr(args: [house.displayName]),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.strong.copyWith(color: color),
+      builder: (context, onTap) => InkWell(
+        borderRadius: BorderRadius.circular(AppConstants.smallBorderRadius),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: kMinInteractiveDimension,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                HouseIcons.getIcon(house.iconName),
+                size: context.iconSizeSm,
+                color: color,
               ),
-            ),
-            Icon(Icons.expand_more, size: context.iconSizeSm, color: color),
-          ],
+              SizedBox(width: context.spacingXs),
+              Flexible(
+                child: Text(
+                  'create_sheet.in_house'.tr(args: [house.displayName]),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.strong.copyWith(color: color),
+                ),
+              ),
+              Icon(Icons.expand_more, size: context.iconSizeSm, color: color),
+            ],
+          ),
         ),
       ),
     );
@@ -345,37 +356,40 @@ class _CreateRow extends StatelessWidget {
         ? colorScheme.primary
         : colorScheme.onSurfaceVariant;
 
-    return ListTile(
-      enabled: enabled,
+    return TapGuard(
       onTap: onTap,
-      contentPadding: EdgeInsets.only(
-        left: context.spacingLg + context.spacingSm,
-        right: context.spacingMd,
-      ),
-      horizontalTitleGap: context.spacingMd,
-      titleAlignment: ListTileTitleAlignment.top,
-      leading: Container(
-        padding: EdgeInsets.all(context.spacingSm),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(AppConstants.badgeBorderRadius),
+      builder: (context, onTap) => ListTile(
+        enabled: enabled,
+        onTap: onTap,
+        contentPadding: EdgeInsets.only(
+          left: context.spacingLg + context.spacingSm,
+          right: context.spacingMd,
         ),
-        child: Icon(icon, size: context.iconSizeMd, color: accent),
+        horizontalTitleGap: context.spacingMd,
+        titleAlignment: ListTileTitleAlignment.top,
+        leading: Container(
+          padding: EdgeInsets.all(context.spacingSm),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(AppConstants.badgeBorderRadius),
+          ),
+          child: Icon(icon, size: context.iconSizeMd, color: accent),
+        ),
+        title: Text(
+          title,
+          style: emphasized
+              ? Theme.of(
+                  context,
+                ).textTheme.bodyLarge?.copyWith(color: colorScheme.primary)
+              : null,
+        ),
+        subtitle: footer == null
+            ? Text(subtitle)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [Text(subtitle), footer!],
+              ),
       ),
-      title: Text(
-        title,
-        style: emphasized
-            ? Theme.of(
-                context,
-              ).textTheme.bodyLarge?.copyWith(color: colorScheme.primary)
-            : null,
-      ),
-      subtitle: footer == null
-          ? Text(subtitle)
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [Text(subtitle), footer!],
-            ),
     );
   }
 }

@@ -6,6 +6,7 @@ import '../../../../../shared/widgets/ds_checkbox.dart';
 import '../../../../../shared/widgets/ds_icon_button.dart';
 import '../../../model/ai_packing.dart';
 import 'slot_copies_label.dart';
+import '../../../../../shared/widgets/ds_tap_area.dart';
 
 /// Rende la riga di un proposto scorrevole verso sinistra: lo scorrimento
 /// la toglie ([onRemove]). Con [onRemove] nullo la riga resta ferma.
@@ -75,7 +76,7 @@ class ProposedSlotRow extends StatelessWidget {
     final copies = slotCopiesLabel(slot);
     final packed = !sorting && slot.checked;
 
-    return InkWell(
+    return DsTapArea(
       key: Key('slot_row_${slot.id}'),
       onTap: onTap,
       child: Padding(

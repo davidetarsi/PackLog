@@ -193,3 +193,30 @@ export function validaKit(x: unknown): { id: string; attivita: string[]; mezzi: 
     };
   });
 }
+
+const UUID_CASA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Le case dell'utente lungo il viaggio (casa di arrivo): null se il corpo non
+ *  le ha. Una casa in piu' tappe vale dalla prima; [nTappe] e' il numero di
+ *  tappe del viaggio (1 per una destinazione sola). */
+export function validaCaseLungo(x: unknown, nTappe: number):
+  { house_id: string; nome: string; dalla_tappa: number }[] | null {
+  if (x == null) return null;
+  if (!Array.isArray(x)) return no("'case_lungo' deve essere un elenco");
+  if (x.length > MAX_TAPPE) return no(`'case_lungo': al massimo ${MAX_TAPPE} case`);
+  const perCasa = new Map<string, { house_id: string; nome: string; dalla_tappa: number }>();
+  x.forEach((c, i) => {
+    if (!c || typeof c !== "object" || Array.isArray(c)) return no(`'case_lungo[${i}]' non valido`);
+    const r = c as Record<string, unknown>;
+    if (typeof r.house_id !== "string" || !UUID_CASA.test(r.house_id)) return no(`'case_lungo[${i}].house_id' non valido`);
+    const nome = testo(r.nome, `case_lungo[${i}].nome`, true)!;
+    const t = r.dalla_tappa;
+    if (typeof t !== "number" || !Number.isInteger(t) || t < 0 || t >= nTappe) {
+      return no(`'case_lungo[${i}].dalla_tappa' deve essere un intero fra 0 e ${nTappe - 1}`);
+    }
+    const id = r.house_id.toLowerCase();
+    const prima = perCasa.get(id);
+    if (!prima || t < prima.dalla_tappa) perCasa.set(id, { house_id: id, nome, dalla_tappa: t });
+  });
+  return [...perCasa.values()].sort((a, b) => a.dalla_tappa - b.dalla_tappa);
+}

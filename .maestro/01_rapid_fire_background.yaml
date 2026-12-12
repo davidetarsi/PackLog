@@ -1,16 +1,21 @@
 # Il testo scritto nel Rapid Fire della casa resta dopo che l'app va in
 # background e torna in primo piano (alla ripresa parte un pull completo).
+# Non consuma crediti. Prepara da solo la casa "Maestro · Casa" e la toglie alla fine.
 #
-# Uso: maestro test -e HOUSE="Nome della casa" .maestro/01_rapid_fire_background.yaml
+# Uso: maestro test .maestro/01_rapid_fire_background.yaml
 appId: com.davidetarsi.packlog.dev
 name: Rapid Fire - il testo resta dopo il background
-env:
-  HOUSE: ${HOUSE || "Casa"}
+onFlowStart:
+  - runFlow:
+      file: comuni/prepara.yaml
+      env:
+        SCENARIO: casa
+onFlowComplete:
+  - runFlow: comuni/pulisci.yaml
 ---
-- launchApp
 - tapOn: "Case|Houses"
 # La scheda della casa espone nome e conteggi come un testo solo.
-- tapOn: "[\\s\\S]*${HOUSE}[\\s\\S]*"
+- tapOn: "[\\s\\S]*Maestro · Casa[\\s\\S]*"
 - tapOn: "Es\\. 2 t-shirt nere|E\\.g\\. 2 black t-shirts"
 - inputText: "Calzini maestro"
 - assertVisible: "[\\s\\S]*Calzini maestro[\\s\\S]*"

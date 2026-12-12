@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Solo build DEV: i flussi Maestro preparano e puliscono l'app con
+         packlog-dev://app/maestro/prepara?scenario=… e …/maestro/pulisci
+         (lib/shared/dev/maestro). Nella build PROD lo schema non esiste. -->
+    <application>
+        <activity android:name=".MainActivity" tools:node="merge">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="packlog-dev" android:host="app" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

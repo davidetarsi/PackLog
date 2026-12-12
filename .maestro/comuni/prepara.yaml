@@ -1,0 +1,23 @@
+# Prepara l'app per un flusso: crea lo scenario SCENARIO (case, capi e
+# viaggio "Maestro · …") e aspetta che sia sul server. Con VALIGIA=1 apre
+# subito il foglio della valigia AI sul viaggio dello scenario.
+# Solo build DEV: il link non esiste nella build PROD.
+# Scenari: casa, valigia, valigia_vuota, casa_di_arrivo, nomi_inglesi
+# (lib/shared/dev/maestro/maestro_scenari.dart).
+appId: com.davidetarsi.packlog.dev
+env:
+  VALIGIA: ${VALIGIA || "0"}
+---
+- launchApp
+- openLink: "packlog-dev://app/maestro/prepara?scenario=${SCENARIO}&valigia=${VALIGIA}"
+# Le schede dei capi e il server possono chiedere fino a un paio di minuti.
+- extendedWaitUntil:
+    visible: "Maestro: (pronto|ready)|Valigia con AI|AI packing list|Maestro: (non riuscito|failed)"
+    timeout: 150000
+- assertNotVisible: "Maestro: (non riuscito|failed)"
+# Senza la valigia la pagina resta su "Maestro: pronto": Continua porta alla home.
+- runFlow:
+    when:
+      true: ${VALIGIA != "1"}
+    commands:
+      - tapOn: "Continua|Continue"

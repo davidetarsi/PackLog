@@ -12,6 +12,9 @@ import '../../../../../shared/widgets/ds_text_button.dart';
 import '../../../../../shared/widgets/quantity_stepper.dart';
 import '../../../model/ai_packing.dart';
 import '../../../model/trip_model.dart';
+import '../../../../items/model/item_model.dart';
+import 'suggested_item_name.dart';
+import 'wardrobe_swap_list.dart';
 
 /// La scheda di un capo della valigia generata: perché è lì, se va indossato
 /// in partenza, quanti ne ha l'armadio, e "Togli dalla valigia".
@@ -22,6 +25,10 @@ import '../../../model/trip_model.dart';
 ///
 /// Con un perché dell'AI registra `ai_item_reason_opened`; [subCategory] è il
 /// tipo del capo nella tassonomia (se manca, la categoria dell'app).
+///
+/// Con [suggested] (oggetto nato da un suggerimento) il nome si cambia: invio
+/// o ✓ chiudono la scheda e passano il nome nuovo a [onRename]; se ci sono
+/// [swapOptions], "Scegli dal tuo armadio" passa l'oggetto scelto a [onSwap].
 Future<void> showAiPackItemSheet(
   BuildContext context, {
   required TripItem item,
@@ -31,6 +38,10 @@ Future<void> showAiPackItemSheet(
   bool inDeparture = false,
   required FutureOr<void> Function(int quantity) onQuantity,
   required VoidCallback onRemove,
+  bool suggested = false,
+  Future<void> Function(String name)? onRename,
+  List<ItemModel> swapOptions = const [],
+  Future<void> Function(ItemModel item)? onSwap,
 }) {
   if (reason != null) {
     ProviderScope.containerOf(context, listen: false)
@@ -49,6 +60,9 @@ Future<void> showAiPackItemSheet(
       inDeparture: inDeparture,
       onQuantity: onQuantity,
       onRemove: onRemove,
+      onRename: suggested ? onRename : null,
+      swapOptions: suggested ? swapOptions : const [],
+      onSwap: suggested ? onSwap : null,
     ),
   );
 }
@@ -61,6 +75,9 @@ class _AiPackItemSheet extends StatefulWidget {
     required this.inDeparture,
     required this.onQuantity,
     required this.onRemove,
+    required this.onRename,
+    required this.swapOptions,
+    required this.onSwap,
   });
 
   final TripItem item;
@@ -69,6 +86,9 @@ class _AiPackItemSheet extends StatefulWidget {
   final bool inDeparture;
   final FutureOr<void> Function(int quantity) onQuantity;
   final VoidCallback onRemove;
+  final Future<void> Function(String name)? onRename;
+  final List<ItemModel> swapOptions;
+  final Future<void> Function(ItemModel item)? onSwap;
 
   @override
   State<_AiPackItemSheet> createState() => _AiPackItemSheetState();
@@ -110,6 +130,27 @@ class _AiPackItemSheetState extends State<_AiPackItemSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.onRename case final onRename?) ...[
+            SuggestedItemName(
+              name: widget.item.name,
+              onRename: (name) {
+                Navigator.of(context).pop();
+                unawaited(onRename(name));
+              },
+            ),
+            SizedBox(height: context.spacingMd),
+          ],
+          if (widget.onSwap case final onSwap?
+              when widget.swapOptions.isNotEmpty) ...[
+            WardrobeSwapList(
+              options: widget.swapOptions,
+              onChoose: (item) {
+                Navigator.of(context).pop();
+                unawaited(onSwap(item));
+              },
+            ),
+            SizedBox(height: context.spacingMd),
+          ],
           if (reason != null)
             Container(
               width: double.infinity,

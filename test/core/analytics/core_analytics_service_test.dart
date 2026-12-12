@@ -643,6 +643,18 @@ void main() {
       });
       service.trackSlotBought(level: 'useful');
       await expectEvent('slot_bought', {'level': 'useful'});
+      service.trackSuggestionsAddedAll(slots: 14, copies: 20);
+      await expectEvent('suggestions_added_all', {'slots': 14, 'copies': 20});
+      service.trackSuggestionAccepted(level: 'useful', copies: 2);
+      await expectEvent('suggestion_accepted', {
+        'level': 'useful',
+        'copies': 2,
+      });
+    });
+
+    test('casa di arrivo', () async {
+      service.trackAlreadyThereBringAnyway(type: 'capo:T-Shirt');
+      await expectEvent('already_there_bring_anyway', {'type': 'capo:T-Shirt'});
     });
 
     test('kit', () async {

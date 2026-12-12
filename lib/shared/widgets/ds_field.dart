@@ -4,6 +4,7 @@ import '../constants/app_constants.dart';
 import '../helpers/first_letter_formatter.dart';
 import '../theme/app_spacing.dart';
 import '../theme/surface_colors.dart';
+import 'tap_guard.dart';
 
 OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(
   borderRadius: BorderRadius.circular(AppConstants.inputBorderRadius),
@@ -223,18 +224,21 @@ class DsFieldBox extends StatelessWidget {
               : AppConstants.hairlineBorderWidth,
         ),
       ),
-      child: InkWell(
+      child: TapGuard(
         onTap: onTap,
-        // Superficie e bordo li disegna il Material: qui serve solo la
-        // geometria del campo, e il ripple deve restare visibile sopra.
-        child: InputDecorator(
-          decoration: decoration.copyWith(
-            filled: false,
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
+        builder: (context, onTap) => InkWell(
+          onTap: onTap,
+          // Superficie e bordo li disegna il Material: qui serve solo la
+          // geometria del campo, e il ripple deve restare visibile sopra.
+          child: InputDecorator(
+            decoration: decoration.copyWith(
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+            ),
+            child: child,
           ),
-          child: child,
         ),
       ),
     );

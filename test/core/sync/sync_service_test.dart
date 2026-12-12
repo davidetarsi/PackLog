@@ -125,7 +125,8 @@ void main() {
     test(
       'tombstone recovery runs again for a replacement owner at same epoch',
       () async {
-        final now = DateTime.utc(2026, 11, 10);
+        // Recente: un tombstone più vecchio della retention si purga senza push.
+        final now = DateTime.now().toUtc();
         await database.housesDao.insertHouse(
           HousesCompanion.insert(
             id: 'stale-tombstone',

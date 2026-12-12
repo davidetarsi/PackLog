@@ -138,6 +138,59 @@ void main() {
       ]);
     });
 
+    test("operation_id va nel corpo, il resto resta com'è", () async {
+      Map<String, dynamic>? sent;
+      final service = _service(
+        () => MockClient((request) async {
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return _json(200, _okResponse());
+        }),
+      );
+
+      await service.generate(_body, houseId: _houseId, operationId: 'op-1');
+
+      expect(sent!['operation_id'], 'op-1');
+      expect(
+        jsonEncode(Map.of(sent!)..remove('operation_id')),
+        jsonEncode(_body),
+      );
+    });
+
+    test('409: la valigia è ancora in preparazione, come la rete', () async {
+      final service = _service(
+        () => MockClient(
+          (_) async => _json(409, {'error': 'Operation in progress'}),
+        ),
+      );
+
+      await expectLater(
+        service.generate(_body, houseId: _houseId, operationId: 'op-1'),
+        throwsA(
+          isA<PackTripBusyException>().having(
+            (e) => e,
+            'errore di rete',
+            isA<PackTripNetworkException>(),
+          ),
+        ),
+      );
+    });
+
+    for (final (status, errore) in [
+      (410, 'Operation expired'),
+      (422, 'Operation id reused for another request'),
+    ]) {
+      test('$status "$errore": PackTripStaleOperationException', () async {
+        final service = _service(
+          () => MockClient((_) async => _json(status, {'error': errore})),
+        );
+
+        await expectLater(
+          service.generate(_body, houseId: _houseId, operationId: 'op-1'),
+          throwsA(isA<PackTripStaleOperationException>()),
+        );
+      });
+    }
+
     test('429: PackTripCreditsException', () async {
       final service = _service(
         () => MockClient(
@@ -460,6 +513,60 @@ void main() {
       'aggiungi': 'Aggiungi la sciarpa',
       'comprato': 'Comprata',
     };
+
+    test('gia_la: capi e voci di Cosa manca in alreadyThere', () {
+      final json = _okResponse()
+        ..['gia_la'] = [
+          {
+            'house_id': 'h1',
+            'nome': 'Casa dei genitori',
+            'tipo': 'capo:T-Shirt',
+            'copie': 2,
+            'item_ids_casa': ['c1'],
+            'capo': {'item_id': 'i1', 'quantita': 2},
+          },
+          {
+            'house_id': 'h1',
+            'nome': 'Casa dei genitori',
+            'tipo': 'capo:Scarf',
+            'copie': 2,
+            'item_ids_casa': ['c2', 'c3'],
+            'posto': posto('s9'),
+          },
+        ];
+
+      final result = parsePackTripResponse(json, houseId: _houseId, now: _now);
+
+      expect(result.alreadyThere, hasLength(2));
+      final capo = result.alreadyThere[0];
+      expect(
+        [
+          capo.houseId,
+          capo.houseName,
+          capo.type,
+          capo.copies,
+          capo.itemId,
+          capo.slot,
+        ],
+        ['h1', 'Casa dei genitori', 'capo:T-Shirt', 2, 'i1', null],
+      );
+      expect(capo.houseItemIds, ['c1']);
+      final voce = result.alreadyThere[1];
+      expect(voce.itemId, isNull);
+      expect(voce.slot?.id, 's9');
+      expect(voce.slot?.remaining, 2);
+    });
+
+    test('senza gia_la: alreadyThere vuota; JSON salvato prima si legge', () {
+      final result = parsePackTripResponse(
+        _okResponse(),
+        houseId: _houseId,
+        now: _now,
+      );
+      expect(result.alreadyThere, isEmpty);
+      final vecchio = result.toJson()..remove('alreadyThere');
+      expect(AiPackingResult.fromJson(vecchio).alreadyThere, isEmpty);
+    });
 
     test('posti letti: remaining == copies, campi mappati', () {
       final json = _okResponse();

@@ -7,6 +7,7 @@ import '../../../../../shared/widgets/ds_checkbox.dart';
 import '../../../../../shared/widgets/quantity_stepper.dart';
 import '../../../../items/model/item_model.dart';
 import '../../../model/trip_model.dart';
+import '../../../../../shared/widgets/ds_tap_area.dart';
 
 /// Pillola neutra della valigia: bagagli e casa. Se scelta ha sfondo
 /// trasparente, bordo e testo `onSurface`; altrimenti bordo `outlineVariant`.
@@ -39,7 +40,7 @@ class PackPill extends StatelessWidget {
         side: BorderSide(color: selected ? cs.onSurface : cs.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: DsTapArea(
         onTap: onTap,
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -194,7 +195,7 @@ class PackAddRow extends StatelessWidget {
       color: context.groupSurface,
       borderRadius: BorderRadius.circular(AppConstants.cardBorderRadius),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
+      child: DsTapArea(
         onTap: onTap,
         child: Padding(
           padding: EdgeInsets.all(context.spacingMd),

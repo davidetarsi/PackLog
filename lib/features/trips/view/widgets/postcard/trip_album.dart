@@ -9,6 +9,7 @@ import '../../../model/trip_model.dart';
 import '../../../model/trip_postcard.dart';
 import 'postcard_parts.dart';
 import '../../../../../shared/theme/app_text_styles.dart';
+import '../../../../../shared/widgets/tap_guard.dart';
 
 /// Gruppo dell'album: etichetta (anno o "Da riusare") e i viaggi del gruppo.
 class TripAlbumGroup {
@@ -154,49 +155,52 @@ class _AlbumPostcard extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final nights = nightsBetween(trip.departureDateTime, trip.returnDateTime);
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return TapGuard(
       onTap: () => onTap(trip),
-      onLongPress: () => onLongPress(trip),
-      child: PostcardPaper(
-        padding: EdgeInsets.fromLTRB(
-          context.spacingMd,
-          context.spacingMd,
-          context.spacingSm,
-          context.spacingSm,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Align(
-              alignment: AlignmentDirectional.topEnd,
-              child: _AlbumStamp(
-                date: trip.departureDateTime,
-                cancelled: cancelled,
+      builder: (context, onTap) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        onLongPress: () => onLongPress(trip),
+        child: PostcardPaper(
+          padding: EdgeInsets.fromLTRB(
+            context.spacingMd,
+            context.spacingMd,
+            context.spacingSm,
+            context.spacingSm,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.topEnd,
+                child: _AlbumStamp(
+                  date: trip.departureDateTime,
+                  cancelled: cancelled,
+                ),
               ),
-            ),
-            const Spacer(),
-            Text(
-              postcardTitle(trip, destination: destination),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: tt.titleLarge?.postcard.copyWith(height: _titleHeight),
-            ),
-            if (nights != null)
+              const Spacer(),
               Text(
-                'trips.itinerary.nights'.plural(nights),
-                style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                postcardTitle(trip, destination: destination),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: tt.titleLarge?.postcard.copyWith(height: _titleHeight),
               ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: DsTextButton(
-                key: Key('album_reuse_${trip.id}'),
-                onPressed: () => onReuse(trip),
-                icon: Icons.replay,
-                label: 'trips.album.reuse'.tr(),
+              if (nights != null)
+                Text(
+                  'trips.itinerary.nights'.plural(nights),
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: DsTextButton(
+                  key: Key('album_reuse_${trip.id}'),
+                  onPressed: () => onReuse(trip),
+                  icon: Icons.replay,
+                  label: 'trips.album.reuse'.tr(),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

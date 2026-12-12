@@ -721,21 +721,19 @@ void main() {
           ],
           luggages: const [],
           createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
+          // Drift stores DateTime with whole-second precision by default (no
+          // storeDateTimeAsText option configured on this DB) — two
+          // DateTime.now() calls milliseconds apart truncate to the same
+          // second and would make isAfter() below deterministically false.
+          // The trip was saved a couple of seconds ago, so the LWW pivot
+          // check is meaningful without waiting for a second boundary.
+          updatedAt: DateTime.now().subtract(const Duration(seconds: 2)),
         );
         await repository.addTrip(trip);
 
         final beforeUpdatedAt = (await repository.getTripById(
           trip.id,
         )).updatedAt;
-
-        // Drift stores DateTime with whole-second precision by default (no
-        // storeDateTimeAsText option configured on this DB) — two
-        // DateTime.now() calls milliseconds apart truncate to the same
-        // second and would make isAfter() below deterministically false.
-        // Force a second boundary crossing so the LWW pivot check is
-        // meaningful.
-        await Future.delayed(const Duration(seconds: 1));
 
         // === ACT ===
         await repository.addItemsToTrip(trip.id, [

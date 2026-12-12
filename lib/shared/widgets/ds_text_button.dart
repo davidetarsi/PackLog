@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_opacity.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
+import 'tap_guard.dart';
 
 /// Bottone di solo testo, con un'icona opzionale. È l'unico modo di scrivere
 /// un `TextButton` nell'app.
@@ -82,19 +83,22 @@ class DsTextButton extends StatelessWidget {
             ],
           );
 
-    return TextButton(
-      style: TextButton.styleFrom(
-        // Anche il ripple prende il colore del testo, non l'arancio del tema.
-        foregroundColor: color,
-        minimumSize: const Size(
-          kMinInteractiveDimension,
-          kMinInteractiveDimension,
+    return TapGuard(
+      onTap: onPressed,
+      builder: (context, onTap) => TextButton(
+        style: TextButton.styleFrom(
+          // Anche il ripple prende il colore del testo, non l'arancio del tema.
+          foregroundColor: color,
+          minimumSize: const Size(
+            kMinInteractiveDimension,
+            kMinInteractiveDimension,
+          ),
+          padding: flushStart ? EdgeInsets.zero : null,
+          alignment: flushStart ? AlignmentDirectional.centerStart : null,
         ),
-        padding: flushStart ? EdgeInsets.zero : null,
-        alignment: flushStart ? AlignmentDirectional.centerStart : null,
+        onPressed: onTap,
+        child: content,
       ),
-      onPressed: onPressed,
-      child: content,
     );
   }
 }

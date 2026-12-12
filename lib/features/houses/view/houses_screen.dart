@@ -18,6 +18,7 @@ import '../../../shared/widgets/shell_tab_scaffold.dart';
 import '../../../shared/widgets/refreshable_empty_state.dart';
 import '../../../shared/widgets/tab_header.dart';
 import 'widgets/new_house_row.dart';
+import '../../../shared/widgets/ds_tap_area.dart';
 
 class HousesScreen extends ConsumerStatefulWidget {
   const HousesScreen({super.key});
@@ -207,7 +208,7 @@ class _HouseCard extends ConsumerWidget {
         color: context.groupSurface,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
+        child: DsTapArea(
           onTap: () => context.push('/houses/${house.id}'),
           onLongPress: () => _onLongPress(context, ref),
           child: Padding(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_opacity.dart';
 import '../theme/app_spacing.dart';
+import 'tap_guard.dart';
 
 /// Bottone circolare per azioni secondarie nelle action bar.
 ///
@@ -69,22 +70,25 @@ class CircularActionButton extends StatelessWidget {
       color: backgroundColor ?? colorScheme.surface,
       shape: const CircleBorder(),
       elevation: isEnabled ? elevation : 0,
-      child: InkWell(
+      child: TapGuard(
         onTap: onPressed,
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: showBorder
-                ? Border.all(
-                    color: borderColor,
-                    width: AppConstants.emphasisBorderWidth,
-                  )
-                : null,
+        builder: (context, onTap) => InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: showBorder
+                  ? Border.all(
+                      color: borderColor,
+                      width: AppConstants.emphasisBorderWidth,
+                    )
+                  : null,
+            ),
+            child: Icon(icon, color: iconColor, size: context.iconSizeMd),
           ),
-          child: Icon(icon, color: iconColor, size: context.iconSizeMd),
         ),
       ),
     );

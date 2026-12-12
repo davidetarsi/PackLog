@@ -11,6 +11,7 @@ import 'package:pack_log/features/kits/providers/kit_provider.dart';
 import 'package:pack_log/features/kits/repositories/drift_kit_repository.dart';
 import 'package:pack_log/features/kits/repositories/kit_repository.dart';
 
+import '../../../helpers/attendi.dart';
 import '../../../helpers/catalogo_di_prova.dart';
 import '../../../helpers/test_database_setup.dart';
 
@@ -68,20 +69,24 @@ void main() {
   List<Object> itemsOfKit() =>
       container.read(kitNotifierProvider('h1')).value!.single.items;
 
-  // Lo stream di Drift consegna con un attimo di ritardo.
-  Future<void> settle() =>
-      Future<void>.delayed(const Duration(milliseconds: 200));
+  // Lo stream di Drift consegna con un attimo di ritardo: si aspetta che la
+  // lista degli oggetti del kit sia quella attesa.
+  Future<void> attendiOggetti(bool Function(List<Object> items) attesa) =>
+      attendiFinche(() async {
+        final kits = container.read(kitNotifierProvider('h1')).value;
+        return kits != null && kits.length == 1 && attesa(kits.single.items);
+      });
 
   test('cancellare un oggetto altrove aggiorna la lista dei kit', () async {
     final notifier = container.read(kitNotifierProvider('h1').notifier);
     await container.read(kitNotifierProvider('h1').future);
     final kit = await notifier.createKit(name: 'Sci');
     await notifier.addItems(kit.id, {'i1': 1});
-    await settle();
+    await attendiOggetti((items) => items.length == 1);
     expect(itemsOfKit(), hasLength(1));
 
     await itemRepo.deleteItems(['i1']);
-    await settle();
+    await attendiOggetti((items) => items.isEmpty);
 
     expect(itemsOfKit(), isEmpty);
   });

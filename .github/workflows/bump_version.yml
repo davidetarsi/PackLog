@@ -1,7 +1,11 @@
 name: Bump Android Version
 
+# pull_request e non pull_request_target: GitHub blocca di default
+# pull_request_target sui repository pubblici (la run non parte). Il job gira
+# solo per le PR da questo repository (vedi `if`): quelle dai fork non hanno
+# PAT_TOKEN. Lo script legge pubspec.yaml dalle API e non esegue codice della PR.
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, labeled, unlabeled]
 
@@ -16,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # pull_request_target runs this workflow from main. Never check out or execute PR code here.
+      # Never check out or execute PR code here: only the GitHub API is used.
       - name: Update version on the PR branch
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:

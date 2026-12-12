@@ -13,6 +13,8 @@ import 'package:pack_log/features/trips/model/trip_model.dart';
 import 'package:pack_log/features/trips/providers/trip_provider.dart';
 import 'package:pack_log/features/trips/view/widgets/slots/slot_fill_sheet.dart';
 import 'package:pack_log/shared/theme/app_theme.dart';
+import 'package:pack_log/shared/theme/app_motion.dart';
+import 'package:pack_log/shared/widgets/ds_button.dart';
 
 import '../../../../../helpers/memory_asset_loader.dart';
 
@@ -26,6 +28,10 @@ bool inventoryFails = false;
 /// Se vero, `onFill` del foglio fallisce.
 bool fillFails = false;
 int? linkReceipt;
+
+/// Cosa risponde `onAccept` del foglio, e quante volte è stato chiamato.
+bool acceptResult = true;
+int acceptCalls = 0;
 
 class _RecordingItemNotifier extends ItemNotifier {
   _RecordingItemNotifier(this.items);
@@ -96,6 +102,8 @@ void main() {
     inventoryFails = false;
     fillFails = false;
     linkReceipt = null;
+    acceptResult = true;
+    acceptCalls = 0;
   });
 
   Future<void> pumpSheet(
@@ -166,6 +174,10 @@ void main() {
                           return linkReceipt ?? item.quantity;
                         },
                         onToBuy: () => toBuyCalls++,
+                        onAccept: () async {
+                          acceptCalls++;
+                          return acceptResult;
+                        },
                       ),
                     ),
                     child: const Text('apri'),
@@ -191,90 +203,80 @@ void main() {
 
   final sheet = find.byType(SlotFillSheet);
 
-  testWidgets('si apre con nome, copie e la frase', (tester) async {
+  testWidgets('si apre con nome, copie, aiuto e le due azioni in fondo', (
+    tester,
+  ) async {
     await pumpSheet(tester, _slot());
 
     expect(sheet, findsOneWidget);
     expect(find.text('Sneakers ×3'), findsOneWidget);
     expect(
       find.text(
-        'La quantità che aggiungi viene scalata da quella richiesta. Puoi segnare da comprare ciò che manca.',
+        'Hai già qualcosa di simile? Scrivilo qui: lo salviamo nella tua casa e in questo viaggio.',
       ),
       findsOneWidget,
     );
-    expect(find.text('Da comprare'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('Cerca nel tuo inventario'), findsOneWidget);
+    expect(find.text('Accetta il suggerimento'), findsOneWidget);
+    expect(find.text('Segna da comprare'), findsOneWidget);
+    expect(find.text('Da comprare'), findsNothing);
     expect(find.text('T-shirt bianca'), findsNothing);
   });
 
-  testWidgets('aprendo la ricerca preseleziona il nome scritto e trova item', (
-    tester,
-  ) async {
+  testWidgets('il foglio si apre senza tastiera', (tester) async {
     await pumpSheet(tester, _slot());
-    await tester.enterText(find.byType(TextField).first, '2 T-shirt bianca');
-    await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Cerca nel tuo inventario'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('T-shirt bianca'), findsWidgets);
-    expect(find.text('Oggetti trovati'), findsOneWidget);
-    expect(find.text('×3'), findsOneWidget);
-    expect(find.text('Aggiungi'), findsOneWidget);
-    expect(
-      find.text('Assicurati che l’oggetto sia adatto al viaggio.'),
-      findsOneWidget,
-    );
-
-    await tester.enterText(
-      find.byKey(const Key('slot_inventory_search')),
-      'Sneakers',
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Oggetti trovati'), findsNothing);
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.focusNode.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
   });
 
-  testWidgets('inventario in caricamento non viene mostrato come vuoto', (
-    tester,
-  ) async {
+  testWidgets("scrivendo compaiono gli oggetti dell'armadio", (tester) async {
+    await pumpSheet(tester, _slot());
+    await tester.enterText(find.byType(TextField).first, '2 t-sh');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dal tuo armadio'), findsOneWidget);
+    expect(find.text('T-shirt bianca'), findsOneWidget);
+    expect(find.text('×3'), findsOneWidget);
+    expect(find.text('Aggiungi'), findsOneWidget);
+    expect(find.byKey(const Key('slot_inventory_search')), findsNothing);
+    expect(find.byKey(const Key('slot_open_inventory_search')), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, 'Sneakers');
+    await tester.pumpAndSettle();
+    expect(find.text('Dal tuo armadio'), findsNothing);
+  });
+
+  testWidgets("l'armadio compare quando la casa è caricata", (tester) async {
     inventoryGate = Completer<void>();
     await pumpSheet(tester, _slot());
     await tester.enterText(find.byType(TextField).first, 'T-shirt bianca');
-    await tester.tap(find.byKey(const Key('slot_open_inventory_search')));
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(
-      find.text('Nessun oggetto con questo nome nell’inventario.'),
-      findsNothing,
-    );
+    expect(find.text('Dal tuo armadio'), findsNothing);
 
     inventoryGate!.complete();
     await tester.pumpAndSettle();
-    expect(find.text('T-shirt bianca'), findsWidgets);
+    expect(find.text('Dal tuo armadio'), findsOneWidget);
   });
 
-  testWidgets('errore inventario offre riprova e poi mostra i risultati', (
+  testWidgets('errore della casa offre riprova e poi mostra gli oggetti', (
     tester,
   ) async {
     inventoryFails = true;
     await pumpSheet(tester, _slot());
     await tester.enterText(find.byType(TextField).first, 'T-shirt bianca');
-    await tester.tap(find.byKey(const Key('slot_open_inventory_search')));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Nessun oggetto con questo nome nell’inventario.'),
-      findsNothing,
-    );
+    expect(find.text('Dal tuo armadio'), findsNothing);
     expect(find.text('Riprova'), findsOneWidget);
 
     inventoryFails = false;
     await tester.ensureVisible(find.text('Riprova'));
     await tester.tap(find.text('Riprova'));
     await tester.pumpAndSettle();
-    expect(find.text('T-shirt bianca'), findsWidgets);
+    expect(find.text('Dal tuo armadio'), findsOneWidget);
   });
 
   testWidgets(
@@ -339,6 +341,7 @@ void main() {
                             return item.quantity;
                           },
                           onToBuy: () {},
+                          onAccept: () async => true,
                         ),
                       ),
                       child: const Text('apri'),
@@ -356,15 +359,9 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'T-shirt bianca');
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Cerca nel tuo inventario'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Cerca nel tuo inventario').hitTestable(),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Cerca nel tuo inventario'));
-      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Aggiungi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aggiungi').hitTestable(), findsOneWidget);
       await tester.tap(find.text('Aggiungi'));
       await tester.pumpAndSettle();
 
@@ -382,15 +379,12 @@ void main() {
     },
   );
 
-  testWidgets('la ricerca secondaria riconosce copie in coda', (tester) async {
+  testWidgets("l'armadio riconosce copie in coda", (tester) async {
     await pumpSheet(tester, _slot());
     await tester.enterText(find.byType(TextField).first, 'T-shirt bianca, 2');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Cerca nel tuo inventario'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('T-shirt bianca'), findsWidgets);
+    expect(find.text('Dal tuo armadio'), findsOneWidget);
     expect(find.text('×3'), findsOneWidget);
   });
 
@@ -399,8 +393,6 @@ void main() {
     (tester) async {
       await pumpSheet(tester, _slot(copies: 1));
       await tester.enterText(find.byType(TextField).first, 'T-shirt bianca');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cerca nel tuo inventario'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Aggiungi'));
       await tester.pumpAndSettle();
@@ -455,8 +447,6 @@ void main() {
       );
       await tester.enterText(find.byType(TextField).first, 'T-shirt bianca');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('slot_open_inventory_search')));
-      await tester.pumpAndSettle();
 
       expect(find.text('×1'), findsOneWidget);
       await tester.tap(find.text('Aggiungi'));
@@ -475,8 +465,6 @@ void main() {
     linkReceipt = 1;
     await pumpSheet(tester, _slot(copies: 3));
     await tester.enterText(find.byType(TextField).first, 'T-shirt bianca');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('slot_open_inventory_search')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Aggiungi'));
     await tester.pumpAndSettle();
@@ -511,18 +499,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const Key('slot_open_inventory_search')));
-      await tester.pumpAndSettle();
-      expect(
-        find.text(
-          'In questa valigia hai già aggiunto tutte le copie disponibili.',
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Nessun oggetto con questo nome nell’inventario.'),
-        findsNothing,
-      );
+      expect(find.text('Dal tuo armadio'), findsNothing);
       expect(find.text('Aggiungi'), findsNothing);
       expect(find.byType(RapidFireInput), findsOneWidget);
     },
@@ -566,8 +543,8 @@ void main() {
     expect(find.text('Sneakers bianche'), findsOneWidget);
     expect(find.text('Hai aggiunto tutte le copie richieste.'), findsOneWidget);
     expect(find.text('Chiudi'), findsOneWidget);
-    expect(find.text('Cerca nel tuo inventario'), findsNothing);
-    expect(find.text('Da comprare'), findsNothing);
+    expect(find.text('Accetta il suggerimento'), findsNothing);
+    expect(find.text('Segna da comprare'), findsNothing);
     expect(sheet, findsOneWidget);
     await tester.tap(find.byKey(const Key('slot_sheet_done')));
     await tester.pumpAndSettle();
@@ -623,43 +600,22 @@ void main() {
   });
 
   testWidgets(
-    'la creazione Rapid Fire pendente non si perde dietro a un fill',
+    "mentre il Rapid Fire crea l'oggetto, Aggiungi dall'armadio è fermo",
     (tester) async {
       await pumpSheet(tester, _slot(copies: 1));
       gate = Completer<void>();
-      fillGate = Completer<void>();
 
-      await tester.enterText(find.byType(TextField).first, 'Nuovo oggetto');
-      await tester.pump();
-      await tester.tap(find.byIcon(Icons.arrow_upward));
-      await tester.pump();
-      await tester.tap(find.text('Cerca nel tuo inventario'));
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.enterText(
-        find.byKey(const Key('slot_inventory_search')),
-        'T-shirt bianca',
-      );
-      await tester.pump(const Duration(milliseconds: 100));
+      // Il nome c'è nell'armadio: "Aggiungi" resta in vista mentre si crea.
+      await send(tester, 'T-shirt bianca');
       await tester.tap(find.text('Aggiungi'));
       await tester.pump();
-
-      fillGate!.complete();
-      await tester.pumpAndSettle();
-      expect(find.byType(RapidFireInput), findsNothing);
-      expect(
-        find.text('Hai aggiunto tutte le copie richieste.'),
-        findsOneWidget,
-      );
+      expect(filled, isEmpty);
 
       gate!.complete();
       await tester.pumpAndSettle();
 
-      expect(filled, hasLength(2));
-      expect(filled.map((item) => item.id), contains('inventory-tee'));
-      expect(filled.any((item) => item.id != 'inventory-tee'), isTrue);
-      expect(find.text('Aggiunte alla valigia'), findsOneWidget);
-      expect(find.byKey(ValueKey(filled[0].id)), findsOneWidget);
-      expect(find.byKey(ValueKey(filled[1].id)), findsOneWidget);
+      expect(filled.single.name, 'T-shirt bianca');
+      expect(filled.single.id, isNot('inventory-tee'));
       expect(
         find.text('Hai aggiunto tutte le copie richieste.'),
         findsOneWidget,
@@ -668,24 +624,92 @@ void main() {
     },
   );
 
-  testWidgets('"Da comprare" chiude il foglio e segna il posto', (
+  testWidgets(
+    "mentre il Rapid Fire crea l'oggetto, Accetta e Segna da comprare sono "
+    'fermi',
+    (tester) async {
+      await pumpSheet(tester, _slot());
+      gate = Completer<void>();
+
+      await send(tester, 'Felpa blu');
+      for (final key in ['slot_sheet_accept', 'slot_sheet_to_buy']) {
+        expect(
+          tester.widget<DsButton>(find.byKey(Key(key))).onPressed,
+          isNull,
+          reason: key,
+        );
+      }
+
+      gate!.complete();
+      await tester.pumpAndSettle();
+      expect(filled.single.name, 'Felpa blu');
+      for (final key in ['slot_sheet_accept', 'slot_sheet_to_buy']) {
+        expect(
+          tester.widget<DsButton>(find.byKey(Key(key))).onPressed,
+          isNotNull,
+          reason: key,
+        );
+      }
+    },
+  );
+
+  testWidgets('"Segna da comprare" chiude il foglio e segna il posto', (
     tester,
   ) async {
     await pumpSheet(tester, _slot());
 
-    await tester.tap(find.text('Da comprare'));
+    await tester.tap(find.byKey(const Key('slot_sheet_to_buy')));
     await tester.pumpAndSettle();
 
     expect(sheet, findsNothing);
     expect(toBuyCalls, 1);
   });
 
-  testWidgets('un posto già da comprare non offre "Da comprare"', (
+  testWidgets('Segna da comprare non c\'è per una voce già da comprare', (
     tester,
   ) async {
     await pumpSheet(tester, _slot(toBuy: true));
 
-    expect(find.text('Da comprare'), findsNothing);
+    expect(find.text('Segna da comprare'), findsNothing);
+    expect(find.text('Accetta il suggerimento'), findsOneWidget);
+  });
+
+  testWidgets('Accetta il suggerimento chiama onAccept e chiude', (
+    tester,
+  ) async {
+    await pumpSheet(tester, _slot());
+
+    await tester.tap(find.byKey(const Key('slot_sheet_accept')));
+    await tester.pumpAndSettle();
+
+    expect(acceptCalls, 1);
+    expect(sheet, findsNothing);
+  });
+
+  testWidgets('onAccept che fallisce lascia il foglio aperto', (tester) async {
+    acceptResult = false;
+    await pumpSheet(tester, _slot());
+
+    await tester.tap(find.byKey(const Key('slot_sheet_accept')));
+    await tester.pumpAndSettle();
+
+    expect(acceptCalls, 1);
+    expect(sheet, findsOneWidget);
+    await tester.pump(AppMotion.tapCooldown);
+    await tester.tap(find.byKey(const Key('slot_sheet_accept')));
+    await tester.pumpAndSettle();
+    expect(acceptCalls, 2);
+  });
+
+  testWidgets('i bottoni in fondo sono neutri', (tester) async {
+    await pumpSheet(tester, _slot());
+
+    for (final key in ['slot_sheet_accept', 'slot_sheet_to_buy']) {
+      expect(
+        tester.widget<DsButton>(find.byKey(Key(key))).variant,
+        DsButtonVariant.neutral,
+      );
+    }
   });
 
   testWidgets('onFill che fallisce: la riga non resta e il campo è attivo', (

@@ -425,9 +425,10 @@ void main() {
       WidgetTester tester,
       ScreenshotApp app,
     ) async {
-      // Il salvataggio scrive sul DB in tempo reale: si aspetta che finisca.
+      // Il salvataggio scrive sul DB in tempo reale: si lasciano passare cento
+      // giri del ciclo di eventi (nel DB in memoria ne basta uno).
       final all = (await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await pumpEventQueue(times: 100);
         return app.container.read(itemRepositoryProvider).getAllItems();
       }))!;
       final item = all.firstWhere((i) => i.name == 'Maglione di lana');
@@ -448,7 +449,7 @@ void main() {
       String name,
     ) async {
       final all = (await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await pumpEventQueue(times: 100);
         return app.container.read(itemRepositoryProvider).getAllItems();
       }))!;
       return all.firstWhere((i) => i.name == name).aiMetadata;
@@ -819,9 +820,7 @@ void main() {
           },
         );
         await tapSave(tester, app);
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 300)),
-        );
+        await tester.runAsync(() => pumpEventQueue(times: 100));
         await app.settle();
 
         expect(service.names, ['Calzini di lana']);

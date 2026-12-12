@@ -5,6 +5,7 @@ import '../theme/app_opacity.dart';
 import '../theme/app_spacing.dart';
 import '../theme/surface_colors.dart';
 import 'ds_divider.dart';
+import 'tap_guard.dart';
 
 /// Blocco di righe di impostazioni: il componente standard dei moduli
 /// (oggetto, casa, spazio, bagaglio, viaggio). Le righe sono separate da
@@ -116,27 +117,32 @@ class DsSettingsRow extends StatelessWidget {
               ));
 
     final subtitle = this.subtitle;
-    return ListTile(
-      enabled: enabled,
-      // IconTheme interno: il colore della riga vince su quello disabilitato
-      // che ListTile applica alle sue icone.
-      leading: leading == null || tint == null
-          ? leading
-          : IconTheme.merge(
-              data: IconThemeData(color: tint),
-              child: leading,
-            ),
-      minTileHeight: context.responsive(56),
-      contentPadding: EdgeInsets.symmetric(horizontal: context.spacingMd),
-      title: Text(label, style: textTheme.bodyLarge?.copyWith(color: tint)),
-      subtitle: subtitle == null
-          ? null
-          : Text(
-              subtitle,
-              style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-            ),
-      trailing: end,
+    return TapGuard(
       onTap: onTap,
+      builder: (context, onTap) => ListTile(
+        enabled: enabled,
+        // IconTheme interno: il colore della riga vince su quello disabilitato
+        // che ListTile applica alle sue icone.
+        leading: leading == null || tint == null
+            ? leading
+            : IconTheme.merge(
+                data: IconThemeData(color: tint),
+                child: leading,
+              ),
+        minTileHeight: context.responsive(56),
+        contentPadding: EdgeInsets.symmetric(horizontal: context.spacingMd),
+        title: Text(label, style: textTheme.bodyLarge?.copyWith(color: tint)),
+        subtitle: subtitle == null
+            ? null
+            : Text(
+                subtitle,
+                style: textTheme.bodySmall?.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+        trailing: end,
+        onTap: onTap,
+      ),
     );
   }
 }

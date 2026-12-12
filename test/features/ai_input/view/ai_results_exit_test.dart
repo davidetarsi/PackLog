@@ -31,7 +31,7 @@ class _FakeAiImport extends AiImportNotifier {
 
   @override
   Future<bool> saveItems() async {
-    state = state.copyWith(isLoading: true);
+    state = state.copyWith(phase: const ScanSaving());
     state = const AiImportState();
     return true;
   }
@@ -149,7 +149,11 @@ void main() {
     required bool fromDetail,
     bool emitResults = true,
   }) async {
-    fakeAi = _FakeAiImport(const AiImportState(isLoading: true));
+    fakeAi = _FakeAiImport(
+      const AiImportState(
+        phase: ScanAnalyzing(processingIndex: 0, totalImages: 1),
+      ),
+    );
     router = buildRouter(GlobalKey<NavigatorState>());
     await tester.pumpWidget(
       EasyLocalization(

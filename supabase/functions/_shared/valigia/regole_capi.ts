@@ -13,7 +13,7 @@ export const SOGLIA_CALDO_TORRIDO_ESTIVO = 0.8;
 export const SOTTOCAT_ESTIVE = new Set(["Shorts", "Sandals", "Flip-Flops", "Swimwear"]);
 export const CATEGORIE_ESTIVE_VIETATE = new Set(["Lower Body", "Shoes"]);
 export const SOTTOCAT_ACQUA = new Set(["Swimwear", "Flip-Flops"]);
-const NOME_ESTIVO = /\blino\b|estiv/;
+const NOME_ESTIVO = /\blino\b|estiv|\blinen\b|\bsummer\b/;
 
 export function capoEstivo(nome: string, sottocat: string, calore: Num, tags: string[] | null | undefined,
   caldoTorrido: Num = null): boolean {

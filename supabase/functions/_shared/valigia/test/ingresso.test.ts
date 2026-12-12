@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   alloggioDaTappe, armadioVuotoAmmesso, GIORNI_MAX_SENZA_LAVATRICE, IngressoNonValido, lavatriceDaTappe, validaViaggio,
-  attivitaGrezze, MAX_KIT, MAX_OGGETTI_KIT, validaKit, validaMezzi,
+  attivitaGrezze, MAX_KIT, MAX_OGGETTI_KIT, MAX_TAPPE, validaCaseLungo, validaKit, validaMezzi,
 } from "../ingresso.ts";
 import { conRiprova } from "../genera.ts";
 
@@ -124,4 +124,28 @@ test("attivita' grezze: unione di viaggio e tappe, prima della traduzione", () =
     ["city", "ski", "wine"]);
   assert.deepEqual(attivitaGrezze({ attivita: 3, tappe: "x" }), []);
   assert.deepEqual(attivitaGrezze(null), []);
+});
+
+const CASA = "6a1f6f3e-1d2b-4c3a-9e8f-0a1b2c3d4e5f", ALTRA = "7b2f6f3e-1d2b-4c3a-9e8f-0a1b2c3d4e5f";
+
+test("case_lungo: assente null; la stessa casa due volte una sola, dalla prima tappa", () => {
+  assert.equal(validaCaseLungo(undefined, 3), null);
+  assert.deepEqual(validaCaseLungo([
+    { house_id: CASA, nome: "Casa dei genitori", dalla_tappa: 2 },
+    { house_id: ALTRA, nome: "Casa al mare", dalla_tappa: 1 },
+    { house_id: CASA, nome: "Casa dei genitori", dalla_tappa: 0 },
+  ], 3), [
+    { house_id: CASA, nome: "Casa dei genitori", dalla_tappa: 0 },
+    { house_id: ALTRA, nome: "Casa al mare", dalla_tappa: 1 },
+  ]);
+});
+
+test("case_lungo non valide: tappa fuori dal viaggio, troppe, id non uuid, nome mancante", () => {
+  const no = (x: unknown) => assert.throws(() => validaCaseLungo(x, 2), IngressoNonValido);
+  no([{ house_id: CASA, nome: "Casa", dalla_tappa: 2 }]);
+  no([{ house_id: CASA, nome: "Casa", dalla_tappa: -1 }]);
+  no(Array.from({ length: MAX_TAPPE + 1 }, () => ({ house_id: CASA, nome: "Casa", dalla_tappa: 0 })));
+  no([{ house_id: "casa", nome: "Casa", dalla_tappa: 0 }]);
+  no([{ house_id: CASA, dalla_tappa: 0 }]);
+  no("non un elenco");
 });

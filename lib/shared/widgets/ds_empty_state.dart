@@ -5,6 +5,7 @@ import '../theme/error_empty_theme_extension.dart';
 import 'ds_button.dart';
 import 'ds_link_button.dart';
 import '../theme/app_text_styles.dart';
+import 'tap_guard.dart';
 
 /// Template degli stati vuoti: icona, titolo, sottotitolo opzionale e, sotto,
 /// i contenuti che la schermata sceglie.
@@ -152,10 +153,13 @@ class DsEmptyState extends StatelessWidget {
     );
 
     if (onTap != null) {
-      return InkWell(
+      return TapGuard(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppConstants.inputBorderRadius),
-        child: content,
+        builder: (context, onTap) => InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppConstants.inputBorderRadius),
+          child: content,
+        ),
       );
     }
 

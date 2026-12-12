@@ -63,6 +63,23 @@ class AppConfig {
     'TGRAM_FORCE_ENABLE',
   );
 
+  /// Interruttore di Amplitude. **Spento di default.**
+  ///
+  /// Amplitude è spento di proposito: per ora i dati d'uso degli utenti
+  /// (GDPR) vivono su un solo servizio, tgram-analytics (più Sentry per gli
+  /// errori). Il codice di Amplitude resta, così riaccenderlo costa un
+  /// interruttore e una build. Da spento non riceve nulla: niente init,
+  /// niente eventi, niente identità, niente reset.
+  ///
+  /// Per riaccenderlo (serve anche `AMPLITUDE_API_KEY`):
+  /// ```bash
+  /// flutter build appbundle ... --dart-define=AMPLITUDE_ENABLED=true
+  /// ```
+  /// Prima di riaccenderlo vanno riallineati privacy policy e Data Safety.
+  static const bool amplitudeEnabled = bool.fromEnvironment(
+    'AMPLITUDE_ENABLED',
+  );
+
   /// URL del questionario Google per segnalare errori o inviare suggerimenti.
   static const String feedbackUrl =
       'https://docs.google.com/forms/d/e/1FAIpQLScKqaRKMwmwfi6Fq51-1z6SlZezeuB2q7kDyEr-BBDZwGocKQ/viewform';
@@ -112,8 +129,10 @@ class AppConfig {
     if (sentryDsn.isEmpty || sentryDsn == 'MISSING_SENTRY_DSN') {
       missing.add('SENTRY_DSN');
     }
-    if (amplitudeApiKey.isEmpty ||
-        amplitudeApiKey == 'MISSING_AMPLITUDE_API_KEY') {
+    // La chiave serve solo se Amplitude è acceso.
+    if (amplitudeEnabled &&
+        (amplitudeApiKey.isEmpty ||
+            amplitudeApiKey == 'MISSING_AMPLITUDE_API_KEY')) {
       missing.add('AMPLITUDE_API_KEY');
     }
     if (googleWebClientId.isEmpty ||

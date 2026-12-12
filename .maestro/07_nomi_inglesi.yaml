@@ -1,0 +1,49 @@
+# Nomi inglesi: il generatore riconosce i capi scritti in inglese come quelli
+# in italiano (pigiama, calze, intimo). Consuma un credito AI a ogni giro.
+# Prepara da solo la casa "Maestro · Partenza" con Pyjamas, Socks, Underwear,
+# T-shirt, Jeans, Hoodie e Sneakers e un viaggio di tre notti; alla fine
+# toglie tutto. Se uno dei tre non viene riconosciuto non finisce in valigia
+# e il flusso si ferma su quel nome.
+#
+# Uso: maestro test .maestro/07_nomi_inglesi.yaml
+appId: com.davidetarsi.packlog.dev
+name: Nomi inglesi - pigiama, calze e intimo in valigia
+onFlowStart:
+  - runFlow:
+      file: comuni/prepara.yaml
+      env:
+        SCENARIO: nomi_inglesi
+        VALIGIA: "1"
+onFlowComplete:
+  - runFlow: comuni/pulisci.yaml
+---
+- assertVisible: "Valigia con AI|AI packing list"
+- tapOn:
+    text: "Prepara la valigia|Pack the suitcase"
+    waitToSettleTimeoutMs: 2000
+- runFlow:
+    when:
+      visible: "Compila la tappa|Fill in the stop"
+    commands:
+      - tapOn: "[\\s\\S]*(musei|museums)[\\s\\S]*"
+      - tapOn: "[\\s\\S]*(Hotel|hotel)[\\s\\S]*"
+      - tapOn:
+          text: "Prepara la valigia|Pack the suitcase"
+          waitToSettleTimeoutMs: 2000
+- extendedWaitUntil:
+    notVisible: "Preparo la valigia|Packing your suitcase"
+    timeout: 150000
+- assertNotVisible: "[\\s\\S]*(Riprova|Retry|errore|error)[\\s\\S]*"
+- scrollUntilVisible:
+    element: "[\\s\\S]*Pyjamas[\\s\\S]*"
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element: "[\\s\\S]*Socks[\\s\\S]*"
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element: "[\\s\\S]*Underwear[\\s\\S]*"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 07_valigia

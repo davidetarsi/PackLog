@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/analytics/core_analytics_service.dart';
 import '../../../core/monitoring/monitoring_service.dart';
@@ -76,6 +77,10 @@ class AiPackingRun extends _$AiPackingRun {
   /// riprova senza chiamare di nuovo `pack-trip` (che consuma un credito).
   AiPackingResult? _pending;
 
+  /// L'operation id della valigia chiesta con [start]: [retry] lo riusa, così
+  /// una risposta persa non costa un secondo credito.
+  String _operationId = const Uuid().v4();
+
   @override
   AiPackingRunState build() {
     _service = ref.watch(packTripServiceProvider);
@@ -91,6 +96,7 @@ class AiPackingRun extends _$AiPackingRun {
   bool start(AiPackingRequest request) {
     if (state is AiRunRunning) return false;
     _pending = null;
+    _operationId = const Uuid().v4();
     _begin(request);
     return true;
   }
@@ -142,9 +148,15 @@ class AiPackingRun extends _$AiPackingRun {
         result = await _service.generate(
           request.job.body,
           houseId: request.job.houseId,
+          operationId: _operationId,
         );
       } catch (error, stack) {
         if (_stale(generation)) return;
+        // L'id non vale più (scaduto o già usato): il prossimo tentativo è
+        // una valigia nuova.
+        if (error is PackTripStaleOperationException) {
+          _operationId = const Uuid().v4();
+        }
         ref.invalidate(gptUsageProvider);
         // Offline (e quindi il timeout) e casi previsti (crediti, armadio)
         // non sono guasti da segnalare.
@@ -298,6 +310,7 @@ class AiPackingRun extends _$AiPackingRun {
           'days_to_departure': ?days,
           if (result != null) 'proposal_items': result.proposal.length,
           if (result != null) 'slots_count': result.slots?.length ?? 0,
+          if (result != null) 'already_there': result.alreadyThere.length,
           ...wardrobeStats(items ?? const []),
           ...tripContext(trip, luggage: request.luggage, weather: weather),
         },

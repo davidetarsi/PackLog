@@ -7,6 +7,7 @@ import '../../../../shared/theme/surface_colors.dart';
 import '../../helpers/kit_use_labels.dart';
 import '../../model/kit_model.dart';
 import 'kit_use_pill.dart';
+import '../../../../shared/widgets/ds_tap_area.dart';
 
 /// Quante pillole d'uso stanno nella card; le altre diventano "+N".
 const int _kVisibleUses = 2;
@@ -44,7 +45,7 @@ class KitChipCard extends StatelessWidget {
       child: Material(
         color: context.groupSurface,
         shape: RoundedRectangleBorder(borderRadius: radius),
-        child: InkWell(
+        child: DsTapArea(
           borderRadius: radius,
           onTap: onTap,
           child: Padding(

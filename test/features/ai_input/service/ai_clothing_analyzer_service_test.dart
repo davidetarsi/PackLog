@@ -108,6 +108,57 @@ void main() {
       );
     });
 
+    test('manda operation_id quando c\'è', () async {
+      http.Request? captured;
+      final service = _makeService(
+        MockClient((req) async {
+          captured = req;
+          return http.Response(_itemMetadataResponse([_tShirt]), 200);
+        }),
+      );
+
+      await service.processClothingItem(_fakeImageFile(), operationId: 'op-1');
+
+      final body = jsonDecode(captured!.body) as Map<String, dynamic>;
+      expect(body.keys, ['image_base64', 'lang', 'operation_id']);
+      expect(body['operation_id'], 'op-1');
+    });
+
+    test(
+      'HTTP 409 (la stessa foto è ancora in analisi): errore di rete',
+      () async {
+        final service = _makeService(
+          MockClient(
+            (_) async =>
+                http.Response('{"error":"Operation in progress"}', 409),
+          ),
+        );
+
+        await expectLater(
+          service.processClothingItem(_fakeImageFile(), operationId: 'op-1'),
+          throwsA(isA<AnalysisNetworkException>()),
+        );
+      },
+    );
+
+    for (final (status, errore) in [
+      (410, 'Operation expired'),
+      (422, 'Operation id reused for another request'),
+    ]) {
+      test('HTTP $status "$errore": AnalysisStaleOperationException', () async {
+        final service = _makeService(
+          MockClient(
+            (_) async => http.Response(jsonEncode({'error': errore}), status),
+          ),
+        );
+
+        await expectLater(
+          service.processClothingItem(_fakeImageFile(), operationId: 'op-1'),
+          throwsA(isA<AnalysisStaleOperationException>()),
+        );
+      });
+    }
+
     test('throws VisionAnalysisException on HTTP 500', () async {
       final service = _makeService(
         MockClient((_) async => http.Response('{"error":"internal"}', 500)),

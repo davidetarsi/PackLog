@@ -13,6 +13,7 @@ import '../../../model/trip_model.dart';
 import '../../../model/trip_weather.dart';
 import '../../../providers/trip_weather_provider.dart';
 import '../../../../../shared/widgets/ds_divider.dart';
+import '../../../../../shared/widgets/ds_tap_area.dart';
 
 /// Da qui il vento si nomina nella riga della tappa.
 const _kWindyKmh = 40.0;
@@ -308,7 +309,7 @@ class _StopRow extends StatelessWidget {
         ],
       ),
     );
-    return onTap == null ? row : InkWell(onTap: onTap, child: row);
+    return onTap == null ? row : DsTapArea(onTap: onTap, child: row);
   }
 
   /// "29 ott – 1 nov · 2 giorni di pioggia · vento fino a 45 km/h".

@@ -50,6 +50,11 @@ class RapidFireInput extends ConsumerStatefulWidget {
   /// Chi la usa non può toccare lo stato della sua vista senza controllare.
   final ValueChanged<ItemModel>? onItemSaved;
 
+  /// `true` quando parte un salvataggio, `false` quando finisce (riuscito o
+  /// no), dopo [onItemSaved]. Come [onItemSaved], la fine arriva anche a campo
+  /// sparito.
+  final ValueChanged<bool>? onSubmittingChanged;
+
   /// Segnaposto del campo, al posto di `items.rapid_fire_hint`.
   final String? hintText;
 
@@ -66,6 +71,7 @@ class RapidFireInput extends ConsumerStatefulWidget {
     this.focusNode,
     this.onItemCreated,
     this.onItemSaved,
+    this.onSubmittingChanged,
     this.hintText,
     this.enabled = true,
     this.height = 50.0,
@@ -85,15 +91,21 @@ class _RapidFireInputState extends ConsumerState<RapidFireInput> {
   ({ItemCategory category, InferConfidence confidence})? _inferResult;
   bool _isSubmitting = false;
 
-  /// Vero dopo che si è toccata la pillola ×N: per questo testo le copie non
-  /// contano. Torna falso quando il campo si svuota.
-  bool _copiesDismissed = false;
-  bool _tipVisible = false;
+  /// La pillola ×N e la sua riga di spiegazione. Dopo un tocco sulla pillola
+  /// le copie non contano per questo testo; si torna a [_CopiesHint.quiet]
+  /// quando il campo si svuota.
+  _CopiesHint _hint = _CopiesHint.quiet;
+
+  /// La riga di spiegazione resta solo finché c'è la pillola.
+  void _keepTipOnlyWithPill(bool hasPill) {
+    if (_hint == _CopiesHint.tip && !hasPill) _hint = _CopiesHint.quiet;
+  }
+
   Future<bool>? _tipSeen;
 
   /// Le copie lette dal testo, se la pillola è attiva.
   ({String name, int copies})? get _copies =>
-      _copiesDismissed ? null : parseCopies(_textController.text);
+      _hint == _CopiesHint.dismissed ? null : parseCopies(_textController.text);
 
   @override
   void initState() {
@@ -144,7 +156,13 @@ class _RapidFireInputState extends ConsumerState<RapidFireInput> {
     _tipSeen = Future.value(true);
     final seen = await seenFuture;
     if (seen || !mounted) return;
-    setState(() => _tipVisible = _copies != null);
+    setState(() {
+      if (_copies != null) {
+        _hint = _CopiesHint.tip;
+      } else {
+        _keepTipOnlyWithPill(false);
+      }
+    });
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(rapidFireCopiesTipSeenKey, true);
@@ -173,8 +191,7 @@ class _RapidFireInputState extends ConsumerState<RapidFireInput> {
     if (trimmed.isEmpty) {
       setState(() {
         _inferResult = null;
-        _copiesDismissed = false;
-        _tipVisible = false;
+        _hint = _CopiesHint.quiet;
       });
       return;
     }
@@ -185,23 +202,22 @@ class _RapidFireInputState extends ConsumerState<RapidFireInput> {
     if (_forcedCategory == null) {
       final service = ref.read(categoryInferServiceProvider).valueOrNull;
       if (service == null) {
-        setState(() => _tipVisible = _tipVisible && hasPill);
+        setState(() => _keepTipOnlyWithPill(hasPill));
         return;
       }
       final result = service.infer(_nameForInference(value));
       setState(() {
         _inferResult = result;
-        _tipVisible = _tipVisible && hasPill;
+        _keepTipOnlyWithPill(hasPill);
       });
     } else {
-      setState(() => _tipVisible = _tipVisible && hasPill);
+      setState(() => _keepTipOnlyWithPill(hasPill));
     }
   }
 
   void _dismissCopies() {
     setState(() {
-      _copiesDismissed = true;
-      _tipVisible = false;
+      _hint = _CopiesHint.dismissed;
       if (_forcedCategory == null) {
         final service = ref.read(categoryInferServiceProvider).valueOrNull;
         final text = _textController.text.trim();
@@ -251,6 +267,8 @@ class _RapidFireInputState extends ConsumerState<RapidFireInput> {
     }
 
     setState(() => _isSubmitting = true);
+    final onSubmittingChanged = widget.onSubmittingChanged;
+    onSubmittingChanged?.call(true);
 
     final category =
         _forcedCategory ?? _inferResult?.category ?? ItemCategory.varie;
@@ -282,8 +300,7 @@ class _RapidFireInputState extends ConsumerState<RapidFireInput> {
       widget.onTextChanged?.call('');
       _forcedCategory = null;
       _inferResult = null;
-      _copiesDismissed = false;
-      _tipVisible = false;
+      _hint = _CopiesHint.quiet;
       HapticFeedback.lightImpact();
       widget.onItemSaved?.call(item);
       widget.onItemCreated?.call(item);
@@ -293,6 +310,7 @@ class _RapidFireInputState extends ConsumerState<RapidFireInput> {
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
+      onSubmittingChanged?.call(false);
     }
   }
 
@@ -451,7 +469,7 @@ class _RapidFireInputState extends ConsumerState<RapidFireInput> {
             ),
 
             // --- BLOCCO 3: la riga che spiega le copie (solo la prima volta) ---
-            if (_tipVisible && copies != null)
+            if (_hint == _CopiesHint.tip && copies != null)
               Padding(
                 padding: EdgeInsets.only(
                   top: context.spacingXs,
@@ -470,4 +488,16 @@ class _RapidFireInputState extends ConsumerState<RapidFireInput> {
       ),
     );
   }
+}
+
+/// La pillola delle copie (×N) del Rapid Fire.
+enum _CopiesHint {
+  /// Nessuna riga: le copie si leggono dal testo, se ci sono.
+  quiet,
+
+  /// La riga che spiega la pillola, mostrata la prima volta.
+  tip,
+
+  /// L'utente ha tolto la pillola: per questo testo le copie non contano.
+  dismissed,
 }

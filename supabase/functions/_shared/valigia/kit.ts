@@ -32,9 +32,11 @@ function oggettiValidi(k: KitIngresso, armadio: Set<string>): Map<string, number
 /** I kit del viaggio. `viaggio.attivita` e' l'unione delle attivita' del viaggio e di ogni tappa
  *  (id grezzi del catalogo). Strada 1: il kit ha un'attivita' o un mezzo del viaggio, ogni suo
  *  oggetto entra con le copie massime fra kit e capi. Strada 2: il generatore ha gia' preso almeno
- *  meta' degli oggetti (e almeno 2) ma non tutti; si propone il kit coi mancanti. */
+ *  meta' degli oggetti (e almeno 2) ma non tutti; si propone il kit coi mancanti. [coperti] sono gli
+ *  oggetti che una casa lungo il viaggio ha gia' (gia_la): per la strada 2 contano come presi. */
 export function kitDelViaggio(
   kit: KitIngresso[], capi: CapoApp[], viaggio: { attivita: string[]; mezzi: string[] }, armadio: Set<string>,
+  coperti: Set<string> = new Set(),
 ): { aggiunti: KitAggiunto[]; suggeriti: KitSuggerito[] } {
   const attivita = new Set(viaggio.attivita);
   const mezzi = new Set(viaggio.mezzi);
@@ -52,10 +54,11 @@ export function kitDelViaggio(
       return;
     }
     const totale = oggetti.size;
-    const presi = [...oggetti.keys()].filter((id) => inCapi.has(id)).length;
+    const preso = (id: string) => inCapi.has(id) || coperti.has(id);
+    const presi = [...oggetti.keys()].filter(preso).length;
     if (!(presi < totale && presi >= 2 && presi * 2 >= totale)) return;
     candidati.push({ kit_id: k.id, presi, totale, ordine,
-      mancanti: [...oggetti].filter(([id]) => !inCapi.has(id)).map(([item_id, copie]) => ({ item_id, copie })) });
+      mancanti: [...oggetti].filter(([id]) => !preso(id)).map(([item_id, copie]) => ({ item_id, copie })) });
   });
   const suggeriti = candidati.sort((a, b) => b.presi - a.presi || a.ordine - b.ordine)
     .map(({ ordine: _o, ...s }) => s);

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -210,6 +212,31 @@ class _SheetBodyState extends State<_SheetBody> {
   final GlobalKey _contentKey = GlobalKey();
   final GlobalKey _footerKey = GlobalKey();
 
+  /// Lo scroll condiviso da contenuto e piè, quando il piè non sta fisso.
+  final ScrollController _sharedScroll = ScrollController();
+
+  /// Il piè era nello scroll al build precedente.
+  bool _footerWasInScroll = false;
+
+  @override
+  void dispose() {
+    _sharedScroll.dispose();
+    super.dispose();
+  }
+
+  /// Il piè è appena entrato nello scroll (tastiera aperta, errore comparso):
+  /// si scorre in fondo, dove sono il campo e l'errore con cui si sta
+  /// lavorando, invece di lasciarli sotto la tastiera.
+  void _showFooterOnEnter(bool footerInScroll) {
+    final entered = footerInScroll && !_footerWasInScroll;
+    _footerWasInScroll = footerInScroll;
+    if (!entered) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_sharedScroll.hasClients) return;
+      _sharedScroll.jumpTo(_sharedScroll.position.maxScrollExtent);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final footer = widget.footer;
@@ -224,12 +251,17 @@ class _SheetBodyState extends State<_SheetBody> {
   }
 
   Widget _buildBody(BuildContext context, Widget? footer, double maxHeight) {
+    // Il piè resta fisso solo se lascia al contenuto almeno metà del foglio:
+    // con la tastiera aperta un piè alto lascerebbe una fessura di testo che
+    // passa sotto il vetro, illeggibile.
     final hasRoomForContent =
         maxHeight.isFinite &&
-        maxHeight - _footerHeight >= kMinInteractiveDimension;
+        maxHeight - _footerHeight >=
+            math.max(kMinInteractiveDimension, maxHeight / 2);
     final footerInScroll =
         footer != null && !widget.expand && !hasRoomForContent;
     final reserved = footer == null || footerInScroll ? 0.0 : _footerHeight;
+    _showFooterOnEnter(footerInScroll);
     final child = KeyedSubtree(key: _contentKey, child: widget.child);
 
     Widget measuredFooter() => KeyedSubtree(
@@ -245,14 +277,15 @@ class _SheetBodyState extends State<_SheetBody> {
     );
 
     // Con un piè fisso, il contenuto scorre e riserva la sua altezza. Quando
-    // non resta neppure un controllo interattivo di spazio libero, contenuto e
-    // piè condividono invece lo stesso scroll.
+    // il piè prende più di metà del foglio, contenuto e piè condividono invece
+    // lo stesso scroll.
     final content = CtaReservedSpaceScope(
       height: reserved,
       child: widget.expand
           ? child
           : footerInScroll
           ? SingleChildScrollView(
+              controller: _sharedScroll,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

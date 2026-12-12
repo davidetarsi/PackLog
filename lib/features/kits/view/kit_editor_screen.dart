@@ -66,12 +66,13 @@ class _KitEditorScreenState extends ConsumerState<KitEditorScreen> {
   String _query = '';
   KitModel? _existing;
   bool _hydrated = false;
-  bool _busy = false;
-  String? _errorMessage;
-  bool _errorCanRetry = false;
+
+  /// Si modifica, si salva o c'è un errore da mostrare: una cosa alla volta.
+  _EditorStatus _status = const _Editing();
   final _errorKey = GlobalKey();
 
   bool get _isNew => widget.kitId == null;
+  bool get _busy => _status is _Saving;
   bool get _canSave => _name.text.trim().isNotEmpty && !_busy;
 
   @override
@@ -101,16 +102,13 @@ class _KitEditorScreenState extends ConsumerState<KitEditorScreen> {
       return;
     }
     setState(() {
-      _errorMessage = null;
+      _status = const _Editing();
       _items[itemId] = copies;
     });
   }
 
   void _showError(String message, {bool canRetry = false}) {
-    setState(() {
-      _errorMessage = message;
-      _errorCanRetry = canRetry;
-    });
+    setState(() => _status = _Failed(message, canRetry: canRetry));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final errorContext = _errorKey.currentContext;
       if (mounted && errorContext != null) {
@@ -125,10 +123,7 @@ class _KitEditorScreenState extends ConsumerState<KitEditorScreen> {
 
   Future<void> _save() async {
     if (!_canSave) return;
-    setState(() {
-      _busy = true;
-      _errorMessage = null;
-    });
+    setState(() => _status = const _Saving());
     final notifier = ref.read(kitNotifierProvider(widget.houseId).notifier);
     final analytics = ref.read(coreAnalyticsServiceProvider);
     try {
@@ -151,14 +146,12 @@ class _KitEditorScreenState extends ConsumerState<KitEditorScreen> {
       if (mounted) context.pop(true);
     } on KitLimitException catch (e) {
       if (!mounted) return;
-      setState(() => _busy = false);
       _showError(
         (e.limit == kMaxKitsPerHouse ? 'kits.limit_kits' : 'kits.limit_items')
             .tr(args: ['${e.limit}']),
       );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _busy = false);
       _showError('errors.save_error'.tr(), canRetry: true);
     }
   }
@@ -238,11 +231,11 @@ class _KitEditorScreenState extends ConsumerState<KitEditorScreen> {
                 children: [
                   if (loadError != null)
                     DsInlineError(message: loadError, onRetry: _retryLoad),
-                  if (_errorMessage case final message?)
+                  if (_status case _Failed(:final message, :final canRetry))
                     DsInlineError(
                       key: _errorKey,
                       message: message,
-                      onRetry: _errorCanRetry ? _retrySave : null,
+                      onRetry: canRetry ? _retrySave : null,
                     ),
                   AbsorbPointer(
                     absorbing: _busy,
@@ -265,7 +258,7 @@ class _KitEditorScreenState extends ConsumerState<KitEditorScreen> {
   }
 
   void _retrySave() {
-    setState(() => _errorMessage = null);
+    setState(() => _status = const _Editing());
     _save();
   }
 
@@ -332,4 +325,27 @@ class _KitEditorScreenState extends ConsumerState<KitEditorScreen> {
       ),
     );
   }
+}
+
+/// Lo stato del modulo: si modifica, si salva, o un errore (del salvataggio o
+/// di un limite) da mostrare sopra il Rapid Fire.
+sealed class _EditorStatus {
+  const _EditorStatus();
+}
+
+final class _Editing extends _EditorStatus {
+  const _Editing();
+}
+
+final class _Saving extends _EditorStatus {
+  const _Saving();
+}
+
+final class _Failed extends _EditorStatus {
+  const _Failed(this.message, {this.canRetry = false});
+
+  final String message;
+
+  /// Solo un salvataggio fallito si riprova; un limite no.
+  final bool canRetry;
 }

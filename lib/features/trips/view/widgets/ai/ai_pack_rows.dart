@@ -8,6 +8,7 @@ import '../../../../../shared/widgets/ds_divider.dart';
 import '../../../../../shared/widgets/ds_form_sheet.dart';
 import '../../../model/ai_packing.dart';
 import 'ai_reasons_sheet.dart';
+import '../../../../../shared/widgets/ds_tap_area.dart';
 
 /// Le due righe sotto il titolo della valigia AI: "Cosa manca a questo viaggio"
 /// (avvisi, in arancio finché ce n'è uno da leggere) e "Perché queste scelte"
@@ -223,7 +224,7 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return InkWell(
+    return DsTapArea(
       onTap: onTap,
       child: Padding(
         padding: EdgeInsets.symmetric(

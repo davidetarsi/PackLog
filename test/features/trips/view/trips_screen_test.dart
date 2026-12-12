@@ -60,7 +60,10 @@ class _FakeAuthRepository implements AuthRepository {
   Future<void> signOut() async {}
 
   @override
-  Future<void> deleteAccount() async {}
+  Future<SessionCheck> refreshSession() async => SessionCheck.valid;
+
+  @override
+  Future<DeleteCall> callHardDelete() async => DeleteCall.ok;
 }
 
 final _now = DateTime.now();

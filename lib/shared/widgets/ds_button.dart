@@ -6,6 +6,7 @@ import '../constants/app_constants.dart';
 import '../theme/app_opacity.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
+import 'tap_guard.dart';
 
 /// Livello semantico di un [DsButton].
 enum DsButtonVariant {
@@ -151,72 +152,84 @@ class DsButton extends StatelessWidget {
       // bottone fluttua sopra liste scorrevoli, ogni frame non richiede un
       // shadow pass separato sull'engine Impeller.
       elevation: 0,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppConstants.pillBorderRadius),
-        // Spento non vuol dire inerte: se il chiamante ha qualcosa da dire sul
-        // perché, il tocco lo raccoglie comunque. Durante il caricamento no,
-        // lì il bottone sta già lavorando.
+      child: TapGuard(
         onTap: canTap ? onPressed : (isLoading ? null : onDisabledTap),
-        child: Container(
-          width: expand ? double.infinity : null,
-          height: wrapLabel ? null : context.responsive(AppConstants.ctaHeight),
-          constraints: wrapLabel
-              ? BoxConstraints(
-                  minHeight: context.responsive(AppConstants.ctaHeight),
-                )
-              : null,
-          padding: EdgeInsets.symmetric(
-            horizontal: context.spacingMd,
-            vertical: wrapLabel ? context.spacingSm : 0,
-          ),
-          decoration: BoxDecoration(
-            // Nessun colore qui: lo sfondo è già gestito da Material.
-            // Aggiungere color in BoxDecoration causerebbe un layer di pittura
-            // aggiuntivo sovrapposto a quello di Material.
-            borderRadius: BorderRadius.circular(AppConstants.pillBorderRadius),
-            border: Border.all(
-              color: accentColor,
-              width: AppConstants.emphasisBorderWidth,
+        builder: (context, onTap) => InkWell(
+          borderRadius: BorderRadius.circular(AppConstants.pillBorderRadius),
+          // Spento non vuol dire inerte: se il chiamante ha qualcosa da dire sul
+          // perché, il tocco lo raccoglie comunque. Durante il caricamento no,
+          // lì il bottone sta già lavorando.
+          onTap: onTap,
+          child: Container(
+            width: expand ? double.infinity : null,
+            height: wrapLabel
+                ? null
+                : context.responsive(AppConstants.ctaHeight),
+            constraints: wrapLabel
+                ? BoxConstraints(
+                    minHeight: context.responsive(AppConstants.ctaHeight),
+                  )
+                : null,
+            padding: EdgeInsets.symmetric(
+              horizontal: context.spacingMd,
+              vertical: wrapLabel ? context.spacingSm : 0,
             ),
-          ),
-          child: isLoading
-              ? Center(
-                  child: SizedBox(
-                    width: context.responsive(24),
-                    height: context.responsive(24),
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      // Segue il testo, non l'accento: su un riempimento
-                      // primary uno spinner primary sarebbe invisibile.
-                      color: contentColor,
-                      // strokeAlignCenter evita artefatti di anti-aliasing
-                      // sul bordo esterno durante l'animazione di rotazione.
-                      strokeAlign: CircularProgressIndicator.strokeAlignCenter,
-                    ),
-                  ),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, color: contentColor, size: context.iconSizeMd),
-                      SizedBox(width: context.spacingSm),
-                    ],
-                    Flexible(
-                      child: Text(
-                        label,
-                        style: Theme.of(context).textTheme.bodyMedium?.strong
-                            .copyWith(color: contentColor),
-                        // I pulsanti standard restano su una riga. Nelle azioni
-                        // impilate il testo può andare a capo senza tagli.
-                        maxLines: wrapLabel ? null : 1,
-                        overflow: wrapLabel ? null : TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
+            decoration: BoxDecoration(
+              // Nessun colore qui: lo sfondo è già gestito da Material.
+              // Aggiungere color in BoxDecoration causerebbe un layer di pittura
+              // aggiuntivo sovrapposto a quello di Material.
+              borderRadius: BorderRadius.circular(
+                AppConstants.pillBorderRadius,
+              ),
+              border: Border.all(
+                color: accentColor,
+                width: AppConstants.emphasisBorderWidth,
+              ),
+            ),
+            child: isLoading
+                ? Center(
+                    child: SizedBox(
+                      width: context.responsive(24),
+                      height: context.responsive(24),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        // Segue il testo, non l'accento: su un riempimento
+                        // primary uno spinner primary sarebbe invisibile.
+                        color: contentColor,
+                        // strokeAlignCenter evita artefatti di anti-aliasing
+                        // sul bordo esterno durante l'animazione di rotazione.
+                        strokeAlign:
+                            CircularProgressIndicator.strokeAlignCenter,
                       ),
                     ),
-                  ],
-                ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(
+                          icon,
+                          color: contentColor,
+                          size: context.iconSizeMd,
+                        ),
+                        SizedBox(width: context.spacingSm),
+                      ],
+                      Flexible(
+                        child: Text(
+                          label,
+                          style: Theme.of(context).textTheme.bodyMedium?.strong
+                              .copyWith(color: contentColor),
+                          // I pulsanti standard restano su una riga. Nelle azioni
+                          // impilate il testo può andare a capo senza tagli.
+                          maxLines: wrapLabel ? null : 1,
+                          overflow: wrapLabel ? null : TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );

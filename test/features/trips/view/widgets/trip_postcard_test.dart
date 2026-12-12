@@ -381,6 +381,39 @@ void main() {
     expect(ctaBottom, closeTo(card.bottom - padding, 2));
   });
 
+  testWidgets(
+    'su un telefono piccolo la carta scorre e il bottone si raggiunge',
+    (tester) async {
+      // 360x640: la pila lascia alla carta meno spazio di intestazione,
+      // valigia e bottone messi insieme.
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      PostcardCta? tapped;
+      final now = DateTime.now();
+      await _pump(
+        tester,
+        size: const Size(328, 300),
+        onCta: (cta) => tapped = cta,
+        trip: _trip(
+          departure: now.add(const Duration(days: 20)),
+          returnAt: now.add(const Duration(days: 25)),
+          items: [_item('a'), _item('b', checked: true)],
+          luggages: [_luggage('l1', 'Zaino')],
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final cta = find.byKey(const Key('postcard_cta'));
+      await tester.ensureVisible(cta);
+      await tester.pumpAndSettle();
+      await tester.tap(cta);
+      expect(tapped, PostcardCta.continuePacking);
+    },
+  );
+
   testWidgets('nomi lunghi non producono overflow', (tester) async {
     final now = DateTime.now();
     await _pump(

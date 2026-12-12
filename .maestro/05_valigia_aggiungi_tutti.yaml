@@ -1,0 +1,55 @@
+# "Aggiungi tutti": i suggeriti di PackLog diventano oggetti della casa e la
+# valigia si spunta subito. Prepara da solo un viaggio da una casa vuota
+# (tutto è suggerito), fa la valigia AI (un credito) e alla fine toglie tutto.
+#
+# Uso: maestro test .maestro/05_valigia_aggiungi_tutti.yaml
+appId: com.davidetarsi.packlog.dev
+name: Valigia AI - Aggiungi tutti
+onFlowStart:
+  - runFlow:
+      file: comuni/prepara.yaml
+      env:
+        SCENARIO: valigia_vuota
+        VALIGIA: "1"
+onFlowComplete:
+  - runFlow: comuni/pulisci.yaml
+---
+- assertVisible: "Valigia con AI|AI packing list"
+- tapOn:
+    text: "Prepara la valigia|Pack the suitcase"
+    waitToSettleTimeoutMs: 2000
+- runFlow:
+    when:
+      visible: "Compila la tappa|Fill in the stop"
+    commands:
+      - tapOn: "[\\s\\S]*(musei|museums)[\\s\\S]*"
+      - tapOn: "[\\s\\S]*(Hotel|hotel)[\\s\\S]*"
+      - tapOn:
+          text: "Prepara la valigia|Pack the suitcase"
+          waitToSettleTimeoutMs: 2000
+- extendedWaitUntil:
+    notVisible: "Preparo la valigia|Packing your suitcase"
+    timeout: 150000
+- assertNotVisible: "[\\s\\S]*(Riprova|Retry|errore|error)[\\s\\S]*"
+# La valigia arriva in revisione: "Fatto" porta ai Viaggi, da lì il viaggio.
+- runFlow:
+    when:
+      visible: "Fatto|Done"
+    commands:
+      - tapOn: "Fatto|Done"
+      - tapOn: "[\\s\\S]*Maestro · Viaggio[\\s\\S]*"
+- tapOn: "Cosa manca a questo viaggio|What's missing for this trip"
+# La CTA in fondo conta le voci proposte: "Aggiungi tutti (14)".
+- tapOn: "(Aggiungi tutti|Add all) \\(\\d+\\)"
+- assertVisible: "[\\s\\S]*(suggerit|suggested by PackLog)[\\s\\S]*"
+- tapOn: "^(Aggiungi|Add)$"
+# Torna al dettaglio del viaggio con l'avviso.
+- assertVisible: "[\\s\\S]*(aggiunt[oi] alla tua casa e alla valigia|added to your home and suitcase)[\\s\\S]*"
+- assertNotVisible: "(Aggiungi tutti|Add all) \\(\\d+\\)"
+- assertNotVisible: "[\\s\\S]*(Errore|Error|Impossibile|Couldn't)[\\s\\S]*"
+# La valigia si spunta subito: c'è l'avanzamento e si può spuntare una casella.
+- assertVisible: "[\\s\\S]*\\d+ (di|of) \\d+ (in valigia|packed)[\\s\\S]*"
+- tapOn:
+    checked: false
+- assertVisible:
+    checked: true

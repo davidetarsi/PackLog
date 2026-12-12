@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -128,5 +129,16 @@ void main() {
     expect(button('slot_add_imp-giacca').emphasized, isFalse);
     expect(button('slot_to_buy_imp-giacca').emphasized, isFalse);
     expect(button('slot_to_buy_imp-giacca').accent, isFalse);
+  });
+
+  testWidgets('la card importante dice Segna da comprare', (tester) async {
+    await pump(tester, theme: AppTheme.dark);
+
+    expect(
+      tester
+          .widget<DsTextButton>(find.byKey(const Key('slot_to_buy_imp-giacca')))
+          .label,
+      'trips.slots.mark_to_buy'.tr(),
+    );
   });
 }

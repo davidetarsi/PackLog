@@ -1975,10 +1975,9 @@ final flows = <Flow>[
           const Offset(0, -360),
         );
         await app.settle();
-        await app.tap(find.text('Cerca nel tuo inventario'));
-        expect(find.text('Oggetti trovati'), findsOneWidget);
+        expect(find.text('Dal tuo armadio'), findsOneWidget);
         expect(find.text('Caricatore telefono'), findsWidgets);
-        expect(app.issues, isEmpty, reason: 'overflow nel foglio di ricerca');
+        expect(app.issues, isEmpty, reason: 'overflow nel foglio della voce');
       },
     ),
     Scenario(
@@ -2102,8 +2101,6 @@ final flows = <Flow>[
         );
         await app.tap(find.byKey(const Key('slot_row_slot-magliette')));
         await app.enterText(find.byType(TextField).first, 'T-shirt bianca');
-        await app.tester.ensureVisible(find.text('Cerca nel tuo inventario'));
-        await app.tap(find.text('Cerca nel tuo inventario'));
         await app.tester.ensureVisible(find.text('Aggiungi'));
         await app.tap(find.text('Aggiungi'));
         expect(find.byKey(const Key('slot_sheet_done')), findsOneWidget);
@@ -2151,13 +2148,7 @@ final flows = <Flow>[
           find.byType(TextField).first,
           'Caricatore telefono',
         );
-        await app.tester.ensureVisible(find.text('Cerca nel tuo inventario'));
-        expect(
-          find.text('Cerca nel tuo inventario').hitTestable(),
-          findsOneWidget,
-        );
-        await app.tap(find.text('Cerca nel tuo inventario'));
-        expect(find.text('Oggetti trovati'), findsOneWidget);
+        expect(find.text('Dal tuo armadio'), findsOneWidget);
         expect(find.text('Caricatore telefono'), findsWidgets);
         final result = find.text('Caricatore telefono').last;
         await app.tester.ensureVisible(result);

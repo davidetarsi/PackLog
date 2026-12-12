@@ -1,0 +1,58 @@
+# Casa di arrivo: la valigia AI non porta ciò che c'è già nella casa dove si
+# va. Compare "Ce l'hai già a [casa]" e "Portalo comunque" funziona.
+# Consuma un credito AI a ogni giro. Prepara da solo le case "Maestro ·
+# Partenza" e "Maestro · Arrivo" (con T-shirt, calzini e pigiama) e il
+# viaggio che dorme nella seconda; alla fine toglie tutto.
+#
+# Uso: maestro test .maestro/06_casa_di_arrivo.yaml
+# Che l'oggetto finisca in valigia dopo "Portalo comunque" si guarda negli
+# screenshot (prima e dopo), salvati nella cartella da cui si lancia; il terzo,
+# "Cosa manca", serve a vedere che i kit non chiedono ciò che la casa ha già.
+appId: com.davidetarsi.packlog.dev
+name: Casa di arrivo - Ce l'hai già e Portalo comunque
+onFlowStart:
+  - runFlow:
+      file: comuni/prepara.yaml
+      env:
+        SCENARIO: casa_di_arrivo
+        VALIGIA: "1"
+onFlowComplete:
+  - runFlow: comuni/pulisci.yaml
+---
+- assertVisible: "Valigia con AI|AI packing list"
+# L'attesa della valigia si muove fino alla fine: due secondi (come nel 02).
+- tapOn:
+    text: "Prepara la valigia|Pack the suitcase"
+    waitToSettleTimeoutMs: 2000
+# L'alloggio è già "Appartamento" (si dorme in una propria casa): manca
+# solo un'attività.
+- runFlow:
+    when:
+      visible: "Compila la tappa|Fill in the stop"
+    commands:
+      - tapOn: "[\\s\\S]*(musei|museums)[\\s\\S]*"
+      - tapOn:
+          text: "Prepara la valigia|Pack the suitcase"
+          waitToSettleTimeoutMs: 2000
+- extendedWaitUntil:
+    notVisible: "Preparo la valigia|Packing your suitcase"
+    timeout: 150000
+- assertNotVisible: "[\\s\\S]*(Riprova|Retry|errore|error)[\\s\\S]*"
+# La sezione sta in fondo al dettaglio del viaggio.
+- scrollUntilVisible:
+    element: "(Ce l'hai già a|Already at) [\\s\\S]+"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 06_prima
+- tapOn:
+    text: "Portalo comunque|Bring it anyway"
+    index: 0
+- assertNotVisible: "[\\s\\S]*(Errore|Error|Impossibile|Couldn't)[\\s\\S]*"
+- takeScreenshot: 06_dopo
+# I kit stanno in "Cosa manca": non devono proporre ciò che la casa ha già.
+- scrollUntilVisible:
+    element: "Cosa manca a questo viaggio|What's missing for this trip"
+    direction: UP
+    timeout: 30000
+- tapOn: "Cosa manca a questo viaggio|What's missing for this trip"
+- takeScreenshot: 06_cosa_manca

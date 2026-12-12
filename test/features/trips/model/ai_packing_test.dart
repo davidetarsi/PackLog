@@ -253,6 +253,17 @@ void main() {
       expect(AiSlot.fromJson(json).toJson().containsKey('resolution'), isFalse);
     });
 
+    test('suggestedItemIds sopravvive al JSON e manca nei payload vecchi', () {
+      final withIds = slot('a', 'Calzini').copyWith(suggestedItemIds: ['i1']);
+      expect(
+        AiSlot.fromJson(jsonDecode(jsonEncode(withIds.toJson()))),
+        withIds,
+      );
+
+      final old = slot('a', 'Calzini').toJson()..remove('suggestedItemIds');
+      expect(AiSlot.fromJson(old).suggestedItemIds, isEmpty);
+    });
+
     test('vecchio risultato senza slots resta senza slots', () {
       final json = _resultJson()..remove('slots');
       final decoded = AiPackingResult.fromJson(json);

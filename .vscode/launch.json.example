@@ -14,7 +14,7 @@
 //
 // 4. I valori identici per DEV e PROD sono intenzionali: l'app usa un unico
 //    progetto Supabase. La distinzione dev/prod incide solo su:
-//      - applicationId: com.example.packlog.dev vs com.example.packlog
+//      - applicationId: com.davidetarsi.packlog.dev vs com.davidetarsi.packlog
 //      - app_name:       "PackLog Dev"          vs "PackLog"
 //      - debug banner:   visibile in dev,        nascosto in prod
 // ─────────────────────────────────────────────────────────────────────────────
@@ -24,7 +24,7 @@
     "configurations": [
         {
             // ── Config principale per lo sviluppo quotidiano ──────────────────
-            // Installa com.example.packlog.dev — coesiste con la prod sul device.
+            // Installa com.davidetarsi.packlog.dev — coesiste con la prod sul device.
             "name": "📱 Lancio in DEV (Debug)",
             "request": "launch",
             "type": "dart",
@@ -61,7 +61,7 @@
         },
         {
             // ── Utile per testare il flavor prod in debug sul device ──────────
-            // Installa com.example.packlog — sovrascrive l'app prod se presente.
+            // Installa com.davidetarsi.packlog — sovrascrive l'app prod se presente.
             // Usa gli stessi valori del flavor dev (singolo progetto Supabase).
             "name": "🚀 Lancio in PROD (Debug)",
             "request": "launch",

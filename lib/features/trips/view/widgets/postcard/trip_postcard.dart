@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../../../../shared/theme/app_spacing.dart';
 import '../../../../../shared/widgets/ds_button.dart';
@@ -15,7 +16,9 @@ import '../../../../../shared/widgets/ds_divider.dart';
 ///
 /// Richiede un'altezza vincolata dal genitore: l'itinerario parte dall'alto e
 /// scorre se lo spazio è poco; lo spazio libero sta tra itinerario e valigia,
-/// così valigia e azione restano in fondo alla carta.
+/// così valigia e azione restano in fondo alla carta. Se l'altezza non basta
+/// nemmeno per intestazione, valigia e azione (telefoni piccoli), scorre
+/// tutta la carta e l'itinerario tiene una fascia minima.
 class TripPostcard extends StatelessWidget {
   static const double _ringStroke = 6;
 
@@ -39,8 +42,6 @@ class TripPostcard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tt = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
     final stamp = stampFor(trip, DateTime.now());
     final cta = ctaFor(trip);
     final title = postcardTitle(trip, destination: destination);
@@ -48,40 +49,65 @@ class TripPostcard extends StatelessWidget {
         destination.trim().toLowerCase() != title.toLowerCase();
 
     return PostcardPaper(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: tt.headlineLarge?.postcard.copyWith(height: 1.05),
-                    ),
-                    if (showDestination)
-                      Text(
-                        destination,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tt.bodyMedium?.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              SizedBox(width: context.spacingMd),
-              _StampArea(stamp: stamp, departure: trip.departureDateTime),
-            ],
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
+            child: IntrinsicHeight(
+              child: _content(context, title, showDestination, stamp, cta),
+            ),
           ),
-          SizedBox(height: context.spacingMd),
-          Expanded(
+        ),
+      ),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    String title,
+    bool showDestination,
+    ({StampKind kind, int? days}) stamp,
+    PostcardCta cta,
+  ) {
+    final tt = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: tt.headlineLarge?.postcard.copyWith(height: 1.05),
+                  ),
+                  if (showDestination)
+                    Text(
+                      destination,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tt.bodyMedium?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            SizedBox(width: context.spacingMd),
+            _StampArea(stamp: stamp, departure: trip.departureDateTime),
+          ],
+        ),
+        SizedBox(height: context.spacingMd),
+        Expanded(
+          child: _FixedIntrinsicHeight(
+            height: context.responsive(56),
             child: SingleChildScrollView(
               child: TripItineraryView(
                 entries: buildItinerary(
@@ -92,18 +118,18 @@ class TripPostcard extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(height: context.spacingMd),
-          _SuitcaseRow(trip: trip),
-          SizedBox(height: context.spacingMd),
-          DsButton(
-            key: const Key('postcard_cta'),
-            label: _ctaLabel(cta),
-            icon: _ctaIcon(cta),
-            onPressed: () => onCta(cta),
-            expand: true,
-          ),
-        ],
-      ),
+        ),
+        SizedBox(height: context.spacingMd),
+        _SuitcaseRow(trip: trip),
+        SizedBox(height: context.spacingMd),
+        DsButton(
+          key: const Key('postcard_cta'),
+          label: _ctaLabel(cta),
+          icon: _ctaIcon(cta),
+          onPressed: () => onCta(cta),
+          expand: true,
+        ),
+      ],
     );
   }
 
@@ -316,4 +342,42 @@ class _SuitcaseRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Dichiara al layout intrinseco un'altezza fissa al posto di quella del
+/// figlio: per la carta l'itinerario conta solo per la sua fascia minima, il
+/// resto lo prende scorrendo al suo interno.
+class _FixedIntrinsicHeight extends SingleChildRenderObjectWidget {
+  final double height;
+
+  const _FixedIntrinsicHeight({required this.height, super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderFixedIntrinsicHeight(height);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderFixedIntrinsicHeight renderObject,
+  ) {
+    renderObject.height = height;
+  }
+}
+
+class _RenderFixedIntrinsicHeight extends RenderProxyBox {
+  _RenderFixedIntrinsicHeight(this._height);
+
+  double _height;
+  set height(double value) {
+    if (value == _height) return;
+    _height = value;
+    markNeedsLayout();
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _height;
 }

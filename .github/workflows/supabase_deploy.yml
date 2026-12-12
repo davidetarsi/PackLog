@@ -1,0 +1,50 @@
+name: 🗄️ Supabase deploy
+
+# Porta migrazioni ed Edge Functions sul progetto giusto, con lo stesso
+# script che si usa a mano (tool/deploy_supabase.sh):
+#   push su develop → DEV        push su main → PROD
+# I segreti stanno negli environment di GitHub "supabase-dev" e
+# "supabase-prod" (Settings → Environments), uno per progetto:
+#   SUPABASE_ACCESS_TOKEN  token personale (supabase.com → Account → Access tokens)
+#   SUPABASE_PROJECT_REF   la parte prima di .supabase.co
+#   SUPABASE_DB_PASSWORD   password del database del progetto
+# Su "supabase-prod" conviene "Required reviewers": il deploy aspetta un clic.
+# I segreti delle funzioni (supabase secrets set) e il Vault restano a mano:
+# se ne manca uno lo script si ferma e dice quale.
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+      - "supabase/config.toml"
+      - "tool/deploy_supabase.sh"
+  # Avvio a mano dalla tab Actions, per esempio dopo aver aggiunto un segreto.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy su ${{ github.ref_name == 'main' && 'PROD' || 'DEV' }}
+    if: github.ref_name == 'develop' || github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'main' && 'supabase-prod' || 'supabase-dev' }}
+    # Mai due deploy insieme sullo stesso progetto; quello in corso finisce.
+    concurrency:
+      group: supabase-deploy-${{ github.ref_name }}
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Migrazioni e funzioni
+        run: tool/deploy_supabase.sh "${{ secrets.SUPABASE_PROJECT_REF }}" --si

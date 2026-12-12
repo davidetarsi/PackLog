@@ -75,8 +75,31 @@ export const RADICI_SEMPRE = [
   "ciabatt", "infradito da doccia",
 ];
 
+// Nomi in inglese (24 novembre 2026): la parola inglese vale la radice
+// italiana, cosi' un armadio scritto in inglese da' la stessa valigia. Parole
+// intere e prima delle radici italiane: "slippers" non sono slip, "bracelet"
+// non e' un reggiseno.
+export const RADICI_INGLESI: [RegExp, string][] = [
+  [/\b(undershirts?|underwear)\b/, "intim"],
+  [/\bbriefs?\b/, "slip"],
+  [/\b(panties|knickers|underpants)\b/, "mutand"],
+  [/\bthongs?\b/, "perizoma"],
+  [/\bsocks?\b/, "calz"],
+  [/\b(tights|pantyhose)\b/, "collant"],
+  [/\b(bras?|bralettes?)\b/, "reggisen"],
+  [/\b(pyjamas?|pajamas?)\b/, "pigiama"],
+  [/\b(nightgowns?|nightdress(es)?|nighties?|nightshirts?)\b/, "camicia da notte"],
+  [/\b(slippers?|slides)\b/, "ciabatt"],
+  [/\b(toiletry bag|wash bag)\b/, "beauty"],
+  [/\btooth ?brush/, "spazzolin"],
+  [/\btooth ?paste/, "dentifric"],
+];
+
 export function radiceSempre(nome: string): string | null {
   const low = senzaAccenti(nome.toLowerCase());
+  for (const [parola, r] of RADICI_INGLESI) {
+    if (parola.test(low)) return r;
+  }
   for (const r of RADICI_SEMPRE) {
     if (low.includes(senzaAccenti(r))) return r;
   }
