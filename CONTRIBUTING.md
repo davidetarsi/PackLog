@@ -117,6 +117,19 @@ the essentials:
 5. CI runs the checks on every pull request. The maintainer reviews it, may
    ask for changes, and merges it when it is ready.
 
+### Releases (maintainer)
+
+A release is a pull request from `develop` to `main` with exactly one label:
+`version:major`, `version:minor` or `version:patch`. A workflow bumps
+`pubspec.yaml` on `develop` from the label, and CI checks it.
+
+GitHub reads the message of the last commit on `develop`, title **and**
+description, also for pull request workflows: if it contains `[skip ci]`,
+no check and no bump runs on the release, and merging it fails because the
+version tag already exists. Before opening a release, make sure the last
+commit on `develop` does not contain it (squash merges copy the pull request
+description into the message).
+
 ## License
 
 By submitting a contribution you agree that it is released under the
