@@ -23,8 +23,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-# Segreti letti dalle funzioni che possono mancare: hanno un valore di riserva.
-OPZIONALI="OPEN_METEO_API_KEY TGA_SERVER_URL"
+# Segreti letti dalle funzioni che possono mancare: hanno un valore di riserva
+# o la funzione ne fa a meno. TGA_SERVER_KEY: senza, la cancellazione degli
+# eventi su tgram resta in coda e il cron la riprova ogni notte.
+OPZIONALI="OPEN_METEO_API_KEY TGA_SERVER_URL TGA_SERVER_KEY"
 
 errore() { echo "✗ $*" >&2; exit 1; }
 passo() { echo; echo "▸ $*"; }
@@ -73,13 +75,19 @@ richiesti="$(grep -rhoE 'Deno\.env\.get\("[A-Z_]+"\)' supabase/functions \
 presenti="$(supabase secrets list "${PROGETTO[@]}" \
   | awk -F'|' '{gsub(/[ \t]/,"",$1)} $1 ~ /^[A-Z][A-Z0-9_]*$/ && $1 != "NAME" {print $1}')"
 mancanti=""
+facoltativi_mancanti=""
 for nome in $richiesti; do
-  [[ " $OPZIONALI " == *" $nome "* ]] && continue
-  grep -qx "$nome" <<<"$presenti" || mancanti="$mancanti $nome"
+  grep -qx "$nome" <<<"$presenti" && continue
+  if [[ " $OPZIONALI " == *" $nome "* ]]; then
+    facoltativi_mancanti="$facoltativi_mancanti $nome"
+  else
+    mancanti="$mancanti $nome"
+  fi
 done
 [[ -z "$mancanti" ]] \
   || errore "Mancano i segreti:$mancanti (supabase secrets set ${PROGETTO[*]} NOME=valore)."
-echo "  ci sono tutti quelli che le funzioni leggono"
+echo "  ci sono tutti quelli obbligatori"
+[[ -z "$facoltativi_mancanti" ]] || echo "  ⚠ mancano, ma non sono obbligatori:$facoltativi_mancanti"
 
 passo "Migrazioni da applicare"
 (( MAGGIORE >= 3 )) || supabase link --project-ref "$REF" >/dev/null
