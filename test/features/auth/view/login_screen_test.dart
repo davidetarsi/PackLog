@@ -4,12 +4,52 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:pack_log/core/analytics/analytics_service.dart';
+import 'package:pack_log/core/auth/auth_provider.dart';
+import 'package:pack_log/core/auth/auth_repository.dart';
+import 'package:pack_log/core/auth/auth_state.dart';
+import 'package:tgram_analytics/tgram_analytics.dart';
 import 'package:pack_log/core/consent/consent_provider.dart';
 import 'package:pack_log/core/consent/consent_service.dart';
 import 'package:pack_log/features/auth/view/login_screen.dart';
 import 'package:pack_log/shared/widgets/ds_button.dart';
 import 'package:pack_log/shared/widgets/ds_link_button.dart';
+
+/// Login che riesce subito; la notifica "utente autenticato" invece non
+/// arriva mai (nell'app arriva un attimo dopo, via stream).
+class _LoginRiuscito extends Fake implements AuthRepository {
+  AuthState _stato = const AuthState.unauthenticated();
+
+  @override
+  AuthState get currentAuthState => _stato;
+
+  @override
+  Stream<AuthState> get authStateChanges => const Stream.empty();
+
+  @override
+  Future<void> signInWithGoogle() async {
+    _stato = const AuthState.authenticated(
+      userId: 'user-9',
+      email: 'u9@example.test',
+    );
+  }
+}
+
+class _RecordingClient extends http.BaseClient {
+  final bodies = <Map<String, dynamic>>[];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    bodies.add(
+      jsonDecode(await request.finalize().bytesToString())
+          as Map<String, dynamic>,
+    );
+    return http.StreamedResponse(Stream.value(<int>[]), 200);
+  }
+}
 
 void main() {
   // The analytics service is the concrete `AppAnalyticsService`; constructing
@@ -84,5 +124,46 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('login_completed arriva a tgram già con l\'utente', (
+    tester,
+  ) async {
+    final client = _RecordingClient();
+    TGA.reset();
+    TGA.init('proj_test', 'http://localhost', client: client);
+    addTearDown(TGA.reset);
+    final consent = ConsentService();
+    await consent.reset();
+    await consent.load();
+
+    await tester.pumpWidget(
+      EasyLocalization(
+        supportedLocales: const [Locale('en'), Locale('it')],
+        path: 'assets/translations',
+        fallbackLocale: const Locale('en'),
+        saveLocale: false,
+        child: ProviderScope(
+          overrides: [
+            analyticsServiceProvider.overrideWithValue(
+              AppAnalyticsService(null, tgramSessionId: 's1', consent: consent),
+            ),
+            consentServiceProvider.overrideWithValue(consent),
+            authRepositoryProvider.overrideWithValue(_LoginRiuscito()),
+          ],
+          child: const MaterialApp(home: LoginScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DsButton));
+    await tester.pumpAndSettle();
+    await tester.runAsync(TGA.flush);
+
+    final evento = client.bodies.lastWhere(
+      (b) => b['event_name'] == 'login_completed',
+    );
+    expect((evento['properties'] as Map)['user_id'], 'user-9');
   });
 }
