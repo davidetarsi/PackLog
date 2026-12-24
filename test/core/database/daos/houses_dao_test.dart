@@ -650,7 +650,16 @@ void main() {
     });
 
     test('incrementSyncRetry is a no-op for non-existent house', () async {
+      await insertHouse('other');
+
       await database.housesDao.incrementSyncRetry('ghost-id', 'error');
+
+      // Nessuna riga creata e nessuna toccata.
+      expect(await database.housesDao.getHouseById('ghost-id'), isNull);
+      final rows = await database.select(database.houses).get();
+      expect(rows.map((r) => r.id), ['other']);
+      expect(rows.single.syncRetryCount, 0);
+      expect(rows.single.lastSyncError, isNull);
     });
 
     test('new houses default to pendingCreate sync status', () async {
