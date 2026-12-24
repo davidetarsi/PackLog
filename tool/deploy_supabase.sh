@@ -91,7 +91,13 @@ echo "  ci sono tutti quelli obbligatori"
 
 passo "Migrazioni da applicare"
 (( MAGGIORE >= 3 )) || supabase link --project-ref "$REF" >/dev/null
-anteprima="$(supabase db push "${DB[@]}" --dry-run 2>&1)"
+# 2>&1 serve a leggere i nomi dei file anche se la CLI li scrive su stderr; se
+# l'anteprima fallisce, il suo output va mostrato prima di uscire, altrimenti
+# set -e chiude lo script senza dire perché.
+anteprima="$(supabase db push "${DB[@]}" --dry-run 2>&1)" || {
+  echo "$anteprima" >&2
+  errore "Anteprima delle migrazioni fallita: niente è stato cambiato."
+}
 echo "$anteprima"
 for file in $(grep -oE '[0-9]{14}_[A-Za-z0-9_]+\.sql' <<<"$anteprima" | sort -u); do
   if grep -q -- '-- deploy: prima-le-funzioni' "supabase/migrations/$file"; then
