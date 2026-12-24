@@ -14,6 +14,11 @@ on:
   # Avvio manuale dalla tab Actions (es. per rimandare l'ultima build).
   workflow_dispatch:
 
+# Solo lettura: i job leggono il codice e caricano artifact, non scrivono
+# sul repo. Senza questo blocco valgono i permessi predefiniti del repo.
+permissions:
+  contents: read
+
 jobs:
   build-dev-apk:
     name: Build & Upload DEV APK
