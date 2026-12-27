@@ -394,6 +394,9 @@ void main() {
       () async {
         // Should simply not throw.
         await database.tripsDao.insertTripItemsIgnoringDuplicates([]);
+
+        // E non deve scrivere niente.
+        expect(await database.select(database.tripItemEntries).get(), isEmpty);
       },
     );
   });
@@ -1348,8 +1351,17 @@ void main() {
     });
 
     test('incrementSyncRetry is a no-op for non-existent trip', () async {
+      await insertTrip('other');
+
       // Should not throw
       await database.tripsDao.incrementSyncRetry('ghost-id', 'error');
+
+      // Nessuna riga creata e nessuna toccata.
+      expect(await database.tripsDao.getTripById('ghost-id'), isNull);
+      final rows = await database.select(database.trips).get();
+      expect(rows.map((r) => r.id), ['other']);
+      expect(rows.single.syncRetryCount, 0);
+      expect(rows.single.lastSyncError, isNull);
     });
 
     test('new trips default to pendingCreate sync status', () async {

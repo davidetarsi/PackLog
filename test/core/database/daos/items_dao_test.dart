@@ -705,7 +705,17 @@ void main() {
     });
 
     test('incrementSyncRetry is a no-op for non-existent item', () async {
+      await insertItem('other');
+
       await database.itemsDao.incrementSyncRetry('ghost-id', 'error');
+
+      // Nessuna riga creata e nessuna toccata.
+      expect(await database.itemsDao.getItemById('ghost-id'), isNull);
+      final rows = await database.select(database.items).get();
+      expect(rows.map((r) => r.id), ['other']);
+      expect(rows.single.syncRetryCount, 0);
+      expect(rows.single.lastSyncError, isNull);
+      expect(rows.single.nextSyncAttemptAt, isNull);
     });
 
     test('new items default to pendingCreate sync status', () async {
