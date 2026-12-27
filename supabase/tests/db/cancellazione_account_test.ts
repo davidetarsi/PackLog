@@ -43,9 +43,12 @@ async function datiDi(c: Client, u: string): Promise<void> {
            VALUES ($1, $2, $3, 'k', now(), 'aggiunto', 'utente', true)`, [id(), u, viaggio]);
   await q("INSERT INTO public.item_jev_profiles (item_id, user_id, card, answers) VALUES ($1, $2, 'c', '{}')", [oggetto, u]);
   await q("INSERT INTO public.usage_counters (user_id, kind, window_started_at, count) VALUES ($1, 'ai', now(), 1)", [u]);
-  await q("INSERT INTO public.ai_credit_grants (user_id, credits, reason, expires_at) VALUES ($1, 1, 'prova', now() + interval '1 day')", [u]);
   await q("INSERT INTO public.promo_codes (code, channel, credits, valid_days) VALUES ($1, 'prova', 1, 1) ON CONFLICT DO NOTHING", ["PROVA_CANC"]);
-  await q("INSERT INTO public.promo_redemptions (user_id, code) VALUES ($1, 'PROVA_CANC')", [u]);
+  // Dopo la pulizia i riscatti promo stanno in ai_credit_grants: una riga
+  // promo vale anche come regalo di crediti.
+  await q(
+    `INSERT INTO public.ai_credit_grants (user_id, credits, used, reason, code, granted_at, expires_at)
+     VALUES ($1, 1, 0, 'promo', 'PROVA_CANC', now(), now() + interval '1 day')`, [u]);
   await q(
     `INSERT INTO public.ai_operations (user_id, operation_id, kind, request_hash, status, attempt, lease_until)
      VALUES ($1, gen_random_uuid(), 'pack_trip', 'h', 'running', 1, now())`, [u]);
@@ -99,7 +102,7 @@ prova("cancellare auth.users toglie le righe dell'utente e solo quelle", async (
   await datiDi(c, altro);
   await c.query("DELETE FROM auth.users WHERE id = $1", [u]);
   const dopo = await righeDi(c, u);
-  if (Object.keys(dopo).length < 14) throw new Error(`tabelle contate: ${Object.keys(dopo)}`);
+  if (Object.keys(dopo).length < 13) throw new Error(`tabelle contate: ${Object.keys(dopo)}`);
   uguali(dopo, tutte(dopo, 0));
   const altre = await righeDi(c, altro);
   uguali(altre, tutte(altre, 1));
