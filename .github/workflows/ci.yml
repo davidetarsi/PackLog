@@ -5,6 +5,11 @@ on:
     branches: [ "main", "develop" ]
     types: [opened, reopened, synchronize, labeled, unlabeled]
 
+# Solo lettura: i job leggono il codice e lanciano analisi e test, non scrivono
+# sul repo. Senza questo blocco valgono i permessi predefiniti del repo.
+permissions:
+  contents: read
+
 jobs:
   version-selection:
     name: Android Version Selection
