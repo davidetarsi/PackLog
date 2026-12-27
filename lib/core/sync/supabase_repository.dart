@@ -10,6 +10,11 @@ class SupabaseRepository {
   /// con più item perderebbe i record oltre la soglia al primo fullPull
   /// (silenziosamente). Iteriamo con `.range(from, to)` finché una pagina
   /// torna corta. Pubblico per consentire test con pageSize ridotto.
+  ///
+  /// Ogni query paginata ordina per `id`: senza ORDER BY Postgres non
+  /// garantisce lo stesso ordine tra una richiesta e l'altra, e oltre
+  /// [kPageSize] righe una riga potrebbe finire in due pagine e un'altra
+  /// in nessuna.
   static const int kPageSize = 1000;
 
   SupabaseRepository(this._client);
@@ -52,6 +57,7 @@ class SupabaseRepository {
               .from('houses')
               .select()
               .eq('user_id', userId)
+              .order('id', ascending: true)
               .range(from, to),
         ),
       ),
@@ -99,6 +105,7 @@ class SupabaseRepository {
               .from('items')
               .select()
               .eq('user_id', userId)
+              .order('id', ascending: true)
               .range(from, to),
         ),
       ),
@@ -139,6 +146,7 @@ class SupabaseRepository {
               .from('spaces')
               .select()
               .eq('user_id', userId)
+              .order('id', ascending: true)
               .range(from, to),
         ),
       ),
@@ -179,6 +187,7 @@ class SupabaseRepository {
               .from('kits')
               .select()
               .eq('user_id', userId)
+              .order('id', ascending: true)
               .range(from, to),
         ),
       ),
@@ -216,6 +225,7 @@ class SupabaseRepository {
               .from('kit_items')
               .select()
               .eq('user_id', userId)
+              .order('id', ascending: true)
               .range(from, to),
         ),
       ),
@@ -268,6 +278,7 @@ class SupabaseRepository {
               .from('luggages')
               .select()
               .eq('user_id', userId)
+              .order('id', ascending: true)
               .range(from, to),
         ),
       ),
@@ -308,6 +319,7 @@ class SupabaseRepository {
               .from('trips')
               .select()
               .eq('user_id', userId)
+              .order('id', ascending: true)
               .range(from, to),
         ),
       ),
