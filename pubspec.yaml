@@ -120,8 +120,6 @@ dev_dependencies:
   drift_dev: ^2.22.1
   mocktail: ^1.0.4
   flutter_launcher_icons: "^0.14.4"
-  path_provider_platform_interface: ^2.1.2
-  plugin_platform_interface: ^2.1.8
   shared_preferences_platform_interface: ^2.4.1
 
 # For information on the generic Dart part of this file, see the
@@ -171,16 +169,4 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
-# Configurazione flutter_launcher_icons.
-# Esegui `dart run flutter_launcher_icons` per generare le icone.
-
-# flutter_launcher_icons:
-# android: true
-#  ios: true
-#  # Icona classica (pre-Android 8): il PNG ha lo sfondo #FFE6C5 baked-in.
-#  image_path: "assets/icon/app_icon.png"
-#  remove_alpha_ios: true
-#  # Android Adaptive Icons (8.0+): il sistema composita foreground su background.
-#  adaptive_icon_background: "#FFE6C5"
-#  adaptive_icon_foreground: "assets/icon/app_icon_foreground_clean.png" 
-
+# Icone dell'app: flutter_launcher_icons-prod.yaml e flutter_launcher_icons-dev.yaml.

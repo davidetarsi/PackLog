@@ -1,4 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/analytics/core_analytics_service.dart';
 import '../../../core/sync/sync_provider.dart';
@@ -76,10 +75,3 @@ class SpaceNotifier extends _$SpaceNotifier
 // con la signature family `(String houseId)`. Eliminato anche il bisogno
 // di `ref.invalidate(spaceNotifierProvider(...))` dopo le mutazioni: il
 // notifier family aggiorna il suo state direttamente.
-
-/// Provider per contare gli spazi di una casa.
-@riverpod
-Future<int> spaceCountByHouse(Ref ref, String houseId) async {
-  final repository = ref.watch(spaceRepositoryProvider);
-  return repository.countSpacesByHouse(houseId);
-}

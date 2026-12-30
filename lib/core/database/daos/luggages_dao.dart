@@ -44,13 +44,6 @@ class LuggagesDao extends DatabaseAccessor<AppDatabase>
         .get();
   }
 
-  /// Ottiene tutti i bagagli non eliminati di una casa come stream
-  Stream<List<Luggage>> watchLuggagesByHouse(String houseId) {
-    return (select(luggages)
-          ..where((l) => l.houseId.equals(houseId) & l.isDeleted.equals(false)))
-        .watch();
-  }
-
   /// Ottiene un bagaglio per ID (solo se non eliminato)
   Future<Luggage?> getLuggageById(String id) {
     return (select(luggages)
@@ -155,18 +148,6 @@ class LuggagesDao extends DatabaseAccessor<AppDatabase>
         });
       }
     });
-  }
-
-  /// Conta il numero di bagagli non eliminati in una casa
-  Future<int> countLuggagesByHouse(String houseId) async {
-    final query = selectOnly(luggages)
-      ..addColumns([luggages.id.count()])
-      ..where(
-        luggages.houseId.equals(houseId) & luggages.isDeleted.equals(false),
-      );
-
-    final result = await query.getSingleOrNull();
-    return result?.read(luggages.id.count()) ?? 0;
   }
 
   // === SYNC OPERATIONS ===

@@ -10,7 +10,7 @@ import 'mixins/syncable_table.dart';
 /// `trip_luggage_entries`.
 ///
 /// Indice su [Luggages.houseId] — accelera le query `WHERE house_id = ?`
-/// (getLuggagesByHouse, watchLuggagesByHouse, countLuggagesByHouse).
+/// (getLuggagesByHouse).
 @TableIndex(name: 'idx_luggages_house_id', columns: {#houseId})
 class Luggages extends Table with SyncableTable {
   /// ID univoco del bagaglio (UUID)

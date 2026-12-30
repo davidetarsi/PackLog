@@ -32,7 +32,4 @@ abstract class SpaceRepository {
   Future<List<SpaceModel>> getSpacesByHouseId(String houseId);
   Future<bool> deleteSpace(String id);
   Future<void> updateSpace(SpaceModel model);
-
-  /// Conta il numero di spazi in una casa
-  Future<int> countSpacesByHouse(String houseId);
 }

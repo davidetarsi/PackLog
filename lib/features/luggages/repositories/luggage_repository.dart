@@ -36,9 +36,6 @@ abstract class LuggageRepository {
   Future<bool> deleteLuggage(String id);
   Future<void> updateLuggage(LuggageModel model);
 
-  /// Conta il numero di bagagli in una casa
-  Future<int> countLuggagesByHouse(String houseId);
-
   /// Ottiene i bagagli associati a un viaggio specifico (via junction table)
   Future<List<LuggageModel>> getLuggagesByTripId(String tripId);
 

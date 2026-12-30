@@ -11,7 +11,7 @@ import 'mixins/syncable_table.dart';
 /// complessità di Recursive CTE in SQLite.
 ///
 /// Indice su [Spaces.houseId] — accelera le query `WHERE house_id = ?`
-/// (getSpacesByHouse, watchSpacesByHouse, countSpacesByHouse).
+/// (getSpacesByHouse).
 @TableIndex(name: 'idx_spaces_house_id', columns: {#houseId})
 class Spaces extends Table with SyncableTable {
   /// ID univoco dello spazio (UUID)

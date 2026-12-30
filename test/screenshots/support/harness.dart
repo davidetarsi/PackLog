@@ -44,7 +44,6 @@ import 'package:pack_log/shared/model/location_type.dart';
 import 'package:pack_log/features/items/model/italian_dictionary.dart';
 import 'package:pack_log/features/items/services/category_infer_service.dart';
 import 'package:pack_log/features/trips/services/trip_weather_service.dart';
-import 'package:pack_log/shared/providers/connectivity_provider.dart';
 import 'package:pack_log/shared/services/location_search_service.dart';
 import '../../helpers/prepared_sync_orchestrator.dart';
 
@@ -206,11 +205,6 @@ class _FakeLocationSearch extends LocationSearchService {
   }
 }
 
-class _OnlineConnectivity extends ConnectivityNotifier {
-  @override
-  bool build() => true;
-}
-
 /// Sync senza rete: owner pronto (o nessuno, da non autenticati), niente da
 /// spedire, nessun ripristino in corso.
 PreparedSyncOrchestrator syncDiProva({required bool authenticated}) {
@@ -259,7 +253,6 @@ List<Override> overridesSenzaRete(
     locationSearchServiceProvider.overrideWithValue(_FakeLocationSearch()),
     // Niente Open-Meteo nei test: il meteo della valigia è finto.
     tripWeatherServiceProvider.overrideWithValue(FakeTripWeather()),
-    connectivityNotifierProvider.overrideWith(_OnlineConnectivity.new),
     totalUnsyncedCountProvider.overrideWith(
       (ref) async => setup.unsyncedChanges,
     ),

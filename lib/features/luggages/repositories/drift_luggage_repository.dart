@@ -128,21 +128,6 @@ class DriftLuggageRepository implements LuggageRepository {
   }
 
   @override
-  Future<int> countLuggagesByHouse(String houseId) async {
-    final result = await _dbService.executeWithRetry(
-      () => _dao.countLuggagesByHouse(houseId),
-      operationName: 'countLuggagesByHouse($houseId)',
-    );
-
-    if (!result.success) {
-      debugPrint('[LuggageRepo] Errore contando bagagli: ${result.error}');
-      return 0;
-    }
-
-    return result.data!;
-  }
-
-  @override
   Future<List<LuggageModel>> getLuggagesByTripId(String tripId) async {
     final result = await _dbService.executeWithRetry(
       () => _dao.getLuggagesByTrip(tripId),
@@ -218,13 +203,6 @@ class DriftLuggageRepository implements LuggageRepository {
     debugPrint(
       '[LuggageRepo] Bagagli viaggio $tripId aggiornati: ${luggageIds.length} bagagli',
     );
-  }
-
-  /// Stream reattivo di tutti i bagagli di una casa
-  Stream<List<LuggageModel>> watchLuggagesByHouseId(String houseId) {
-    return _dao
-        .watchLuggagesByHouse(houseId)
-        .map((luggages) => luggages.map(_toModel).toList());
   }
 
   // === Conversioni ===

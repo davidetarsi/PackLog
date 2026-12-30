@@ -40,7 +40,3 @@ class DsBottomSheetHandle extends StatelessWidget {
     );
   }
 }
-
-/// Alias legacy. I nuovi call site usano [DsBottomSheetHandle].
-@Deprecated('Use DsBottomSheetHandle')
-typedef BottomSheetHandle = DsBottomSheetHandle;
