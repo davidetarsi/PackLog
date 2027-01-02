@@ -1,4 +1,4 @@
-// node --test '.github/scripts/*.test.cjs'
+// node --test .github/scripts/*.test.cjs
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { NOTES, staleNotes } = require('./whatsnew.cjs');

@@ -1,5 +1,5 @@
 // Novità della versione per il Play Store: usato da ci.yml nelle PR verso main.
-// Test: node --test '.github/scripts/*.test.cjs'
+// Test: node --test .github/scripts/*.test.cjs
 
 const NOTES = ['distribution/whatsnew/whatsnew-it-IT', 'distribution/whatsnew/whatsnew-en-US'];
 
