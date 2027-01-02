@@ -89,53 +89,15 @@ ItemTripStatus itemTripStatus(Ref ref, String itemId) {
   return itemTripStatusForAsyncTrips(tripsAsync, itemId);
 }
 
-/// Provider che fornisce la lista degli item IDs attualmente in viaggio per una casa specifica.
-///
-/// Retrocompatibilità: item con [TripItem.originHouseId] vuoto (creati con versioni
-/// precedenti dell'app) vengono considerati appartenenti a questa casa se l'[ItemModel]
-/// corrispondente è attualmente in essa. Questo evita che oggetti "orfani" scompaiano
-/// dai badge "in viaggio" dopo aggiornamenti dello schema dati.
-@riverpod
-Set<String> itemsOnTripFromHouse(Ref ref, String houseId) {
-  final tripsAsync = ref.watch(tripNotifierProvider);
-  final trips = tripsAsync.valueOrNull;
-  // Fallback retrocompatibilità: item con originHouseId vuoto vengono risolti
-  // verificando a quale casa appartiene effettivamente l'ItemModel.
-  final houseItemIdSet =
-      ref
-          .watch(itemNotifierProvider(houseId))
-          .valueOrNull
-          ?.map((i) => i.id)
-          .toSet() ??
-      {};
-
-  if (trips != null) {
-    final itemIds = <String>{};
-    for (final trip in trips) {
-      if (trip.isActive) {
-        for (final item in trip.items) {
-          final belongsToThisHouse =
-              item.originHouseId == houseId ||
-              (item.originHouseId.isEmpty && houseItemIdSet.contains(item.id));
-          if (belongsToThisHouse) {
-            itemIds.add(item.id);
-          }
-        }
-      }
-    }
-    return itemIds;
-  }
-  // Nessuno snapshot valido: mantiene il comportamento UI silenzioso.
-  return <String>{};
-}
-
 /// Provider che fornisce le quantità in viaggio per ogni item di una casa.
 /// Restituisce una mappa {itemId: quantitàInViaggio}.
 /// Per ogni item, considera solo la quantità del viaggio PIÙ RECENTE che lo contiene,
 /// non la somma di tutti i viaggi (per gestire viaggi sovrapposti).
 ///
-/// Applica la stessa logica di retrocompatibilità di [itemsOnTripFromHouseProvider]:
-/// item con [TripItem.originHouseId] vuoto vengono risolti tramite [itemNotifierProvider].
+/// Retrocompatibilità: item con [TripItem.originHouseId] vuoto (creati con versioni
+/// precedenti dell'app) vengono considerati appartenenti a questa casa se l'[ItemModel]
+/// corrispondente è attualmente in essa, risolto tramite [itemNotifierProvider].
+/// Questo evita che oggetti "orfani" scompaiano dai badge "in viaggio".
 @riverpod
 Map<String, int> itemQuantitiesOnTripFromHouse(Ref ref, String houseId) {
   final tripsAsync = ref.watch(tripNotifierProvider);

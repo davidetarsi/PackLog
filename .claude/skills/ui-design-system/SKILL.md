@@ -329,7 +329,7 @@ Usa il widget condiviso giusto per lo scenario. Mai reimplementare da zero.
 | Badge stato | `DsStatusBadge` | Container + Text custom |
 | Badge info | `DsInfoBadge` | Row(Icon, Text) custom |
 | Stepper quantita' | `QuantityStepper` | Row(IconButton, Text, IconButton) |
-| Handle bottom sheet | `BottomSheetHandle` | Container custom |
+| Handle bottom sheet | `DsBottomSheetHandle` | Container custom |
 | Grid selezione icone | `DsIconPicker` | GridView custom |
 
 ## Red flags

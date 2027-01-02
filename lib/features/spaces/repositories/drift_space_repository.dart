@@ -124,28 +124,6 @@ class DriftSpaceRepository implements SpaceRepository {
     debugPrint('[SpaceRepo] Spazio aggiornato: ${model.name}');
   }
 
-  @override
-  Future<int> countSpacesByHouse(String houseId) async {
-    final result = await _dbService.executeWithRetry(
-      () => _dao.countSpacesByHouse(houseId),
-      operationName: 'countSpacesByHouse($houseId)',
-    );
-
-    if (!result.success) {
-      debugPrint('[SpaceRepo] Errore contando spazi: ${result.error}');
-      return 0;
-    }
-
-    return result.data!;
-  }
-
-  /// Stream reattivo di tutti gli spazi di una casa
-  Stream<List<SpaceModel>> watchSpacesByHouseId(String houseId) {
-    return _dao
-        .watchSpacesByHouse(houseId)
-        .map((spaces) => spaces.map(_toModel).toList());
-  }
-
   // === Conversioni ===
 
   SpaceModel _toModel(Space space) {

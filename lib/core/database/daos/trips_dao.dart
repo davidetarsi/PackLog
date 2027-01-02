@@ -122,13 +122,6 @@ class TripsDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
-  /// Inserisce multiple viaggi (per migrazione)
-  Future<void> insertMultipleTrips(List<TripsCompanion> tripsList) async {
-    await batch((batch) {
-      batch.insertAll(trips, tripsList);
-    });
-  }
-
   // === TRIP ITEMS ===
 
   /// Ottiene tutti gli oggetti di un viaggio, ordinati alfabeticamente per
@@ -140,23 +133,9 @@ class TripsDao extends DatabaseAccessor<AppDatabase>
         .get();
   }
 
-  /// Ottiene gli oggetti di un viaggio come stream, ordinati alfabeticamente
-  /// per nome (case-insensitive).
-  Stream<List<TripItemEntry>> watchTripItemsByTripId(String tripId) {
-    return (select(tripItemEntries)
-          ..where((ti) => ti.tripId.equals(tripId))
-          ..orderBy([(ti) => OrderingTerm(expression: ti.name.lower())]))
-        .watch();
-  }
-
   /// Inserisce un oggetto nel viaggio
   Future<int> insertTripItem(TripItemEntriesCompanion tripItem) {
     return into(tripItemEntries).insert(tripItem);
-  }
-
-  /// Aggiorna un oggetto del viaggio
-  Future<bool> updateTripItem(TripItemEntriesCompanion tripItem) {
-    return update(tripItemEntries).replace(tripItem);
   }
 
   /// Toggle `isChecked` su una singola entry preservando gli altri campi.
@@ -181,11 +160,6 @@ class TripsDao extends DatabaseAccessor<AppDatabase>
         TripsCompanion(id: Value(tripId), updatedAt: Value(DateTime.now())),
       );
     });
-  }
-
-  /// Elimina fisicamente un oggetto dal viaggio (dato snapshot, nessun isDeleted)
-  Future<int> deleteTripItem(String id) {
-    return (delete(tripItemEntries)..where((ti) => ti.id.equals(id))).go();
   }
 
   /// Elimina fisicamente tutti gli oggetti di un viaggio

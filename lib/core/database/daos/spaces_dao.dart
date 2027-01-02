@@ -44,13 +44,6 @@ class SpacesDao extends DatabaseAccessor<AppDatabase>
         .get();
   }
 
-  /// Ottiene tutti gli spazi non eliminati di una casa come stream
-  Stream<List<Space>> watchSpacesByHouse(String houseId) {
-    return (select(spaces)
-          ..where((s) => s.houseId.equals(houseId) & s.isDeleted.equals(false)))
-        .watch();
-  }
-
   /// Ottiene uno spazio per ID (solo se non eliminato)
   Future<Space?> getSpaceById(String id) {
     return (select(spaces)
@@ -110,16 +103,6 @@ class SpacesDao extends DatabaseAccessor<AppDatabase>
         updatedAt: Value(DateTime.now()),
       ),
     );
-  }
-
-  /// Conta il numero di spazi non eliminati in una casa
-  Future<int> countSpacesByHouse(String houseId) async {
-    final query = selectOnly(spaces)
-      ..addColumns([spaces.id.count()])
-      ..where(spaces.houseId.equals(houseId) & spaces.isDeleted.equals(false));
-
-    final result = await query.getSingleOrNull();
-    return result?.read(spaces.id.count()) ?? 0;
   }
 
   // === SYNC OPERATIONS ===

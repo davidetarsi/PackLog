@@ -166,22 +166,6 @@ class ItemsDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
-  /// Soft-delete di tutti gli oggetti di una casa.
-  ///
-  /// Usato internamente dal cascade di [HousesDao.deleteHouse].
-  /// Agisce solo sui record non già eliminati.
-  Future<int> deleteItemsByHouseId(String houseId) {
-    return (update(items)
-          ..where((i) => i.houseId.equals(houseId) & i.isDeleted.equals(false)))
-        .write(
-          ItemsCompanion(
-            isDeleted: const Value(true),
-            syncStatus: const Value(SyncStatus.pendingUpdate),
-            updatedAt: Value(DateTime.now()),
-          ),
-        );
-  }
-
   /// Inserisce multiple oggetti (per migrazione)
   Future<void> insertMultipleItems(List<ItemsCompanion> itemsList) async {
     await batch((batch) {
@@ -251,20 +235,6 @@ class ItemsDao extends DatabaseAccessor<AppDatabase>
     final query = selectOnly(items)
       ..addColumns([items.id.count()])
       ..where(items.spaceId.equals(spaceId) & items.isDeleted.equals(false));
-
-    final result = await query.getSingleOrNull();
-    return result?.read(items.id.count()) ?? 0;
-  }
-
-  /// Conta gli oggetti non eliminati nel pool generale di una casa
-  Future<int> countItemsInGeneralPool(String houseId) async {
-    final query = selectOnly(items)
-      ..addColumns([items.id.count()])
-      ..where(
-        items.houseId.equals(houseId) &
-            items.spaceId.isNull() &
-            items.isDeleted.equals(false),
-      );
 
     final result = await query.getSingleOrNull();
     return result?.read(items.id.count()) ?? 0;
