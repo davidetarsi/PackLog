@@ -15,11 +15,40 @@ jobs:
       pull-requests: read
 
     steps:
-      - name: Verify one version label and the pubspec bump
+      - name: ⬇️ Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify one version label, the pubspec bump and the release notes
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
             const pr = context.payload.pull_request;
+
+            // What the Play Store shows must be new in both languages. The
+            // checkout is the merge result, so it is what main would publish.
+            const { NOTES, staleNotes } =
+              require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/whatsnew.cjs`);
+            const { existsSync, readFileSync } = require('node:fs');
+            const before = {}, after = {};
+            for (const path of NOTES) {
+              try {
+                const { data } = await github.rest.repos.getContent({
+                  owner: context.repo.owner, repo: context.repo.repo, path, ref: pr.base.sha,
+                });
+                before[path] = Buffer.from(data.content, 'base64').toString('utf8');
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+              const file = `${process.env.GITHUB_WORKSPACE}/${path}`;
+              if (existsSync(file)) after[path] = readFileSync(file, 'utf8');
+            }
+            const stale = staleNotes(before, after);
+            if (stale.length > 0) {
+              core.setFailed(`Novità della versione vuote o uguali a quelle già su main: ${stale.join(', ')}`);
+            }
+
             const choices = ['version:major', 'version:minor', 'version:patch'];
             const selected = pr.labels.map(label => label.name).filter(name => choices.includes(name));
             if (selected.length !== 1) {
@@ -87,3 +116,6 @@ jobs:
 
       - name: 🧪 Run Unit Tests
         run: flutter test
+
+      - name: 🧪 Test CI scripts
+        run: node --test .github/scripts/*.test.cjs

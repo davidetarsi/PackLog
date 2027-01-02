@@ -121,7 +121,10 @@ the essentials:
 
 A release is a pull request from `develop` to `main` with exactly one label:
 `version:major`, `version:minor` or `version:patch`. A workflow bumps
-`pubspec.yaml` on `develop` from the label, and CI checks it.
+`pubspec.yaml` on `develop` from the label, and CI checks it. The release
+must also bring new Play Store notes in `distribution/whatsnew/`
+(`whatsnew-it-IT` and `whatsnew-en-US`): CI fails if either is empty or the
+same as on `main`.
 
 GitHub reads the message of the last commit on `develop`, title **and**
 description, also for pull request workflows: if it contains `[skip ci]`,
