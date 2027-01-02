@@ -241,7 +241,7 @@ void main() {
       await _pump(
         tester,
         trip: _trip(
-          departure: DateTime(now.year, now.month, now.day, 23, 59),
+          departure: DateTime(now.year, now.month, now.day, 23, 59, 59, 999),
           returnAt: now.add(const Duration(days: 3)),
         ),
       );
